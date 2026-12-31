@@ -193,11 +193,16 @@ export async function multisigSend(chain: Chain, keys: Record<Role, Keypair>, id
 }
 
 /** A call by the multisig that an outsider sends, with `count` of the signatures inside it. Too few make it fail on the ledger.
- *  `like`: the arguments of a call that works, simulated instead of `args`, so that a call the contract refuses still gets onto the ledger. */
-export async function sendForMultisig(chain: Chain, keys: Record<Role, Keypair>, contractId: string, fn: string, args: Args, count: number, like?: Args): Promise<Sent> {
+ *  `like`: the arguments of a call that works, simulated instead of `args`, so that a call the contract refuses still gets onto the ledger.
+ *  `as`: the account that signs, if not the one the contract asks for, such as an admin it no longer has. */
+export async function sendForMultisig(chain: Chain, keys: Record<Role, Keypair>, contractId: string, fn: string, args: Args, count: number, like?: Args, as?: string): Promise<Sent> {
   const bare = await chain.build(keys.anyone.publicKey(), await chain.callOp(contractId, fn, like ?? args));
   const sim = await chain.simulate(bare, fn);
   let [entry] = sim.result!.auth;
+  if (as) {
+    const c = entry.credentials as unknown as { type: 'sorobanCredentialsAddress' | 'sorobanCredentialsAddressV2'; value: xdr.SorobanAddressCredentials };
+    entry = new xdr.SorobanAuthorizationEntry({ rootInvocation: entry.rootInvocation, credentials: xdr.SorobanCredentials[c.type](new xdr.SorobanAddressCredentials({ address: new Address(as).toScAddress(), nonce: c.value.nonce, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid() })) });
+  }
   if (like) {
     const { credentials, rootInvocation: root } = entry, { contractFn } = root.function as unknown as { contractFn: xdr.InvokeContractArgs };
     const call = new xdr.InvokeContractArgs({ contractAddress: contractFn.contractAddress, functionName: fn, args: (await chain.spec(contractId)).funcArgsToScVals(fn, args) });

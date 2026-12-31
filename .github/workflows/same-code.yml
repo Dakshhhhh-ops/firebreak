@@ -28,10 +28,11 @@ jobs:
             cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
             echo "$p: same bytes"
           done
-          # owner-delay v3, with expiry and the engine; firebreak_owner_delay.wasm is the earlier one that older records point to
+          # owner-delay v4, whose admin changes only through a queued set_admin. v3 (firebreak_owner_delay_v3.wasm, expiry and the engine) is built from
+          # contracts/owner-delay at commit 493a3d2; firebreak_owner_delay.wasm is the earlier one that older records point to
           stellar contract build --locked --package firebreak-owner-delay --out-dir built
-          cmp built/firebreak_owner_delay.wasm deployments/wasm/firebreak_owner_delay_v3.wasm
-          echo "firebreak-owner-delay: same bytes as firebreak_owner_delay_v3.wasm"
+          cmp built/firebreak_owner_delay.wasm deployments/wasm/firebreak_owner_delay_v4.wasm
+          echo "firebreak-owner-delay: same bytes as firebreak_owner_delay_v4.wasm"
       - name: The earlier lock
         run: |
           stellar contract build --locked --package firebreak-door --no-default-features --out-dir built

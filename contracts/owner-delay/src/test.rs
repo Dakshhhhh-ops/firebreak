@@ -441,6 +441,177 @@ fn only_the_lock_s_owner_functions_can_be_queued() {
     assert_eq!(id, 0);
 }
 
+fn set_admin(e: &Env, to: &Address) -> Call {
+    Call {
+        target: Target::Delay,
+        ..call(e, "set_admin", (to.clone(),))
+    }
+}
+
+/// The owner delay's admin, read from its storage.
+fn admin_of(d: &OwnerDelayClient) -> Address {
+    d.env.as_contract(&d.address, || admin(&d.env).unwrap())
+}
+
+/// `cancel(id)` signed by `who` and nobody else.
+fn cancel_as(d: &OwnerDelayClient, who: &Address, id: u32) -> bool {
+    let invoke = MockAuthInvoke {
+        contract: &d.address,
+        fn_name: "cancel",
+        args: (id,).into_val(&d.env),
+        sub_invokes: &[],
+    };
+    d.mock_auths(&[MockAuth {
+        address: who,
+        invoke: &invoke,
+    }])
+    .try_cancel(&id)
+    .is_ok()
+}
+
+/// `queue(c)` signed by `who` and nobody else.
+fn queue_as(d: &OwnerDelayClient, who: &Address, c: &Call) -> Result<u32, ()> {
+    let invoke = MockAuthInvoke {
+        contract: &d.address,
+        fn_name: "queue",
+        args: (c.clone(),).into_val(&d.env),
+        sub_invokes: &[],
+    };
+    d.mock_auths(&[MockAuth {
+        address: who,
+        invoke: &invoke,
+    }])
+    .try_queue(c)
+    .map(|r| r.unwrap())
+    .map_err(|_| ())
+}
+
+#[test]
+fn set_admin_runs_only_after_the_delay() {
+    let t = setup();
+    let to = Address::generate(&t.e);
+    let id = t.signed_queue(&t.admin, &set_admin(&t.e, &to)).unwrap();
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+    t.wait(DELAY - 1);
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+    assert_eq!(admin_of(&t.delay), t.admin);
+    t.wait(1);
+    t.delay.run(&id); // nobody signs
+    let mine = t.e.events().all().filter_by_contract(&t.delay.address);
+    let changed = SetAdmin {
+        id,
+        admin: to.clone(),
+        was: t.admin.clone(),
+    };
+    assert_eq!(
+        mine,
+        [
+            changed.to_xdr(&t.e, &t.delay.address),
+            RunCall { id }.to_xdr(&t.e, &t.delay.address)
+        ]
+    );
+    assert_eq!(admin_of(&t.delay), to);
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::NotQueued))); // once only
+}
+
+/// After a set_admin has run, on a real pool with the lock installed: the old admin can no longer queue, cancel or freeze; the new one can.
+#[test]
+fn after_set_admin_only_the_new_admin_queues_cancels_and_freezes() {
+    let t = installed();
+    let (e, d) = (&t.w.e, &t.delay);
+    let to = Address::generate(e);
+    let waiting = t.signed_queue(call(e, "set_require_all_refs", (true,))); // queued by the old admin, before the change
+    t.after_the_delay(set_admin(e, &to));
+    assert_eq!(admin_of(d), to);
+    let lift = call(e, "set_status", (0u32,));
+    // The old admin.
+    assert!(queue_as(d, &t.admin, &lift).is_err());
+    assert!(queue_as(d, &t.admin, &set_admin(e, &t.admin)).is_err());
+    assert!(!cancel_as(d, &t.admin, waiting));
+    assert!(t.freeze_as(&t.admin, 4).is_err());
+    assert_eq!(t.w.status(), 1);
+    // The new admin.
+    let id = queue_as(d, &to, &lift).unwrap();
+    assert!(cancel_as(d, &to, id));
+    assert!(cancel_as(d, &to, waiting));
+    assert!(d.get(&waiting).is_none());
+    assert_eq!(t.freeze_as(&to, 4), Ok(Ok(())));
+    assert_eq!(t.w.status(), 4);
+}
+
+#[test]
+fn a_stranger_cannot_queue_set_admin() {
+    let t = setup();
+    let other = Address::generate(&t.e);
+    assert!(t.signed_queue(&other, &set_admin(&t.e, &other)).is_err());
+    assert!(t.delay.try_queue(&set_admin(&t.e, &other)).is_err()); // unsigned
+    assert_eq!(t.delay.next(), 0);
+    assert_eq!(admin_of(&t.delay), t.admin);
+}
+
+#[test]
+fn a_set_admin_expires_after_its_grace() {
+    let t = setup();
+    let to = Address::generate(&t.e);
+    let id = t.signed_queue(&t.admin, &set_admin(&t.e, &to)).unwrap();
+    t.wait(DELAY + GRACE + 1);
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::Expired)));
+    assert_eq!(admin_of(&t.delay), t.admin);
+}
+
+#[test]
+fn a_cancelled_set_admin_never_runs() {
+    let t = setup();
+    let to = Address::generate(&t.e);
+    let id = t.signed_queue(&t.admin, &set_admin(&t.e, &to)).unwrap();
+    assert!(!cancel_as(&t.delay, &to, id)); // not by the admin to be
+    assert!(cancel_as(&t.delay, &t.admin, id));
+    t.wait(DELAY);
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::NotQueued)));
+    assert_eq!(admin_of(&t.delay), t.admin);
+}
+
+#[test]
+fn only_set_admin_with_one_address_can_be_queued_for_the_delay() {
+    let t = setup();
+    t.e.mock_all_auths();
+    let no = Err(Ok(Error::NotAnOwnerCall));
+    let to = Address::generate(&t.e);
+    for name in ["set_delay", "set_grace", "set_lock", "upgrade", "set_rule"] {
+        let c = Call {
+            target: Target::Delay,
+            ..call(&t.e, name, (to.clone(),))
+        };
+        assert_eq!(t.delay.try_queue(&c), no, "{name}");
+    }
+    let two = Call {
+        target: Target::Delay,
+        ..call(&t.e, "set_admin", (to.clone(), to.clone()))
+    };
+    assert_eq!(t.delay.try_queue(&two), no);
+    let none = Call {
+        target: Target::Delay,
+        ..call(&t.e, "set_admin", ())
+    };
+    assert_eq!(t.delay.try_queue(&none), no);
+    let not_an_address = Call {
+        target: Target::Delay,
+        ..call(&t.e, "set_admin", (7u32,))
+    };
+    assert_eq!(
+        t.delay.try_queue(&not_an_address),
+        Err(Ok(Error::NotAnAddress))
+    );
+    // set_admin is the delay's own, not the lock's nor the engine's.
+    let mut on_lock = set_admin(&t.e, &to);
+    on_lock.target = Target::Lock;
+    assert_eq!(t.delay.try_queue(&on_lock), no);
+    on_lock.target = Target::Engine;
+    assert_eq!(t.delay.try_queue(&on_lock), no);
+    assert_eq!(t.delay.next(), 0);
+    assert_eq!(t.delay.queue(&set_admin(&t.e, &to)), 0);
+}
+
 /// A real Blend v2 pool, from its deployed code, with a fresh lock v3 installed whose owner is the delay contract.
 struct P {
     w: World,
@@ -768,12 +939,13 @@ fn freeze_never_loosens_from_any_status() {
     assert!(stricter(2, 3) && stricter(4, 5) && stricter(4, 2) && !stricter(2, 5));
 }
 
-/// No upgrade, no new delay, no new admin, no early path: the deployed code has these functions and no other.
+/// No upgrade, no new delay, no setter, no early path: the deployed code has these functions and no other.
+/// A new admin comes only through `queue` and `run`.
 #[test]
 fn the_deployed_code_has_no_way_around_the_delay() {
     let code = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../deployments/wasm/firebreak_owner_delay_v3.wasm"
+        "/../../deployments/wasm/firebreak_owner_delay_v4.wasm"
     ))
     .unwrap();
     let mut fns: std::vec::Vec<std::string::String> = specs(&code)

@@ -5,7 +5,7 @@
 //     --second <feed>        a second price source with the SEP-40 interface and a price for each asset. Give it twice for two; one that agrees is then enough. Required
 //     --ceiling <asset>=<n>  the hourly ceiling of an asset, by symbol (XLM for lumens) or address, in whole tokens. Default: 5% of what the pool holds of it now
 //     --wasm <file>          another build of the lock. Default: lock v3, deployments/wasm/firebreak_door_v3.wasm
-//     --owner-delay <s>      the lock's owner and the policy engine's DAO and guardian are then a new contracts/owner-delay (deployments/wasm/firebreak_owner_delay_v3.wasm)
+//     --owner-delay <s>      the lock's owner and the policy engine's DAO and guardian are then a new contracts/owner-delay (deployments/wasm/firebreak_owner_delay_v4.wasm)
 //                            whose admin is the pool's admin, so set_policy, set_rule, install and every later change of the lock or the engine wait <s> seconds; freeze does not.
 //                            The script queues set_policy, set_rule and install there, waits, and runs them
 //     --grace <s>            with --owner-delay: how long a queued call may still run after its wait; later it is refused and has to be queued again. Default 7 days
@@ -26,7 +26,7 @@ const USAGE = 'usage: node scripts/install-lock.ts --pool <id> --second <feed> [
 /** XLM's numbers in examples/new-pool.json, for every asset: require_ref on refused no honest loan in our ten-user test (docs/TEN-USERS.md). */
 const RULE = { band_bps: 750, require_ref: true, min_history: 18 }, MAX_AGE = 1800;
 const LOCK_CALLS = ['upload', 'create', 'set_policy', 'set_rule', 'propose_admin', 'install'];
-const DELAY_CODE = 'deployments/wasm/firebreak_owner_delay_v3.wasm';
+const DELAY_CODE = 'deployments/wasm/firebreak_owner_delay_v4.wasm';
 const WEEK = 7 * 86_400;
 const need = (ok: unknown, why: string): void => { if (!ok) throw new Error(why); };
 

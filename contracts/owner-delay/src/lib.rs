@@ -8,7 +8,8 @@
 //! The admin can cancel a queued call at any time. The one call that does not wait is
 //! `freeze`: the admin may make the pool's status stricter at once. Every other change,
 //! including any that lifts a freeze, waits the delay.
-//! Nothing here changes the admin, the lock, the engine, the delay or the grace. Not audited, on testnet only.
+//! The admin itself is changed only by a queued call (`Target::Delay`, `set_admin`), which waits the delay like
+//! every other change. Nothing changes the lock, the engine, the delay or the grace. Not audited, on testnet only.
 #![no_std]
 
 use soroban_sdk::{
@@ -40,16 +41,20 @@ const ENGINE_CALLS: [(&str, u32); 4] = [
     ("resolve", 2),
 ];
 
-/// Which contract a queued call is made to.
+/// The owner delay's own queued calls: only a new admin. It is run here, not by calling a contract.
+const DELAY_CALLS: [(&str, u32); 1] = [("set_admin", 1)];
+
+/// Which contract a queued call is made to. `Delay` is this contract itself.
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Target {
     Lock,
     Engine,
+    Delay,
 }
 
 /// A call that the owner may make: to the lock one of `OWNER_CALLS`, to the engine one of
-/// `ENGINE_CALLS`, with its arguments.
+/// `ENGINE_CALLS`, to this contract one of `DELAY_CALLS`, with its arguments.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Call {
@@ -89,6 +94,8 @@ pub enum Error {
     Expired = 9,
     /// The constructor refuses a grace of 0.
     NoGrace = 10,
+    /// `set_admin`'s argument is not an address.
+    NotAnAddress = 11,
 }
 
 /// The admin queued call `id`.
@@ -116,6 +123,16 @@ pub struct CancelCall {
 pub struct RunCall {
     #[topic]
     pub id: u32,
+}
+
+/// Call `id`, a queued `set_admin`, made `admin` the owner delay's admin in place of `was`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SetAdmin {
+    #[topic]
+    pub id: u32,
+    pub admin: Address,
+    pub was: Address,
 }
 
 /// The admin set the pool's status from `was` to `pool_status`, at once.
@@ -181,12 +198,16 @@ impl OwnerDelay {
         let allowed: &[(&str, u32)] = match call.target {
             Target::Lock => &OWNER_CALLS,
             Target::Engine => &ENGINE_CALLS,
+            Target::Delay => &DELAY_CALLS,
         };
         let known = allowed
             .iter()
             .any(|(name, n)| call.name == Symbol::new(&e, name) && call.args.len() == *n);
         if !known {
             return Err(Error::NotAnOwnerCall);
+        }
+        if call.target == Target::Delay {
+            new_admin(&e, &call)?;
         }
         let s = e.storage().instance();
         let id: u32 = s.get(&Key::Next).ok_or(Error::NotSet)?;
@@ -247,6 +268,13 @@ impl OwnerDelay {
         let to = match call.target {
             Target::Lock => lock(&e)?,
             Target::Engine => engine(&e)?,
+            Target::Delay => {
+                let (admin, was) = (new_admin(&e, &call)?, admin(&e)?);
+                e.storage().instance().set(&Key::Admin, &admin);
+                e.events().publish_event(&SetAdmin { id, admin, was });
+                e.events().publish_event(&RunCall { id });
+                return Ok(());
+            }
         };
         // Val: the engine's `resolve` returns the incident it closed.
         e.invoke_contract::<Val>(&to, &call.name, call.args);
@@ -289,6 +317,12 @@ impl OwnerDelay {
 
 fn admin(e: &Env) -> Result<Address, Error> {
     e.storage().instance().get(&Key::Admin).ok_or(Error::NotSet)
+}
+
+/// The new admin of a queued `set_admin`, its only argument.
+fn new_admin(e: &Env, call: &Call) -> Result<Address, Error> {
+    let v = call.args.get(0).ok_or(Error::NotAnAddress)?;
+    Address::try_from_val(e, &v).map_err(|_| Error::NotAnAddress)
 }
 
 fn lock(e: &Env) -> Result<Address, Error> {
