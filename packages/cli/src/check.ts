@@ -2,10 +2,12 @@
 // The answers are those of the site's /api/price and /api/verdict, run on this computer: the same reads and the same frozen rule
 // (packages/web/src/lib/decide.ts, imported unchanged). No key, no account, nothing is signed or sent.
 import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
+// The site's own code, imported by path and bundled into dist/cli.mjs: one source of truth for the verdict, so the two can't differ.
 import { KNOWN_V2_POOLS } from "../../census/src/pool";
 import { liveTransport, type Transport } from "../../census/src/transport";
 import { answer as priceApi } from "../../web/src/api/price";
-import { answer as verdictApi } from "../../web/src/api/verdict";
+import { answer as verdictApi, type judgeAll } from "../../web/src/api/verdict";
+import type { PriceAnswer } from "../../web/src/lib/price-answer";
 
 export interface Opts {
   transport?: Transport;
@@ -43,18 +45,18 @@ export const REFUSALS: Record<number, { name: string; meaning: string; reasons: 
 export const codeOf = (reason: string) =>
   Number(Object.entries(REFUSALS).find(([, r]) => r.reasons.includes(reason))?.[0] ?? 7303);
 
-/** What the lock would do with one price now. `refuses` is null when nothing could be read, so nothing is known. */
-export interface Result {
-  target: string;
-  kind: "asset" | "pool";
-  refuses: boolean | null;
-  code: number | null;
-  line: string;
-  /** The answer of /api/price or /api/verdict, unchanged. */
-  answer: Record<string, unknown>;
-}
+/** A 200 answer of /api/verdict. */
+export type PoolAnswer = Awaited<ReturnType<typeof judgeAll>>;
+/** A failed answer of either API: why nothing was judged. */
+type Failure = { error: string; message: string };
 
-type Body = Record<string, any>;
+/** What the lock would do with one price now. `refuses` is null when nothing could be read, so nothing is known.
+ * `answer` is the answer of /api/price or /api/verdict, unchanged. */
+export type Result = { target: string; code: number | null; line: string } & (
+  | { kind: "asset"; refuses: boolean; answer: PriceAnswer }
+  | { kind: "pool"; refuses: boolean; answer: PoolAnswer }
+  | { kind: "asset" | "pool"; refuses: null; answer: Failure }
+);
 const refusal = (reason: string) => {
   const code = codeOf(reason);
   return { code, text: `${code} ${REFUSALS[code].name}` };
@@ -75,12 +77,12 @@ async function withCause<T>(work: () => Promise<T>): Promise<[T, string | null]>
   }
 }
 
-function failed(target: string, kind: Result["kind"], body: Body, cause: string | null): Result {
+function failed(target: string, kind: Result["kind"], body: Failure, cause: string | null): Result {
   const why = `${body.message}${cause ? ` Cause: ${cause}.` : ""}`;
   return { target, kind, refuses: null, code: null, line: `${target}: CAN'T TELL. ${why}`, answer: body };
 }
 
-function assetResult(target: string, body: Body): Result {
+function assetResult(target: string, body: PriceAnswer): Result {
   const ok = body.verdict === "ok";
   const r = ok ? null : refusal(body.reason);
   const s = body.second_source;
@@ -95,11 +97,11 @@ function assetResult(target: string, body: Body): Result {
   return { target, kind: "asset", refuses: !ok, code: r?.code ?? null, line, answer: body };
 }
 
-function poolResult(target: string, body: Body): Result {
+function poolResult(target: string, body: PoolAnswer): Result {
   // An asset the pool counts as exactly 1 has no price, so no lock checks it.
-  const checked = (body.assets as Body[]).filter((a) => a.reason !== "no_feed");
+  const checked = body.assets.filter((a) => a.reason !== "no_feed");
   const refused = checked.filter((a) => a.verdict !== "ok");
-  const each = (body.assets as Body[]).map((a) => {
+  const each = body.assets.map((a) => {
     if (a.reason === "no_feed") return `  ${a.symbol}: not checked. ${a.explanation}`;
     if (a.verdict === "ok")
       return `  ${a.symbol}: passes. ${a.explanation}${a.distance_from_median_pct === null ? "" : ` ${a.distance_from_median_pct}% from the median.`}`;
@@ -128,14 +130,16 @@ export async function check(target: string, o: Opts = {}): Promise<Result> {
   const id = named ?? target;
   if (named || StrKey.isValidContract(id)) {
     const [a, cause] = await withCause(() => verdictApi("GET", `/?pool=${id}`, o));
-    if (a.status === 200) return poolResult(target, a.body);
-    if (a.body.error !== "not_a_pool") return failed(target, "pool", a.body, cause);
+    if (a.status === 200) return poolResult(target, a.body as PoolAnswer);
+    if (a.body.error !== "not_a_pool") return failed(target, "pool", a.body as Failure, cause);
   }
   // A token's address, or a name. The site's per-minute limit guards a shared server, not this computer.
   const [a, cause] = await withCause(() =>
     priceApi("GET", `/?asset=${encodeURIComponent(target)}`, { ...o, allowed: () => true }),
   );
-  return a.status === 200 ? assetResult(target, a.body) : failed(target, "asset", a.body, cause);
+  return a.status === 200
+    ? assetResult(target, a.body as PriceAnswer)
+    : failed(target, "asset", a.body as Failure, cause);
 }
 
 /** Offline: what a refusal code, or a reason word from an answer, means. Null if it is neither. */
@@ -153,13 +157,19 @@ export const NOTICE =
 /** Lock v3 of the demos, deployments/testnet-lock-v3.json new_lock. */
 export const LOCK_V3 = "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z";
 const TESTNET_RPC = "https://soroban-testnet.stellar.org";
+/** One entry of an RPC getLedgerEntries answer. */
+interface Entry {
+  xdr: string;
+  liveUntilLedgerSeq: number;
+}
 
 /** Until when the test network keeps lock v3 (its instance or its code, whichever ends first), as one line. Null if it can't be read. */
 export async function lockTtl(o: Opts = {}): Promise<string | null> {
   const t = o.transport ?? liveTransport({}, 3);
   try {
     const get = async (k: xdr.LedgerKey) =>
-      ((await t.rpc(TESTNET_RPC, "getLedgerEntries", { keys: [k.toXDR("base64")] })) as Body).entries[0] as Body;
+      ((await t.rpc(TESTNET_RPC, "getLedgerEntries", { keys: [k.toXDR("base64")] })) as { entries: Entry[] })
+        .entries[0];
     const inst = await get(
       xdr.LedgerKey.contractData(
         new xdr.LedgerKeyContractData({
@@ -169,10 +179,14 @@ export async function lockTtl(o: Opts = {}): Promise<string | null> {
         }),
       ),
     );
-    const hash = (xdr.LedgerEntryData.fromXDR(inst.xdr, "base64") as any).contractData.val.instance.executable.wasmHash
-      .value;
-    const code = await get(xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash) })));
-    const now = (await t.rpc(TESTNET_RPC, "getLatestLedger", {})) as Body;
+    const { val } = xdr.expectUnionVariant(
+      xdr.LedgerEntryData.fromXDR(inst.xdr, "base64"),
+      "contractData",
+    ).contractData;
+    const { executable } = xdr.expectUnionVariant(val, "scvContractInstance").instance;
+    const hash = xdr.expectUnionVariant(executable, "contractExecutableWasm").wasmHash;
+    const code = await get(xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash })));
+    const now = (await t.rpc(TESTNET_RPC, "getLatestLedger", {})) as { sequence: number; closeTime: string };
     const last = Math.min(inst.liveUntilLedgerSeq, code.liveUntilLedgerSeq);
     // An estimate: the test network closes a ledger about every 5 s. scripts/ttl.ts lists every demo contract.
     const day = new Date((Number(now.closeTime) + (last - now.sequence) * 5) * 1000).toLocaleDateString("en-CA", {
