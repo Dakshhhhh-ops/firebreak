@@ -9,7 +9,9 @@
   "scripts": {
     "proposal": "node src/proposal-cli.ts",
     "test": "vitest run --testTimeout=30000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:scripts": "tsc -p ../../scripts",
+    "typecheck:browser-robots": "tsc -p ../../scripts/ten-visitors"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

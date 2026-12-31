@@ -83,10 +83,16 @@ jobs:
         run: npx --yes oxlint@1.100.0 --deny-warnings packages/sdk/src packages/adapter/src packages/census/src packages/web/src
       - name: Tests of eval/, scripts/ and every package
         run: make test-js
-      - name: Install scripts/ten-visitors, for the typecheck of scripts/
-        run: npm ci --ignore-scripts --prefix scripts/ten-visitors
-      - name: Types of the SDK and of scripts/
+      - name: Types of the SDK
         run: npm run typecheck
+        working-directory: packages/sdk
+      - name: Types of scripts/
+        run: npm run typecheck:scripts
+        working-directory: packages/sdk
+      - name: Install scripts/ten-visitors, for the types of the browser robots
+        run: npm ci --ignore-scripts --prefix scripts/ten-visitors
+      - name: Types of the browser robots (scripts/ten-visitors, newcomer.ts, site-check.ts)
+        run: npm run typecheck:browser-robots
         working-directory: packages/sdk
       - name: Types and lint of the eval programs
         run: packages/sdk/node_modules/.bin/tsc -p eval && npx --yes oxlint@1.100.0 --deny-warnings eval --ignore-pattern 'eval/forward/**'

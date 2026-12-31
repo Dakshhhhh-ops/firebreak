@@ -6,13 +6,11 @@
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "allowJs": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "types": ["node"],
     "typeRoots": ["./node_modules/@types"]
   },
-  "include": ["src", "test", "../../scripts"],
-  "comment": "scripts/ has no node_modules, so it is checked from here. allowJs: it imports race-counts.mjs from packages/web, whose types come from its code"
+  "include": ["src", "test"]
 }

@@ -1,0 +1,6 @@
+{
+  "comment": "Types of the browser robots: this folder, newcomer.ts and site-check.ts. Playwright's types come from this folder, so install it first: npm ci --ignore-scripts --prefix scripts/ten-visitors",
+  "extends": "../tsconfig.json",
+  "include": [".", "../newcomer.ts", "../site-check.ts"],
+  "exclude": ["node_modules"]
+}
