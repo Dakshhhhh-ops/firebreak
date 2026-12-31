@@ -5,7 +5,7 @@
 The top of [README.md](README.md) (for a pool's owner, four ways in, what we tested) is not repeated here.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1247 files:**
+**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1248 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -14,7 +14,7 @@ The top of [README.md](README.md) (for a pool's owner, four ways in, what we tes
 5. [eval/mainnet-replay/replay.ts](eval/mainnet-replay/replay.ts): the replay on real mainnet prices, read-only
 6. [docs/ADOPT.md](docs/ADOPT.md): what a pool's owner does and pays, and what breaks for each caller
 
-The rest: the website (281 files), the evidence (270 files in eval/, and 1657 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 50 GitHub workflows that check it again.
+The rest: the website (281 files), the evidence (270 files in eval/, and 1657 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 51 GitHub workflows that check it again.
 <!-- read:end -->
 
 ## Scope for an auditor
@@ -84,7 +84,7 @@ The attacks that remain, and where each is explained: [a lie that lasts 95 minut
 
 1. Call [`owner()`](contracts/firebreak-door/src/lib.rs#L344) on the lock. It returns the owner's address.
 2. Fetch that contract's file (`stellar contract fetch --id <owner> --network testnet -o owner.wasm`) and compare its hash with the owner delay's in [the scope table](#scope-for-an-auditor). If it differs, or the owner is an account, nothing makes the owner's changes wait.
-3. Read the owner delay's admin, delay and grace. It has no getters for them: they sit in its instance storage under the keys `Admin`, `Delay` and `Grace` ([the contract](contracts/owner-delay/src/lib.rs)), the delay and grace in seconds. Check that the admin is a multisig and that the delay is long enough for you to leave. Under the owner delay, freezing is at once; every other change, including any that lifts a freeze, waits the delay.
+3. Read the owner delay's admin, delay and grace. It has no getters for them: they sit in its instance storage under the keys `Admin`, `Delay` and `Grace` ([the contract](contracts/owner-delay/src/lib.rs)), the delay and grace in seconds. Check that the admin is a multisig and that the delay is long enough for you to react. Under the owner delay, freezing is at once; every other change, including any that lifts a freeze, waits the delay.
 
 The lock's constructor and `give_back` do not force a delay: the constructor takes any owner, and `give_back` hands the pool to any address. Only `scripts/install-lock.ts` refuses an install without `--owner-delay`.
 
