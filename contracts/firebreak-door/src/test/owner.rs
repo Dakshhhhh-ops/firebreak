@@ -309,7 +309,7 @@ fn installing_again_withdraws_an_open_offer() {
     let t = setup();
     let e = &t.w.e;
     let to = Address::generate(e);
-    e.mock_auths(&[MockAuth {
+    e.mock_auths(&[soroban_sdk::testutils::MockAuth {
         address: &t.owner,
         invoke: &MockAuthInvoke {
             contract: &t.door.address,
@@ -319,22 +319,11 @@ fn installing_again_withdraws_an_open_offer() {
         },
     }]);
     t.door.give_back(&to);
-    sign(&t, &t.owner, "install", ().into_val(e));
+    e.mock_all_auths(); // the install's own signature is tested in install_takes_only_the_owners_signature
     t.door.install();
     assert_eq!((t.min(), t.door.normal()), (CLOSED, NORMAL));
-    let accept = MockAuthInvoke {
-        contract: &t.pool.address,
-        fn_name: "accept_admin",
-        args: ().into_val(e),
-        sub_invokes: &[],
-    };
-    let door_signs = [MockAuth {
-        address: &t.door.address,
-        invoke: &accept,
-    }];
-    t.pool.mock_auths(&door_signs).accept_admin(); // the offer is now the door's own
+    t.pool.accept_admin(); // the offer is now the door's own
     assert_eq!(t.pool.get_admin(), t.door.address);
-    e.mock_all_auths(); // the borrower's own signature for the loan below; no owner call follows
     assert_eq!(t.through(&t.user, &[(BORROW, &t.w.usdc, 1)]), DONE);
 }
 
