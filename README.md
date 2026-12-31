@@ -2,16 +2,16 @@
 
 Every new loan at Fixed v2.1 and BLNT Fixed on Stellar's main network, judged after it happened. Neither pool uses the lock, and the teams behind them had no part in this. What it does not show, and how it works: [eval/real-loans](https://github.com/Dakshhhhh-ops/firebreak/blob/main/eval/real-loans/README.md#the-public-log-of-new-loans).
 
-**86 rounds** from 2026-12-28 10:33 to 2026-12-31 11:00 UTC. In 0 of them only one of the two public servers answered. 0 more failed. The longest pause between two rounds was 141 minutes. They cover the loans from 2026-12-21 12:41 to 2026-12-31 10:58 UTC, without a gap.
+**87 rounds** from 2026-12-28 10:33 to 2026-12-31 12:00 UTC. In 0 of them only one of the two public servers answered. 0 more failed. The longest pause between two rounds was 141 minutes. They cover the loans from 2026-12-21 12:41 to 2026-12-31 11:59 UTC, without a gap.
 
 ## Judged live, within 70 minutes of the loan
 
 | | Judged | Allowed | Refused | Couldn't be judged |
 |---|---|---|---|---|
-| **All** | 464 | 464 | 0 | 0 |
-| Paid back in the same transaction | 405 | 405 | 0 | 0 |
-| Stayed open | 59 | 59 | 0 | 0 |
-| Fixed v2.1 | 446 | 446 | 0 | 0 |
+| **All** | 474 | 474 | 0 | 0 |
+| Paid back in the same transaction | 413 | 413 | 0 | 0 |
+| Stayed open | 61 | 61 | 0 | 0 |
+| Fixed v2.1 | 456 | 456 | 0 | 0 |
 | BLNT Fixed | 18 | 18 | 0 | 0 |
 
 ## Read back later
