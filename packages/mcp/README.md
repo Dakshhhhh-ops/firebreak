@@ -24,4 +24,16 @@ Every tool is marked read-only. Answers come as text and as `structuredContent` 
 
 **What it isn't:** a guard. The price can change between an answer and a payment. The rule misses some attacks and gives false alarms. Unaudited, not advice. Node 22 or newer.
 
+## From the source
+
+```sh
+cd packages/web && npm ci && npm run data   # once: the frozen rule's numbers, which the checks import
+cd ../mcp && npm install --no-package-lock
+npm test            # the protocol line by line, offline, on recorded mainnet answers
+npm run typecheck
+npm run build       # dist/server.mjs, with packages/cli/build.mjs
+```
+
+`src/server.ts` is the whole server: the three tools, one JSON-RPC message in and its answer out, and the stdio loop. The checks themselves are `packages/cli/src/check.ts`.
+
 [Code](https://github.com/Dakshhhhh-ops/firebreak/tree/main/packages/mcp) · MIT
