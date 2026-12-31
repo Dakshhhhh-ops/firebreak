@@ -1,7 +1,17 @@
 {
- "runs": 87,
- "passed": 83,
+ "runs": 88,
+ "passed": 84,
  "newest": [
+  {
+   "at": "2026-12-31T23:31:56.926Z",
+   "ok": true,
+   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "seconds": 32,
+   "open": "c7139ed9a67ab9886090d6af23c36265fe78e371c00d80b135b58dc7e12b2e28",
+   "locked": "6f7063bfd7ae7e07d5ff14f6c0293fefcf574ff66eb4409a7cc4f2828e80a14c",
+   "site": "index-CMOWP1lr.js",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/53055837234"
+  },
   {
    "at": "2026-12-31T22:55:57.447Z",
    "ok": true,
@@ -21,27 +31,17 @@
    "locked": "96c082693abe821fbf47f292ebd36da416c4c3d171a9415cef6cf00c82d37572",
    "site": "index-CMOWP1lr.js",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/53048843188"
-  },
-  {
-   "at": "2026-12-31T16:53:57.671Z",
-   "ok": true,
-   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "seconds": 29.4,
-   "open": "f42c7589986987b533dabd1e23fec502cb72467d886bd08edd6a78d724b0dc1e",
-   "locked": "8d601d5b26ac97106b2a81b7602d8ae86ce450e62547d47b601ecad74b2b9377",
-   "site": "index-BdZgJV0n.js",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/53003365188"
   }
  ],
  "last_passed": {
-  "at": "2026-12-31T22:55:57.447Z",
+  "at": "2026-12-31T23:31:56.926Z",
   "ok": true,
   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-  "seconds": 30.6,
-  "open": "cfb9dcbf8aa9051deca4726a0469d58ee805e7cabfda5af72f237672e0453e57",
-  "locked": "eee2a0664e9c574e752eb07e6423841ce249b31c631d57aa6da63c18a87a665f",
+  "seconds": 32,
+  "open": "c7139ed9a67ab9886090d6af23c36265fe78e371c00d80b135b58dc7e12b2e28",
+  "locked": "6f7063bfd7ae7e07d5ff14f6c0293fefcf574ff66eb4409a7cc4f2828e80a14c",
   "site": "index-CMOWP1lr.js",
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/53051708433"
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/53055837234"
  },
  "last_fault": null
 }
