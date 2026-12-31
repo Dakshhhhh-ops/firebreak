@@ -2,6 +2,8 @@
 
 Runs Firebreak's contracts next to the real contracts they protect: Blend's deployed pool WASM, the price contracts on Stellar's main network, and copies of mainnet state. Read-only: it sends nothing to any network.
 
+**What it uses, and why:** our own contracts (`firebreak-policy`, `firebreak-guardian`, `firebreak-core`) and the test contracts in `contracts/fixtures`, so the replay runs the real code; the recorded rounds of [`backfill`](../backfill). Where it sits among the other parts: [docs/CODE-MAP.md](../../docs/CODE-MAP.md).
+
 ## Programs
 
 | Command | Prints |
