@@ -219,7 +219,7 @@ export async function blend(helper: Wallet, pools = 1) {
 }
 
 /** What a new pool finds on the main network: money, three price sources, and Blend's factory with its insurance fund. */
-export async function standIns(helper: Wallet, publisher: Wallet) {
+export async function standIns(helper: Wallet, publisher: Wallet, pools = 1) {
   const [xlm, usdc] = [Asset.native(), new Asset('sUSDC', helper.address)].map((a) => a.contractId(PASSPHRASE));
   for (const path of [...BLEND_CODE, 'deployments/wasm/thin_market_oracle.wasm']) await putCode(helper, `upload ${path.split('/').at(-1)}`, path);
   /** Anyone may then write normal prices into every source, and the false one. */
@@ -233,7 +233,7 @@ export async function standIns(helper: Wallet, publisher: Wallet) {
     second_price_source: await source('second price source', [xlm, usdc].map(stellarAsset)),
     third_price_source: await source('third price source', [xlm, usdc].map(stellarAsset)),
   });
-  const [a, b] = await Promise.all([blend(helper), sources()]);
+  const [a, b] = await Promise.all([blend(helper, pools), sources()]);
   return { ...a, ...b, xlm, usdc };
 }
 

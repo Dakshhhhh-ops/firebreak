@@ -92,6 +92,20 @@ Liquidators who fill and repay in one request go through. A liquidator who keeps
 - **What it can't tell apart:** if every source lies together, the lock sees the same thing as a real crash. Then only the worst-price rule and the ceiling stand.
 - **Collateral that leaves a debt** meets the same price check and worst-price rule as a loan (test `collateral_leaves_a_debt_only_at_honest_prices`, in [worst.rs](../contracts/firebreak-door/src/test/worst.rs)). On the network the lock refused it at the false price, above.
 
+## Borrowers in a false crash
+
+Lock v3 partly protects borrowers. We tried it on Stellar's test network with two new pools on Blend's code. They are the same in everything but the lock: one factory, the same assets, loan rules and price sources. Every wallet and every price source is new ([script](../scripts/borrower-crash.ts), [record](../deployments/testnet-borrower-crash.json)).
+
+- A borrower took the same healthy loan in each pool: sUSDC against XLM.
+- We made only the pools' own price source say XLM fell 20%. The two second sources kept the true price.
+- **Without the lock,** a liquidator started a liquidation, took over the borrower's debt, and [took 48% of the borrower's XLM](https://stellar.expert/explorer/testnet/tx/23b82a1c943d68726f020e6db6e91b7aba5ee8b330188c5f35d6ad497238af9d).
+- **With lock v3,** the liquidation started too, because starting one is the pool's own call. When the liquidator tried to take over the debt through the lock, the lock [refused](https://stellar.expert/explorer/testnet/tx/8a7a5a4c281897fd9889677ca405bec7fba08e21b4b6b8a2a3f6997c19dd8457). The borrower kept all of the XLM, and still had it when the price came back.
+
+What it does not stop:
+
+- **A liquidator who repays the debt in the same request goes through at any price.** Blend lets a request that ends without debt through, even while the lock holds the pool shut, so a false price can still sell a borrower's collateral that way (see [Liquidations](#liquidations)). Our February simulation puts the worst case at this, in [CLAIMS.md](../CLAIMS.md)'s words: "The lock paid no loan, but **$40,000 left through a false liquidation** in the worst case."
+- **The auction stays open after the price comes back.** Blend doesn't look at the borrower's health again when someone fills it, and lets anyone close it only after a while. We asked lock v3 about the same fill once every source agreed again, with the auction still open, and did not send it: the dry run answered Done (`later` in the record). So whoever fills then takes the collateral at the true price, from a borrower who was healthy at that price.
+
 ## Who could take it first
 
 On 22 February 2026 one false price let an attacker borrow $10.87 million from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again ([what happened](DETAILS.md#the-incident-22-feb-2026-utc)).
