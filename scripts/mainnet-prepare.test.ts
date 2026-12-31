@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BASE_RESERVE, CODE, deployedAt, maxFee, spendable, total, xlm } from './mainnet-prepare.ts';
+import { BASE_RESERVE, CODE, deployedAt, lpSpotCost, maxFee, meetsThreshold, minBackstop, spendable, total, xlm } from './mainnet-prepare.ts';
 
 test('stroops print as XLM with all seven decimals', () => {
   assert.equal(xlm(481_877_006n), '48.1877006');
@@ -30,4 +30,19 @@ test('the script has no code that signs or sends', () => {
   const code = readFileSync(new URL('./mainnet-prepare.ts', import.meta.url), 'utf8');
   assert.equal(code.match(/sendTransaction|submitTransaction|\.sign\(|Keypair|secret|signTransaction|fromSecret/i)?.[0], undefined);
   for (const [, m] of code.matchAll(/\b(?:net|test)\.(\w+)\(/g)) assert.ok(['getNetwork', 'getLatestLedger', 'getAccountEntry', 'getLedgerEntries', 'getFeeStats', 'simulateTransaction'].includes(m), `calls ${m}`);
+});
+
+test("Blend's backstop threshold: BLND^4 x USDC of the pool's LP tokens, in whole tokens, reaches 100k^5", () => {
+  const T = 10_000_000n;
+  // One BLND and one USDC in each LP token: 100,000 tokens exactly, and one stroop less floors to 99,999 whole BLND
+  assert.equal(minBackstop(T, T, T), 100_000n * T);
+  assert.equal(meetsThreshold(100_000n * T - 1n, T, T, T), false);
+  // The census of 27 Dec: v2.1's LP held 14,739,892.6759887 BLND and 26,677.897625 USDC for 19,753.0846224 tokens
+  const need = minBackstop(197_530_846_224n, 147_398_926_759_887n, 266_778_976_250n)!;
+  assert.ok(meetsThreshold(need, 197_530_846_224n, 147_398_926_759_887n, 266_778_976_250n) && !meetsThreshold(need - 1n, 197_530_846_224n, 147_398_926_759_887n, 266_778_976_250n));
+  assert.ok(need > 450n * T && need < 500n * T, `${need}`);
+  // v2's LP: 11 BLND and 0.02 USDC for 1.86e20 tokens. No deposit can ever meet it
+  assert.equal(minBackstop(186_208_326_131_163_370_000n * T, 113_586_659n, 197_233n), undefined);
+  // Blend's spot price: 5 x the USDC in a token
+  assert.equal(lpSpotCost(2n * T, T, 3n * T), 30n * T);
 });
