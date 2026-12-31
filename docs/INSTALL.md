@@ -1,16 +1,16 @@
 # Installing Firebreak: one page for a pool owner
 
-Firebreak stops new loans on a Blend pool when a price looks wrong. You set the rule. Nobody has to wait for your signatures. This page says what you sign, what you give up, what it costs and how you get out.
+This page covers the emergency stop. It stops new loans on a Blend pool when a price looks wrong. You set the rule, and the stop doesn't wait for your signatures. This page says what you sign, what you give up, what it costs and how you get out.
 
-**Know this first.** It is not audited. It has run on testnet only. No pool team has agreed to use it. For Fixed v2.1, the example below, we recommend Shadow only: it keeps a record and can't touch the pool. [Why would owners sign at all?](#why-would-four-owners-sign-this)
+**Know this first.** It is not audited. It has run on testnet only. No pool team has agreed to use it. For Fixed v2.1, the example below, we recommend Shadow mode only: it keeps a record and can't touch the pool. [Why would owners sign at all?](#why-would-four-owners-sign-this)
 
-**You can start without signing anything.** [Our bot can watch your pool from outside](handoff/bot.md#watching-a-real-pool-in-shadow-mode) and write down what the rule would have done. It needs no contract, no key and no permission.
+**You can start without signing anything.** [Our bot can watch your pool from outside](handoff/bot.md#watching-a-real-pool-in-shadow-mode) and record what the rule would have done. It needs no contract, no key and no permission.
 
 ## What you sign
 
-This is the route for a pool whose admin is a [status-admin contract](handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract), as on Fixed v2.1. The links show our recorded hand-over on testnet on 23 and 24 Dec 2026, with that contract's mainnet code and an account that needs 4 of 7 signatures. All of it is in [the record](../deployments/testnet.json) under `status_admin`. The guardian accepts that exact build of the contract and no other. Other pools need other calls: [the check page](https://firebreak-stellar.vercel.app/#/check) lists them for each pool.
+This is the route for a pool whose admin is a [status-admin contract](handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract), as on Fixed v2.1. The links show the hand-over we recorded on testnet on 23 and 24 Dec 2026, using that contract's mainnet code and an account that needs 4 of 7 signatures. All of it is in [the record](../deployments/testnet.json) under `status_admin`. The guardian accepts that exact build of the contract and no other. Other pools need other calls, and [the check page](https://firebreak-stellar.vercel.app/#/check) lists them for each pool.
 
-Each row is one transaction from the owners' account. `call` is explained under [Commands](#commands).
+Each row is one transaction from the owners' account. [Commands](#commands) explains `call`.
 
 | | Command | What it does | On testnet |
 |---|---|---|---|
@@ -26,15 +26,15 @@ Each row is one transaction from the owners' account. `call` is explained under 
 | 10 | `call $GUARDIAN accept_status_admin --status_admin $STATUS_ADMIN` | From now on the guardian sets the status, for you or by your rule | [5eae13c9](https://stellar.expert/explorer/testnet/tx/5eae13c947c8d7a223ba336d7405e4cd1ed88fab0afc0499b859e9a42b2645b6) |
 | 11 | `call $ENGINE set_mode --pool $POOL --asset $ASSET --mode 1` | Switches the rule on for this asset | [c9d4b08e](https://stellar.expert/explorer/testnet/tx/c9d4b08e0ee1557548fd3f17298f2f785c0330c40d44db118962346d53f4a937) |
 
-Rows 1 and 11 are needed once for each asset. **Before rows 2 and 9, check the contracts** as in [step 7 of the hand-over](handoff/contracts.md#hand-over-with-fixed-v21-as-the-example): who they obey, which code they run and how they were created.
+You need rows 1 and 11 once for each asset. **Before rows 2 and 9, check the contracts** as in [step 7 of the hand-over](handoff/contracts.md#hand-over-with-fixed-v21-as-the-example): who they obey, which code they run and how they were created.
 
 ## What you give up
 
-- **You are no longer the only one who can stop the pool.** Anyone can, when your rule is met. New loans stop. At level 4 new deposits stop too, and so does collateral that borrowers want to add. Withdrawing and repaying go on, and so do liquidations, which borrowers can't cancel during a stop.
-- **Reopening takes one more step.** While the price still looks wrong, anyone can stop the pool again. To prevent that you first [shut the rule out](#how-you-get-out).
+- **You are no longer the only one who can stop the pool.** Anyone can stop it when your rule is met. New loans stop. At level 4, new deposits stop too, and borrowers can't add collateral. Withdrawals, repayments and liquidations go on, and borrowers can't cancel a liquidation during a stop.
+- **Reopening takes one more step.** While the price still looks wrong, anyone can stop the pool again. To prevent that, you first [shut the rule out](#how-you-get-out).
 - **Your own status calls go through the guardian.** Tools that call the admin contract directly have to change.
-- **It covers every pool behind that admin contract,** not only this one. The rule can stop only those you name in row 4.
-- **The guardian obeys one account for good.** For another owner, take control back and install a new guardian.
+- **It covers every pool behind that admin contract,** not only this one. The rule can stop only the pools you name in row 4.
+- **The guardian obeys one account, permanently.** To change owners, take control back and install a new guardian.
 - **You rely on our code.** A bug in the guardian would be a bug in your pool's control.
 
 You don't hand over money, loan rules or the price source. Your admin contract can't touch them, so the guardian can't either.
@@ -60,20 +60,20 @@ You don't hand over money, loan rules or the price source. Your admin contract c
 **Total: about 184 XLM a year ($21) for one asset and one stop, plus the computer.** The first year is 183.9 XLM and a later one 183.8: the upload also pays for the first 120 days of storage. The owners sign 11 transactions in the first year, 44 signatures if each needs four. Shadow only needs one of the two contracts and one transaction for each asset: about 130 XLM a year ($15). One XLM was $0.1153 on 2026-12-27.
 <!-- bill:end -->
 
-- **These are the amounts the network keeps.** It asks for 15% more at first and gives that back. Have 70 XLM ready for the uploads. The dry runs are in [eval/install-costs.json](../eval/install-costs.json).
-- **Storage can get much dearer.** Today it is at the network's lowest price. That price holds until mainnet stores more than 2.0 GB of contract data. On 27 Dec it was 1.7 GB. At 3.0 GB, the network's target, it is ten times as high, and it climbs steeply after that. [On 22 Dec testnet quoted us about 3,868 XLM for one upload](handoff/chain-tools.md#facts-to-quote).
+- **These are the amounts the network keeps.** It charges 15% more at first and refunds the difference. Have 70 XLM ready for the uploads. The dry runs are in [eval/install-costs.json](../eval/install-costs.json).
+- **Storage can get much more expensive.** Today it costs the network's lowest price. That price holds until mainnet stores more than 2.0 GB of contract data. On 27 Dec it stored 1.7 GB. At 3.0 GB, the network's target, the price is ten times as high, and it climbs steeply after that. [On 22 Dec testnet quoted us about 3,868 XLM for one upload](handoff/chain-tools.md#facts-to-quote).
 - **The code is stored once for everyone who uses it.** A second pool would add only its own settings, about 1 XLM a year.
-- **Nobody pays the storage for you yet, and our bot doesn't either.** It can be paid at most 180 days ahead, so someone has to do it twice a year, see [Commands](#commands). If it runs out, the next call has to pay to bring the code back. We expect about the price of the upload, and have not tested a stop in that state.
-- **The small amounts are from testnet.** Mainnet charges a new entry for its first 120 days at once. In the record ours paid for 30. From their sizes we expect a stop to cost about 0.16 XLM there, and all the small amounts together to stay below 1 XLM a year. That is worked out, not measured.
-- **Time.** On testnet a script that had all the keys did rows 1 to 11 in 2 min 25 s, and the way out in 15 s. How long real owners need is unknown. For comparison: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came [4 h 9 min and 5 h 19 min later](../packages/census/demand/demand-2026-12-28.md). We don't know when they began to sign.
+- **Nobody pays the storage for you yet, and our bot doesn't either.** Storage can be paid at most 180 days ahead, so someone has to pay it twice a year (see [Commands](#commands)). If it runs out, the next call has to pay to restore the code. We expect that to cost about as much as the upload, and we have not tested a stop in that state.
+- **The small amounts are from testnet.** Mainnet charges a new entry for its first 120 days up front. In the record, ours paid for 30. From the entries' sizes we expect a stop to cost about 0.16 XLM there, and all the small amounts together to stay below 1 XLM a year. That is an estimate, not a measurement.
+- **Time.** On testnet, a script that held all the keys did rows 1 to 11 in 2 min 25 s, and the way out in 15 s. We don't know how long real owners need. For comparison: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came [4 h 9 min and 5 h 19 min later](../packages/census/demand/demand-2026-12-28.md). We don't know when they started signing.
 
 ## The owner delay of the lock: how long
 
-This page installs the stop. If you install [the lock](ADOPT.md) with an owner delay, we recommend **at least 24 hours**. A queued change is public from the moment it is queued. 24 hours is far longer than a watcher or a liquidator needs to react: in our five testnet runs the stop bot's call landed 5 seconds after the price ([INSTALL.md](#why-would-four-owners-sign-this)). It also leaves time for a freeze to land, and a freeze needs the admin's signers: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came 4 h 9 min and 5 h 19 min later ([the data](../packages/census/demand/demand-2026-12-28.md)). This is guidance for the test network. Our own runs used 60 s and 300 s, as test values. `install-lock.ts` has no default delay: pass `--owner-delay 86400`.
+This page installs the stop. [The lock](ADOPT.md) is a different contract: the pool's admin is set to it, and it checks prices before it passes a request on to the pool. If you install the lock with an owner delay, we recommend **at least 24 hours**. A queued change is public from the moment it is queued. 24 hours is far longer than a watcher or a liquidator needs to react: in our five testnet runs, the stop bot's call landed 5 seconds after the price ([INSTALL.md](#why-would-four-owners-sign-this)). It also leaves time for a freeze to land, and a freeze needs the admin's signers. When Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came 4 h 9 min and 5 h 19 min later ([the data](../packages/census/demand/demand-2026-12-28.md)). This is guidance for the test network. Our own runs used 60 s and 300 s as test values. `install-lock.ts` has no default delay, so pass `--owner-delay 86400`.
 
 ## How you get out
 
-You can leave at any time, also while the pool is stopped. There is no waiting period, and you don't need us.
+You can leave at any time, even while the pool is stopped. There is no waiting period, and you don't need us.
 
 | | Command | What it does | On testnet |
 |---|---|---|---|
@@ -81,9 +81,9 @@ You can leave at any time, also while the pool is stopped. There is no waiting p
 | 2 | `call $GUARDIAN return_status_admin --status_admin $STATUS_ADMIN --to $OWNER --live_until_ledger $UNTIL` | The guardian offers the admin contract back | [448d4066](https://stellar.expert/explorer/testnet/tx/448d4066df30bf7fb5344d4ad4b3aec6218e067bbf8702e819e421100a3fb299) |
 | 3 | `call $STATUS_ADMIN accept_ownership` | You are in direct control again | [8f52eec4](https://stellar.expert/explorer/testnet/tx/8f52eec4d48ff69156d77cca646f1f7f33e5c93c0b96db19c013d95bded4c4f7) |
 
-If the pool is still stopped after that: `call $STATUS_ADMIN set_status --pool $POOL --pool_status 0`.
+If the pool is still stopped after that, run `call $STATUS_ADMIN set_status --pool $POOL --pool_status 0`.
 
-**To overrule one stop and stay,** shut the rule out for this pool, set the status, and let the rule in again once the price is normal:
+**To overrule one stop and keep Firebreak,** shut the rule out for this pool, set the status, and let the rule back in once the price is normal:
 
 | | Command | On testnet |
 |---|---|---|
@@ -111,7 +111,7 @@ stellar tx sign --sign-with-key <signer 2> < signed1.xdr > signed2.xdr
 stellar tx send < signed4.xdr                       # send it before you build the next one
 ```
 
-**Create the contracts.** The owners sign these three as well, or check afterwards how someone else [created them](handoff/contracts.md#planted-storage).
+**Create the contracts.** The owners sign these three as well, or someone else creates them and the owners check afterwards [how it was done](handoff/contracts.md#planted-storage).
 
 ```sh
 stellar contract upload --source-account $ANYONE --wasm deployments/wasm/firebreak_guardian.wasm
@@ -128,7 +128,7 @@ create 03 vendor/pool-status-admin/pool_status_admin.wasm -- --owner $OWNER     
 
 **Before row 11** this must answer `true`: `stellar contract invoke --source-account $ANYONE --send=no --id $GUARDIAN -- is_ready --pool $POOL --engine $ENGINE`.
 
-**Pay the storage,** every 180 days at the latest. These four cover the code and the two contracts. Seven small entries with your settings are left, and we have no tool for those yet.
+**Pay the storage** at least every 180 days. These four commands cover the code and the two contracts. Seven small entries with your settings are left, and we have no tool for those yet.
 
 ```sh
 for x in "--id $GUARDIAN" "--id $ENGINE" "--wasm deployments/wasm/firebreak_guardian.wasm" "--wasm deployments/wasm/firebreak_policy.wasm"; do
@@ -136,7 +136,7 @@ for x in "--id $GUARDIAN" "--id $ENGINE" "--wasm deployments/wasm/firebreak_guar
 done
 ```
 
-**Send the stop.** [Our bot](handoff/bot.md#how-run-behaves) does it with a key of its own that holds a few XLM, never one of yours. [Several triggers do better than one](RACE.md#what-more-triggers-buy). **Today the bot signs for testnet only,** so for mainnet it has to be changed first. By hand anyone can do it on either network. If the price is normal, the contract refuses:
+**Send the stop.** [Our bot](handoff/bot.md#how-run-behaves) sends it with its own key, which holds a few XLM and is never one of yours. [Several triggers do better than one](RACE.md#what-more-triggers-buy). **Today the bot signs for testnet only,** so it has to be changed before it can run on mainnet. Anyone can send the stop by hand on either network. If the price is normal, the contract refuses:
 
 ```sh
 stellar contract invoke --source-account $ANYONE --id $ENGINE -- trigger --pool $POOL --asset $ASSET
@@ -146,40 +146,40 @@ stellar contract invoke --source-account $ANYONE --id $ENGINE -- trigger --pool 
 
 Fixed v2.1 is the largest opened Blend pool we found. Installing Firebreak there takes four of its owners' seven signatures. **None of them has agreed to it.**
 
-**Our own advice for that pool today is Shadow only:** let the rule keep a record, and give it no power. This page says what signing the rest would mean, for that pool or another one.
+**Our own advice for that pool today is Shadow mode only:** let the rule keep a record, and give it no power. This section says what signing the rest would mean, for that pool or another.
 
 ### What they gain
 
-- **A stop that looks at the price.** Fixed v2.1 can already be stopped without its owners: anyone may call Blend's `update_status`, and that rule stopped new loans there [on 3 and 10 November 2026](../packages/census/demand/demand-2026-12-28.md). But it looks at the pool's insurance fund, not at prices. Firebreak adds the price.
-- **Time.** In February all three loans against the bad price at YieldBlox were out [9 minutes](DETAILS.md#the-incident-22-feb-2026-utc) after it appeared. New loans stopped 80 minutes after that price, 71 after the last loan. It took the same account that would have to sign here, listed as the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4). With four signatures it [asked](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) to take its deposit out of that pool's insurance fund, and Blend's rule then let anyone stop new loans. The vote of that pool's owners took effect after 8 days. In our five testnet runs of 23 December the bot's stop landed 5 seconds after the price.
-- **A second line behind the pool's own price check.** That check refuses a bad price once and accepts it when it is repeated. We played that case 20 times on testnet against a prepared attacker. The pool with only the check paid 20 times, the pool with both never. [All races](RACE.md).
+- **A stop that looks at the price.** Fixed v2.1 can already be stopped without its owners. Anyone may call Blend's `update_status`, and that rule stopped new loans there [on 3 and 10 November 2026](../packages/census/demand/demand-2026-12-28.md). But that rule looks at the pool's insurance fund, not at prices. Firebreak adds the price.
+- **Time.** In February, all three loans against the bad price at YieldBlox were out [9 minutes](DETAILS.md#the-incident-22-feb-2026-utc) after the price appeared. New loans stopped 80 minutes after that price, 71 after the last loan. The stop came from the same account that would have to sign here, listed as the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4). With four signatures it [asked](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) to withdraw its deposit from that pool's insurance fund, and Blend's rule then let anyone stop new loans. The vote of that pool's owners took effect after 8 days. In our five testnet runs of 23 December, the bot's stop landed 5 seconds after the price.
+- **A second line of defence behind the pool's own price check.** That check refuses a bad price once and accepts it when it repeats. We ran that case 20 times on testnet against a prepared attacker. The pool with only the check paid out 20 times, and the pool with both never did. [All races](RACE.md).
 - **They keep the last word.** They can overrule a stop or take everything back at any time, with three transactions and no waiting period. [How](#how-you-get-out).
 
 ### What they lose
 
-- **They are no longer the only ones who can stop the pool.** Anyone can, when their rule is met.
-- **False stops.** On this pool's prices the rule we chose for XLM had none in the later 303 days. Without a second price to compare with, it had 4. A stop blocks new loans for at least 30 minutes, and some stops wait until the owners act.
-- **At level 4, which we suggest, nobody can add collateral during a stop.** A borrower close to liquidation can then only repay. At both levels borrowers can't cancel a liquidation of their own loan until the stop is lifted, even if the price that caused it was wrong.
+- **They are no longer the only ones who can stop the pool.** Anyone can stop it when their rule is met.
+- **False stops.** On this pool's prices, the rule we chose for XLM had none in the later 303 days. Without a second price to compare with, it had 4. A stop blocks new loans for at least 30 minutes, and some stops last until the owners act.
+- **At level 4, which we suggest, nobody can add collateral during a stop.** A borrower close to liquidation can then only repay. At both levels, borrowers can't cancel a liquidation of their own loan until the stop is lifted, even if the price that caused it was wrong.
 - **Simplicity.** One more contract sits between them and the pool's status, and it is unaudited.
 
 [The full list](#what-you-give-up).
 
 ### What it costs, and who pays
 
-- **About 184 XLM a year, $21 on 27 December,** nearly all of it for storing the code on the network. That is at today's lowest storage price, which can rise a lot. The computer for the bot comes on top, and we don't know its price. [The bill, line by line](#what-it-costs).
-- **11 transactions to go in, 3 to come out.** With four signatures each that is 44 and 12.
-- **The owners pay, or anyone who wants the stop to work.** Storage and stops can be paid by any account, so lenders could do it too. There is no token and no fee to us, and nobody is paid for sending a stop.
+- **About 184 XLM a year, $21 on 27 December,** nearly all of it for storing the code on the network. That is at today's lowest storage price, which can rise a lot. The computer for the bot costs extra, and we don't know how much. [The bill, line by line](#what-it-costs).
+- **11 transactions to go in, 3 to come out.** With four signatures each, that is 44 and 12 signatures.
+- **The owners pay, or anyone who wants the stop to work.** Any account can pay for storage and stops, so lenders could pay too. There is no token and no fee to us, and nobody is paid for sending a stop.
 - **An audit is not in the bill.** We have no quote for one.
 
 ### The best reason not to sign
 
-**Nothing shows that it would have helped them.** We went through 13 months of prices on the feed their pool reads and [found no bad one](../eval/fixed-v2.1-example.md). That feed takes its prices from exchanges, not from one thin market like the feed in February. So they would put new, unaudited code in charge of the status of a pool with $108M in it, against a danger we have not seen there. And without the pool's own check in front, one trigger lost 26 of 40 races against a prepared attacker.
+**Nothing shows that it would have helped them.** We went through 13 months of prices on the feed their pool reads and [found no bad one](../eval/fixed-v2.1-example.md). That feed takes its prices from exchanges, not from one thin market like the feed in February. So the owners would put new, unaudited code in charge of the status of a pool holding $108M, against a danger we have not seen there. And without the pool's own check in front, one trigger lost 26 of 40 races against a prepared attacker.
 
-That is why we say Shadow only. The lock for open pools is no race, so that part of the reason is gone. It has no audit either, so our advice stays the same. What would change our advice: an audit, and a long record in Shadow without a false stop.
+That is why we say Shadow mode only. The lock for open pools doesn't depend on winning a race, so that part of the reason no longer applies. But the lock has no audit either, so our advice stays the same. Two things would change it: an audit, and a long record in Shadow mode without a false stop.
 
 ### What our data changed
 
-Five decisions we reversed because of our own numbers. Dates are in UTC.
+These are five decisions we reversed because of our own numbers. Dates are in UTC.
 
 | What we thought | What the numbers said | What we do now |
 |---|---|---|
