@@ -8,7 +8,7 @@ import { ASSETS, type Asset, type Copy } from "./copy.ts";
 import type { Entry, Plain } from "./entries.ts";
 import { contractOf, entriesOf } from "./xdr.ts";
 
-/** The reserves count rewards under twice their number, and one more. Not every one has any. */
+/** Blend numbers the reward streams of reserve i as 2i (its borrowers) and 2i + 1 (its lenders): 0 to 5 for the copy's three reserves. Not every stream is set. */
 const REWARDS = [0, 1, 2, 3, 4, 5];
 const at = (map: Plain, name: string) =>
   BigInt((map as ["map", [Plain, Plain][]])[1].find(([k]) => k[1] === name)![1][1] as string);
