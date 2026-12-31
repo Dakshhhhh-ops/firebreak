@@ -1,6 +1,7 @@
 // The live check of new loans, offline: against the saved study, and on events we write ourselves.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+// The code under test lives in eval/real-loans, which has no node_modules of its own, so its tests run here.
 import { judgePool, newLoans } from '../../../eval/real-loans/live.ts';
 import { POOLS, SYMBOLS, loadFeed, type Request } from '../../../eval/real-loans/recompute.ts';
 import { decode } from '../../../eval/real-loans/scval.ts';

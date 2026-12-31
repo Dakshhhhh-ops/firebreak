@@ -1,3 +1,4 @@
+// The ten simulated users of scripts/ten-users*.ts: the model, the plan of each run, and how a run is counted.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

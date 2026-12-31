@@ -60,7 +60,7 @@ export class Chain {
     this.passphrase = passphrase;
   }
 
-  /** Every write goes through here first, so nothing can be sent to mainnet by a wrong RPC URL. */
+  /** Call before any write, so a wrong RPC URL cannot send anything to mainnet. Chain does not call it for you. */
   async assertTestnet(): Promise<void> {
     const { passphrase } = await this.server.getNetwork();
     if (passphrase !== Networks.TESTNET || this.passphrase !== Networks.TESTNET) throw new Error(`refusing to run: network is "${passphrase}", not testnet`);

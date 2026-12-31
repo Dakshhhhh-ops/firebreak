@@ -1,3 +1,4 @@
+// policyProblems() against the engine's own valid() rules, one rule at a time.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

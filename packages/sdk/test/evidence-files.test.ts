@@ -1,3 +1,4 @@
+// scripts/evidence.ts: saved transactions in deployments/evidence read back unchanged, and a second, different record of one hash is refused.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

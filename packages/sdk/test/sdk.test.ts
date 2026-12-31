@@ -1,3 +1,4 @@
+// The SDK's own calls: governor calldata, envelope hashes, error names, the evidence hash, and how Chain retries and refuses mainnet.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
@@ -36,6 +37,7 @@ it('an envelope matches only its own hash', () => {
 });
 
 it('reports the error a recorded transaction failed with', () => {
+  // On purpose the real testnet records, not a fixture: onChainError must read what the network really returned.
   const { scenario } = JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8'));
   const evidence = loadEvidence(join(root, 'deployments', 'evidence'));
   const codes = scenario.steps.filter((s: { tx: { ok: boolean } }) => !s.tx.ok).map((s: { tx: { hash: string } }) =>
