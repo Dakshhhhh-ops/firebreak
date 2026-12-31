@@ -329,7 +329,9 @@ function facts(): string[] {
     `lost ${lost('majority feed')} with such a feed and ${lost('door')} with the lock`, `${n(seed.tries)} random tries`, `none of ${n(tried(false, 'tries'))} lies`, `${n(tried(true, 'got_through'))} of ${n(tried(true, 'tries'))} did`, `refused ${n(honest.refused)} of ${n(honest.tries)} honest loans`, `${n(host.cases)} random cases`,
     ...marketFacts(), `no install, ${steps} of waiting`, `in ${steps} of waiting`, ...stops.filter((s) => ['proof', 'copy'].includes(s.id)).map((s) => inWords(s.seconds)),
     day(starts.first_bad_round.ts * 1000), `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
-    `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
+    `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`,
+    // README.md, "The problem": the first bad round of February, the price the pool's adapter refused once and then let through, and the price before it.
+    ...((t: { detail: { price: number; baseline: number } }) => [`${t.detail.price.toFixed(2)} for USTRY, a token that traded at about ${t.detail.baseline.toFixed(3)}`])(json('eval/replay-yieldblox.json').with_firebreak_at_0_s.find((e: { kind: string; ledger: number }) => e.kind === 'trigger' && e.ledger === starts.first_bad_round.ledger)), `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `${sum('attacker_won')} of ${sum('rounds')}`,
     `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were repaid in the same transaction`, `${unjudged} of the ${blent.length} plain loans at YieldBlent, whose price contract always answers 1 for USDC`, `${[...read('eval/model-runs/run-2-native.txt').matchAll(/ (\d+) calls, no difference/g)].reduce((n, [, calls]) => n + Number(calls), 0).toLocaleString('en-US')} more`, `all ${users.reduce((n, r) => n + r.calls, 0).toLocaleString('en-US')} calls were answered`, `lent ${dollars(users.reduce((n, r) => n + r.episodes.reduce((m, e) => m + e.short_usd, 0), 0))} that nothing covered`, `${flash.fully_repaid_in_the_same_transaction} of the ${judged.loans} were repaid in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `passed ${judged.allowed}. The other ${judged["can't be judged"]} it could not judge`,
     `the losses of ${paid.lenders} accounts`, `below $${Math.round(paid.median_usd)}`, `${paid.largest_pct_of_money}% of the money. Another ${paid.too_small_to_be_paid} accounts`, `${paid.contracts} of the ${paid.lenders} are contracts`,
@@ -516,7 +518,7 @@ const scopeBlock = () => {
 const inDocs = (lines: string[]) => lines.map((l) => l.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, to: string) => `](${posix.relative('docs', to)})`));
 const readme = read('README.md'), attack = attackBlocks(door);
 const files: Record<string, string> = {
-  'README.md': fill(readme, 'top', shortTop()),
+  'README.md': fill(fill(readme, 'top', shortTop()), 'read', readBlock()),
   'docs/MORE.md': fill(fill(fill(fill(read('docs/MORE.md'), 'top', inDocs(topBlock())), 'numbers', inDocs(numbersBlock())), 'build', inDocs(buildBlock())), 'pair', inDocs(pairBlock(true))),
   'JUDGE.md': fill(fill(read('JUDGE.md'), 'read', readBlock()), 'scope', scopeBlock()),
   'docs/JUDGE-MORE.md': fill(fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)), 'top', inDocs(topBlock())),

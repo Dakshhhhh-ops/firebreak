@@ -106,7 +106,7 @@ The command asks only the price rule, not the lock's limit per hour. "Allowed" f
 |---|---|
 | To put it in | 8 transactions, each with 4 of 7 signatures there |
 | To take it out | one transaction with the same signatures. It asks no price |
-| A year | about 282 XLM, $32 at the $0.1142 that an XLM cost on 27 December 2026. 276 of it stores code that all pools share, so one payer is enough for all of them. A new pool needs two contracts and not three, and [costs less](NEW-POOL.md#what-it-costs): about 235 XLM in the first year |
+| A year | about 282 XLM, $32 at the $0.1142 that an XLM cost on 27 December 2026. 276 of it stores code that all pools share, so one payer is enough for all of them. A new pool needs two contracts and not three, and [costs less](NEW-POOL.md#what-it-costs): about 235 XLM in the first year, measured with the earlier lock |
 | Not in it | an outside audit, somebody who watches the price sources, and the changes in the apps |
 
 [The bill, line by line](../eval/lock-bill.md), from our recorded run on the test network and from dry runs. Anybody can pay for the storage, and its price can rise.

@@ -233,6 +233,8 @@ gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-o
 - `sixty_minutes_touch_two_clock_hours_at_most`: any sixty minutes fall in at most two of the lock's clock hours. The proof above needs this.
 - `the_door_is_closed_after_every_request`: `forward()` leaves `min_collateral` at `CLOSED` whenever it ends without an error. Not proven: the pool, the engine and the feeds themselves, which the proof lets answer anything.
 
+Not proven at all, as [the proofs page](../crates/firebreak-proofs/README.md#what-is-not-proven) lists it: the contracts' storage, who may call what and calls between contracts; the rest of the lock, which requests it lets pass and turning Blend's shares into tokens; the worst-price check with more assets, larger amounts, other decimals or Blend's real products; Blend itself; the price feeds and the network; and whether the owners' limits are good ones, or a stop comes in time.
+
 **Read:** [Limits](../README.md#limits), where it loses · [Liquidations](MORE.md#liquidations) · [More for judges](JUDGE-MORE.md): the four criteria, claims to check, market fit · [Price sources](SOURCES.md): independence, what fails, false alarms, EURC · [Add it to your protocol](INTEGRATE.md): a Blend pool, your own contract or your app, without reading the repo · [For a pool's owner](ADOPT.md): steps, cost, what changes, how to leave
 
 ## The same false price, stored N times

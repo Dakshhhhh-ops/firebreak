@@ -5,7 +5,7 @@
 The top of [README.md](README.md) (for a pool's owner, four ways in, what we tested) is not repeated here.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1248 files:**
+**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1252 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -30,7 +30,7 @@ The product is these contracts ([CORE.md](CORE.md)); everything else is tests an
 | [owner-delay](contracts/owner-delay/src/lib.rs) | Optional: the owner that makes changes wait, version 4 | 371 | `f2b7bf23f0bdd604769e27f2ca7add06a1a8cad62da40c1fff07323833b87e54` ([firebreak_owner_delay_v4.wasm](deployments/wasm/firebreak_owner_delay_v4.wasm), [record](deployments/testnet-owner-delay-v4.json)) |
 <!-- scope:end -->
 
-The Kani proofs cover the earlier lock, the one before v3: its price rule and its arithmetic ([what is proven](crates/firebreak-proofs/README.md), [CLAIMS.md](CLAIMS.md#the-lock)). What lock v3 added is tested, and the tests caught every planted mistake in it that compiled, but it is not proven ([lock v3's tests](CLAIMS.md#the-lock)).
+The Kani proofs run on the source lines themselves. On the lock's current source, lock v3's, [a run on main](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52850641421) proved v3's worst-price check (`the_range_is_the_lowest_and_highest_price`, `covered_at_the_worst_prices_means_covered_at_any`), the hourly ceiling and `the_door_is_closed_after_every_request`. The price rule and its arithmetic were proven earlier, and their source has not changed since ([what is proven](crates/firebreak-proofs/README.md), [CLAIMS.md](CLAIMS.md#the-lock)). Not proven, as that page lists it: the contracts' storage, who may call what and calls between contracts; the rest of the lock, which requests it lets pass and turning Blend's shares into tokens; the worst-price check with more assets, larger amounts, other decimals or Blend's real products; Blend itself; the price feeds and the network; and whether the owners' limits are good ones, or a stop comes in time. The tests cover those parts, and they caught every planted mistake in lock v3 that compiled ([lock v3's tests](CLAIMS.md#the-lock)).
 
 ## More to run
 

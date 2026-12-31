@@ -59,7 +59,7 @@ At the two pools that lend today it would check new loans only, and [we tell the
 
 **Doesn't Reflector limit jumps now?** Yes. Since 22 December 2026, by its public code, a price moves [by at most 2% for each minute of the feed's timeframe, 10% a round on its 5-minute feeds](https://github.com/reflector-network/reflector-node/commit/cb138a3). So February's single jump is less likely, though we don't know if every feed has that limit. In [our test](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together) a false price climbed at that pace, and a pool without the lock still paid too much after 10 to 20 minutes. The lock with an honest second price refused all 69 rounds. If both sources climb together, it pays too, up to its limit per hour.
 
-**Who pays?** Nobody yet. For the lock of a new pool the network would keep [about 235 XLM, or $27](NEW-POOL.md#what-it-costs), in the first year. We measured that with our older lock. Today's file is larger, so expect about 11 XLM more a year. Blend's insurance and an audit come on top. Nobody has paid for the audit.
+**Who pays?** Nobody yet. For lock v3 the network would keep about 282 XLM ($32) in the first year for a pool like Fixed v2.1 ([the bill](ADOPT.md#what-it-costs-in-xlm)). A new pool needs one contract fewer, so it pays less ([NEW-POOL.md](NEW-POOL.md#what-it-costs)). Blend's insurance and an audit come on top. Nobody has paid for the audit.
 
 **Why not wait for an audit?** Do wait, with real money. But test your plan now: that touches no pool, and the price source can't be changed later.
 
@@ -73,7 +73,7 @@ We have no user and no income, and we name no price. This is what the choice loo
 |---|---|---|
 | When every price source lies for a short time | The pool lends against the false price | It refuses, in our test with a complete price history |
 | When the lie lasts, or climbs slowly | It lends too much | It lends too much too, up to its limit per hour |
-| What the network keeps | Nothing more | About 235 XLM in the first year, measured with our older lock. About 11 XLM more a year with today's |
+| What the network keeps | Nothing more | About 282 XLM in the first year for a pool like Fixed v2.1 ([the bill](ADOPT.md#what-it-costs-in-xlm)), less for a new pool |
 | Each loan | As now | About 0.02 US cents more, measured on the test network |
 | What else it takes | Nothing | An audit, the pool's admin role, and a change in every app. Some honest loans are refused |
 

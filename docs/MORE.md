@@ -132,7 +132,7 @@ On 22 February 2026 one false price let an attacker borrow $10.87 million from o
 | You open a pool on Blend's code | Before you create it | Which false prices would empty it, simulated | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
 | You lend | Before a deposit | Which pools hold your money, and how each checks a price | [Look it up](https://firebreak-stellar.vercel.app/#/check) |
 
-**Who pays?** Nobody yet. On the main network the lock would cost a new pool [about 235 XLM in the first year](NEW-POOL.md#what-it-costs), without insurance and audit. A loan costs [about 0.02 US cents more](../eval/lock-bill.md), measured on the test network. [Why not wait for an audit?](FIRST-MARKET.md#hard-questions)
+**Who pays?** Nobody yet. On the main network lock v3 would cost about 282 XLM in the first year for a pool like Fixed v2.1, and less for a new pool, without insurance and audit ([the bill](ADOPT.md#what-it-costs-in-xlm)). A loan costs [about 0.02 US cents more](../eval/lock-bill.md), measured on the test network. [Why not wait for an audit?](FIRST-MARKET.md#hard-questions)
 
 ## The full lie: every price source is false
 
