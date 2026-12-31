@@ -4,6 +4,12 @@
 
 Which code is the product, and which is evidence: [CORE.md](CORE.md).
 
+> **For a pool's owner**
+> - **What you get:** the lock refuses loans, and collateral withdrawals by accounts in debt, at a sudden false price (behind [the switch](docs/SWITCH.md), new loans only). Your pool's code stays Blend's.
+> - **What it costs:** about 282 XLM a year and 8 transactions ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)).
+> - **What you give up:** apps and liquidator bots must send loans, and fills that keep the debt, to the lock. When the feed is late, the lock refuses every request that needs a price, so borrowing pauses: on real mainnet data, read-only, 0.19% of the time, longest 35.7 minutes ([the replay](docs/MAINNET-REPLAY.md)). Deposits and repayments still go straight to the pool ([which calls need the lock](docs/DOOR.md#how-it-works)).
+> - **The setup we recommend:** a multisig as the owner, behind the owner delay, with a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
+
 **For judges, five ways in** (Stellar's test network, pretend money, no wallet):
 
 - **Press one button:** ["Watch it stop a theft"](https://firebreak-stellar.vercel.app/#/overview), the site's first page.
@@ -38,6 +44,8 @@ Which code is the product, and which is evidence: [CORE.md](CORE.md).
 | A pool's owner | [The lock](https://firebreak-stellar.vercel.app/#/rob) | The owner's |
 
 Start alone today: check or watch any pool. Apps can protect their users without asking anyone. Pools get the full lock.
+
+**Blend's own web app:** [examples/blend-ui](examples/blend-ui/README.md) is our patch to it. The changed app sends each request to the lock instead of the pool, reads the lock's answer, `Done` or `Refused`, and shows the reason below the form; everything it reads stays at the pool. It is our work, and nobody at Blend has reviewed it.
 
 ## Who would pay
 
@@ -91,7 +99,34 @@ GitHub starts scheduled runs when it can, sometimes hours late, so a badge can l
 
 A liquidator repays a failing loan and takes its collateral. Liquidators who repay and finish in one request go through, at any price, also while the lock refuses loans. A liquidator who keeps the debt goes through the lock. In a crash it passes only when every second source is fresh and agrees, and its debt must be covered at the worst recent prices. A false price can still start a liquidation, as at every Blend pool; that is the pool's own call. [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7) · [in full](docs/MORE.md#liquidations)
 
+## Risk: what the lock's owner can do
+
+By default the owner is one key, and no call waits. With [`contracts/owner-delay`](contracts/owner-delay/src/lib.rs) as the owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a multisig as the delay's admin and a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). Every call here takes only the owner's signature: a test for each in [owner.rs](contracts/firebreak-door/src/test/owner.rs) signs the call first as a stranger, which is refused, then as the owner alone (`mock_auths` for one signer, not `mock_all_auths`).
+
+| Owner call of the lock | What it can do to depositors | Waits by default | Waits with the owner delay | Test that only the owner's signature works |
+|---|---|---|---|---|
+| `install` | Takes the pool's admin role and closes the pool to loans that skip the lock | No | Yes (`install_waits_the_delay_too`) | `install_takes_only_the_owners_signature` |
+| `give_back(to)` | Hands the pool to any address and turns the lock off at once. Asks no price | No | Yes (`give_back_waits_too`) | `give_back_takes_only_the_owners_signature` |
+| `set_rule` | Changes an asset's hourly ceiling and the price gap it allows. A high ceiling lets more leave in an hour at a false price | No | Yes (`a_change_runs_only_after_the_delay`) | `set_rule_takes_only_the_owners_signature` |
+| `set_require_all_refs` | Makes the second-source check stricter or looser | No | Yes | `set_require_all_refs_takes_only_the_owners_signature` |
+| `update_pool` | Changes Blend's pool settings, as the pool's admin can. While the lock is in, the pool stays closed to loans that skip it | No | Yes | `update_pool_takes_only_the_owners_signature` |
+| `set_status` | Sets the pool's status: can stop new loans, or deposits too, or let them start again | No | Yes, except freezing (`freeze_runs_at_once`, `lifting_a_freeze_waits_the_delay`) | `set_status_takes_only_the_owners_signature` |
+| `queue_set_reserve` | Queues a change to an asset's settings in the pool, such as how much it counts as collateral | No | Yes | `queue_set_reserve_takes_only_the_owners_signature` |
+| `cancel_set_reserve` | Cancels such a queued change | No | Yes | `cancel_set_reserve_takes_only_the_owners_signature` |
+| `set_emissions_config` | Changes how the pool's rewards are split between its assets | No | Yes | `set_emissions_config_takes_only_the_owners_signature` |
+
+The rows that only say "Yes" are covered by `every_owner_call_waits_the_delay_and_then_runs`. In the owner delay, only its admin can queue or cancel (`only_the_admin_queues_and_cancels`), the delay's admin can't call the lock directly (`the_admin_cannot_call_the_lock_directly`), and a new admin waits the delay too (`set_admin_runs_only_after_the_delay`); all in [contracts/owner-delay/src/test.rs](contracts/owner-delay/src/test.rs). No call changes the lock's owner after the install.
+
 ## Limits
+
+The four that matter most to a buyer:
+
+- **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. Then only the hourly ceiling is left.
+- **At the two pools that lend today it goes in through [the switch](docs/SWITCH.md) and checks new loans only.** Collateral can still leave at a false price.
+- **Apps and liquidator bots must call the lock and read `Refused`.** A refused request succeeds and lends nothing.
+- **One owner key by default** can switch the lock off at once. Use a multisig and [the owner delay](#risk-what-the-locks-owner-can-do).
+
+<details><summary>Every other limit</summary>
 
 - **By default one owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig, or a delay contract.** No call changes the owner. So `give_back` hands the pool back at once, and a lost owner key means the lock can never be changed or taken out.
 - **With [`contracts/owner-delay`](contracts/owner-delay/src/lib.rs) as the owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay**, and installing waits too. Its newest version also owns the policy engine and is its guardian, so the price rules wait too; a queued call expires after a grace the deployer picks (a week by default; nothing stops a deployer from picking a very long one), and a change of the delay's own admin waits too. On testnet, `node scripts/install-lock.ts --owner-delay <seconds>` installs it that way.
@@ -105,5 +140,7 @@ A liquidator repays a failing loan and takes its collateral. Liquidators who rep
 - **The replay covers the loan rule,** the same in both locks, not v3's liquidation change. The rule was made after February was public, so February is not unseen data.
 - **The sample vault's ten-minute rule refuses everybody with EURC,** on a copy of the main network's real feeds: RedStone writes EURC only after it moves by a tenth of a percent, or after half a day. The lock's own [EURC policy](docs/SOURCES.md) is made for that source, and refused none of the real requests we replayed.
 - **Unaudited, test network only. 0 outside users.** In the proof above both price sources are ours, our two test feeds on testnet; the read-only runs on real mainnet data read Reflector and RedStone.
+
+</details>
 
 **[More](docs/MORE.md):** every limit, what is new, more proof, how to run it, the switch and the emergency stop. · [Add it to your protocol](docs/INTEGRATE.md) · [Judge guide](JUDGE.md)
