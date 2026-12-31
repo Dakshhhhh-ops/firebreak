@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Asset, Chain, Keypair, Operation, PASSPHRASE, TESTNET_BID, TransactionBuilder, deployOp, sha256, type Args, type Sent } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, ROOT, creationOf, fund, saveRecord } from './lib.ts';
+import { DEPLOYMENTS, ROOT, creationOf, fund, saveRecord, txLink } from './lib.ts';
 import { UNIT, createOp, patiently } from './door-lib.ts';
 
 /** The exchange pool behind the insurance is this many times as large as one pool needs, so no visitor can push its price far. One pool then needs a hundred-thousandth of its 100 shares. */
@@ -22,7 +22,7 @@ const transactions: { what: string; hash: string }[] = [];
 async function step(what: string, send: () => Promise<Sent>): Promise<Sent> {
   const sent = await patiently(send);
   transactions.push({ what, hash: sent.hash });
-  console.log(`${what.padEnd(44)} https://stellar.expert/explorer/testnet/tx/${sent.hash}`);
+  console.log(`${what.padEnd(44)} ${txLink(sent.hash)}`);
   return sent;
 }
 const create = async (what: string, path: string, args: Args = {}) => String((await step(what, () => chain.send(key, createOp(maker, wasm(path), saltOf(what), args), what))).value);

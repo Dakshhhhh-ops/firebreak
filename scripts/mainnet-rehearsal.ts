@@ -12,7 +12,7 @@ import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Asset, Operation, PASSPHRASE, POOL_STATUS, RequestType, TransactionBuilder, type Args } from '../packages/sdk/src/index.ts';
 import { BLEND_REFUSES, CLOSED, UNIT, answerOf, settled } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, allowanceLike, keep, saveRecord, signWith, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, allowanceLike, keep, saveRecord, signWith, txLink, type TxEntry } from './lib.ts';
 import { chain, invoke, journal, standIns, step, wallet, type Wallet } from './new-pool.ts';
 
 const { values: o } = parseArgs({ options: { network: { type: 'string' } } });
@@ -53,7 +53,7 @@ for (let round = 1; !done; round++) {
     tx.sign(user.key);
     const sent = await chain.submit(tx), entry = keep(sent);
     transactions.push({ by: 'user', what: `round ${round}: ${label}`, ...entry });
-    console.log(`  ${label.padEnd(44)} ${sent.ok ? 'ok' : `FAILED ${entry.error ?? ''}`}  https://stellar.expert/explorer/testnet/tx/${sent.hash}`);
+    console.log(`  ${label.padEnd(44)} ${sent.ok ? 'ok' : `FAILED ${entry.error ?? ''}`}  ${txLink(sent.hash)}`);
     need(sent.ok, `${label} failed on the ledger: ${sent.hash}`);
     last = sent.ledger;
   }

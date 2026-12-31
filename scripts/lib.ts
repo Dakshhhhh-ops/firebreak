@@ -16,6 +16,9 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEPLOYMENTS = process.env.FIREBREAK_DEPLOYMENTS ? resolve(process.env.FIREBREAK_DEPLOYMENTS) : join(ROOT, 'deployments');
 export const RECORD = join(DEPLOYMENTS, 'testnet.json');
 export const EVIDENCE = join(DEPLOYMENTS, 'evidence');
+/** stellar.expert's pages for a testnet transaction and a testnet contract. */
+export const txLink = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+export const contractLink = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const KEYS = process.env.FIREBREAK_KEYS ?? join(homedir(), '.config', 'firebreak', 'testnet-keys.json');
 
 export interface ContractEntry { id: string; wasm_sha256: string | null; tx: string | null; note?: string }

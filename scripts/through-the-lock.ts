@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Chain, Keypair, stellarAsset } from '../packages/sdk/src/index.ts';
 import { blendSubmit, submitThroughTheLock } from '../examples/through-the-lock.ts';
 import { BLEND_REFUSES, CLOSED, answerOf } from './door-lib.ts';
-import { DEPLOYMENTS, allowanceLike, fund, keep, loadRecord, saveRecord, signWith, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, allowanceLike, fund, keep, loadRecord, saveRecord, signWith, txLink, type TxEntry } from './lib.ts';
 import { buy, type WorstRecord } from './worst-price-log.ts';
 import { readFileSync } from 'node:fs';
 
@@ -29,11 +29,11 @@ const args = blendSubmit(who, id('collateral'), BigInt(rec.collateral), id('toke
 // Signed with the room the lock's dry run needs, as new-pool.ts does: the pool's own dry run fails, so it has none to give. Asked before the loan changes the wallet.
 const room = await allowanceLike(chain, who, lock, [{ fn: 'submit', args }]);
 const through = await submitThroughTheLock(chain, me, lock, args), viaLock = answerOf(through);
-console.log(`through the lock: ${viaLock} https://stellar.expert/explorer/testnet/tx/${through.hash}`);
+console.log(`through the lock: ${viaLock} ${txLink(through.hash)}`);
 if (viaLock !== 'Done') throw new Error(`the lock answered ${viaLock}`);
 
 const straight = await chain.submit(await signWith(chain, me, pool, 'submit', args, room)), atPool = answerOf(straight);
-console.log(`straight to the pool: ${atPool} https://stellar.expert/explorer/testnet/tx/${straight.hash}`);
+console.log(`straight to the pool: ${atPool} ${txLink(straight.hash)}`);
 const { min_collateral } = await chain.view<{ min_collateral: bigint }>(pool, 'get_config');
 if (straight.ok || atPool !== BLEND_REFUSES || min_collateral !== CLOSED) throw new Error(`the pool answered ${atPool}, min_collateral ${min_collateral}`);
 

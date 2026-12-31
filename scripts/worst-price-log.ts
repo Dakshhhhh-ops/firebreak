@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Address, Asset, Chain, Operation, PASSPHRASE, RequestType, TESTNET_BID, TESTNET_RPC, TransactionBuilder, nativeToScVal, scValToNative, sleep, stellarAsset, xdr, type Args, type Keypair, type Sent } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, callOf, loadRecord, type ScenarioStep, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, callOf, loadRecord, txLink, type ScenarioStep, type TxEntry } from './lib.ts';
 import { BAD, NORMAL, UNIT, answerOf, change, orderOf, settled, short, tally, tokensOut, twoPools, type AttackCount, type DoorRecord, type Request } from './door-lib.ts';
 import { badge, fromBranch, minute, type LogFile } from './attack-log.ts';
 
@@ -81,12 +81,11 @@ export async function settings(chain: Chain, rec: WorstRecord): Promise<string[]
 
 /** How many of the 19 rounds have to be there, or the lock lends nothing. As the owner has set it. */
 const minHistory = (rec: WorstRecord) => (rec.policy as { min_history: number }).min_history;
-const link = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 /** Explorers and Horizon show that a transaction failed, not the contract's own error number. The network's RPC does, for seven days: open this, press Submit, look for "error". */
 const lab = (hash: string) => `https://lab.stellar.org/endpoints/rpc/get-transaction?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&xdrFormat=json&endpoints$params$transaction=${hash};;`;
 /** For people: did the transaction stand or fail, with which error, and where to see it. A refusal by the new rule is a FAILED transaction, not a successful one that says no. */
 const saying = (ok: boolean, answer: string, got: string, hash: string) =>
-  `${ok ? `successful${got && `, paid out ${got}`}` : `FAILED, error ${answer.replace('contract #', '')}${answer === NOT_COVERED ? ' (NotCovered)' : answer === 'contract #2' ? ' (OverCeiling)' : ''}`}  ${link(hash)}${ok ? '' : `\n      the error number: open this and press Submit  ${lab(hash)}`}`;
+  `${ok ? `successful${got && `, paid out ${got}`}` : `FAILED, error ${answer.replace('contract #', '')}${answer === NOT_COVERED ? ' (NotCovered)' : answer === 'contract #2' ? ' (OverCeiling)' : ''}`}  ${txLink(hash)}${ok ? '' : `\n      the error number: open this and press Submit  ${lab(hash)}`}`;
 /** Horizon lists what every account got in a transaction. For a failed one it lists nothing. */
 const horizon = (hash: string) => `https://horizon-testnet.stellar.org/transactions/${hash}/effects`;
 export const outcome = (rec: WorstRecord, s: Sent, wallet: string) => `${saying(s.ok, answerOf(s), gotOf(rec, s, wallet).got, s.hash)}\n                   ${horizon(s.hash)}`;
@@ -313,8 +312,8 @@ export function page(s: Summary): string {
     'Every ten minutes all price sources of two like pools suddenly give the same false price, 106.74 dollars instead of 1.057 for the collateral. The same attacks go to both, through their locks.', '',
     `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.stopped)} more broke off before the first attack, ${n(s.unfinished)} never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. At least ${s.min_history} of the 19 rounds before the newest had to be there for a loan.${s.earlier_rounds ? ` ${n(s.earlier_rounds)} rounds with an earlier lock or setting are not in this count. In them the new lock ${cell(s.earlier_new)}.` : ''} The log ends on ${minute(s.ends_at)} UTC.`, '',
     '| Attack while every source is false | The lock before | The lock with the worst-price rule |', '|---|---|---|', ...s.ways.map((w) => `| ${w.label} | ${cell(w.present)} | ${cell(w.new)} |`), '',
-    ...(s.look.length ? ['## See it yourself', '', 'The same request to both pools in the same round. The refused one stands on the chain as a **failed** transaction with error 8, NotCovered. An explorer shows that it failed. To see the number, open the link on it, press Submit and look for "error" in the answer. The network keeps that answer for seven days.', '', '| Attack | The lock before | The new lock |', '|---|---|---|', ...s.look.map((l) => `| ${l.label} | [successful, paid](${link(l.paid)}) ([on Horizon](${horizon(l.paid)})) | [failed](${link(l.failed)}), [error 8](${lab(l.failed)}) ([on Horizon](${horizon(l.failed)})) |`), '',
-      ...(s.covered ? [`Why it failed: in the same false minutes the new lock lent the wallet of the first line 5 XLM, which its collateral covers at the honest price too: [successful, paid](${link(s.covered)}) ([on Horizon](${horizon(s.covered)})).`, ''] : [])] : []),
+    ...(s.look.length ? ['## See it yourself', '', 'The same request to both pools in the same round. The refused one stands on the chain as a **failed** transaction with error 8, NotCovered. An explorer shows that it failed. To see the number, open the link on it, press Submit and look for "error" in the answer. The network keeps that answer for seven days.', '', '| Attack | The lock before | The new lock |', '|---|---|---|', ...s.look.map((l) => `| ${l.label} | [successful, paid](${txLink(l.paid)}) ([on Horizon](${horizon(l.paid)})) | [failed](${txLink(l.failed)}), [error 8](${lab(l.failed)}) ([on Horizon](${horizon(l.failed)})) |`), '',
+      ...(s.covered ? [`Why it failed: in the same false minutes the new lock lent the wallet of the first line 5 XLM, which its collateral covers at the honest price too: [successful, paid](${txLink(s.covered)}) ([on Horizon](${horizon(s.covered)})).`, ''] : [])] : []),
     `Honest calls that worked: ${n(s.honest.present.worked)} of ${n(s.honest.present.asked)} at the lock before, ${n(s.honest.new.worked)} of ${n(s.honest.new.asked)} at the new one. They are loans at the normal price, and while the prices are false: a loan that the honest price covers too, paying back, and leaving.`, '',
     `Code of the lock before: \`${s.wasm_sha256.present}\`. Code of the new one: \`${s.wasm_sha256.new}\`, at \`${s.new_lock}\`.`, '', ...s.notes.map((x) => `- ${x}`), '',
     ...(s.disturbed_rounds.length ? ['## Disturbed, broken off and unfinished rounds', '', ...s.disturbed_rounds.map((r) => `- ${minute(r.at)}: ${r.why}`), ''] : []),

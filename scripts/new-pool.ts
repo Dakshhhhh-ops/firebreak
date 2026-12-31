@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import {
   Asset, Chain, Keypair, MAX_POLICIES, MAX_REFS, Operation, PASSPHRASE, POOL_STATUS, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, contract, deployOp, sha256, stellarAsset, xdr, type Args, type PolicyJson, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, ROOT, allowanceLike, creationOf, fund, loadRecord, saveRecord, signWith } from './lib.ts';
+import { DEPLOYMENTS, ROOT, allowanceLike, creationOf, fund, loadRecord, saveRecord, signWith, txLink } from './lib.ts';
 import { BAD, BLEND_REFUSES, CLOSED, DOLLAR, NORMAL, UNIT, answerOf, createOp, doorPolicy, patiently, settled, testFeed, upload } from './door-lib.ts';
 import { shortHistory } from './pool-test-lib.ts';
 
@@ -165,7 +165,7 @@ export async function step(by: Wallet, what: string, send: () => Promise<Sent>):
   fees += Number(xdr.TransactionResult.fromXDR(sent.raw.resultXdr, 'base64').feeCharged);
   transactions.push({ by: by.name, what, hash: sent.hash });
   journal.keep(by, what, sent);
-  journal.show(by, what, `https://stellar.expert/explorer/testnet/tx/${sent.hash}`);
+  journal.show(by, what, txLink(sent.hash));
   return sent;
 }
 export const invoke = (by: Wallet, what: string, on: string, fn: string, args: Args = {}) => step(by, what, () => chain.invoke(by.key, on, fn, args));

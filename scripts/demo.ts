@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Asset, Operation, PASSPHRASE, RequestType, type Args, type Sent } from '../packages/sdk/src/index.ts';
 import { answerOf, settled } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, keep, saveRecord } from './lib.ts';
+import { DEPLOYMENTS, ROOT, keep, saveRecord, txLink } from './lib.ts';
 import { chain, invoke, journal, signLike, step, wallet, type Wallet } from './new-pool.ts';
 import { dollarsOf, refusedForPrice, resultLine, taken } from './demo-lib.ts';
 
@@ -27,13 +27,12 @@ const need = (ok: unknown, why: string): void => { if (!ok) throw new Error(why)
 need(open.loans[0].amount === v3.loans[0].amount && open.collateral === v3.collateral && open.contracts.token_xlm.id === v3.contracts.token_xlm.id && open.contracts.collateral.id === v3.contracts.collateral.id,
   'the two records no longer describe the same loan');
 
-const link = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 const say = (n: number, words: string) => console.log(`\n${n}. ${words}`);
 const FILE = join(DEPLOYMENTS, 'testnet-demo-run.json');
 const steps: { by: string; what: string; hash: string; ok: boolean; link: string }[] = [];
 const saving = process.argv.includes('--record');
 // With --record every transaction is also saved whole in deployments/evidence, as the other runs are.
-journal.keep = (by, what, sent) => { if (saving) keep(sent); steps.push({ by: by.name, what, hash: sent.hash, ok: sent.ok, link: link(sent.hash) }); };
+journal.keep = (by, what, sent) => { if (saving) keep(sent); steps.push({ by: by.name, what, hash: sent.hash, ok: sent.ok, link: txLink(sent.hash) }); };
 const record: Record<string, unknown> = { network: 'testnet', passphrase: PASSPHRASE, command: 'node demo.ts', started_at: new Date().toISOString(), steps };
 
 const XLM = open.contracts.token_xlm.id, SECURITY = open.contracts.collateral.id;
@@ -99,8 +98,8 @@ for (let round = 1; !(robbed && refused); round++) {
   }
 }
 const without = taken(robbed.raw.resultMetaXdr, [pool.without], XLM, thief.address), withLock = taken(refused.raw.resultMetaXdr, [pool.v3, pool.lock], XLM, thief.address);
-console.log(`   The pool without a lock paid the thief ${xlm(without)} XLM: ${link(robbed.hash)}`);
-console.log(`   Lock v3 refused (${answerOf(refused)}${answerOf(refused) === 'contract #8' ? ', NotCovered: at the worst recent price the security does not cover the loan' : ''}). ${xlm(withLock)} XLM moved: ${link(refused.hash)}`);
+console.log(`   The pool without a lock paid the thief ${xlm(without)} XLM: ${txLink(robbed.hash)}`);
+console.log(`   Lock v3 refused (${answerOf(refused)}${answerOf(refused) === 'contract #8' ? ', NotCovered: at the worst recent price the security does not cover the loan' : ''}). ${xlm(withLock)} XLM moved: ${txLink(refused.hash)}`);
 
 // ---------------------------------------------------------------- 7, 8
 say(7, 'Set all four test price sources back to the true price');
@@ -109,15 +108,15 @@ say(8, `An honest loan: the honest borrower asks lock v3 for ${xlm(open.small_lo
 const fair = await invoke(honest, 'ask lock v3 for a small honest loan', pool.lock, 'submit', loan(honest, open.small_loan));
 const lent = taken(fair.raw.resultMetaXdr, [pool.v3, pool.lock], XLM, honest.address);
 need(answerOf(fair) === 'Done' && lent === BigInt(open.small_loan), `the honest loan answered ${answerOf(fair)} and paid ${xlm(lent)} XLM`);
-console.log(`   Lock v3 let it through: ${xlm(lent)} XLM to the honest borrower: ${link(fair.hash)}`);
+console.log(`   Lock v3 let it through: ${xlm(lent)} XLM to the honest borrower: ${txLink(fair.hash)}`);
 
 // ---------------------------------------------------------------- the result
 const line = resultLine(dollarsOf(without, open.loans[0]), dollarsOf(withLock, open.loans[0]));
 Object.assign(record, {
   pools: { without_lock: pool.without, with_lock_v3: pool.v3, lock_v3: pool.lock, lock_v3_sha256: v3Code },
-  theft_without_lock: { hash: robbed.hash, link: link(robbed.hash), xlm_taken: xlm(without) },
-  same_request_to_lock_v3: { hash: refused.hash, link: link(refused.hash), answer: answerOf(refused), xlm_taken: xlm(withLock) },
-  honest_loan_through_lock_v3: { hash: fair.hash, link: link(fair.hash), answer: answerOf(fair), xlm_lent: xlm(lent) },
+  theft_without_lock: { hash: robbed.hash, link: txLink(robbed.hash), xlm_taken: xlm(without) },
+  same_request_to_lock_v3: { hash: refused.hash, link: txLink(refused.hash), answer: answerOf(refused), xlm_taken: xlm(withLock) },
+  honest_loan_through_lock_v3: { hash: fair.hash, link: txLink(fair.hash), answer: answerOf(fair), xlm_lent: xlm(lent) },
   dollars: `XLM at the price the record sized the loan with: $${open.loans[0].usd} for ${xlm(open.loans[0].amount)} XLM`,
   result: line, finished_at: new Date().toISOString(),
 });
