@@ -1,7 +1,17 @@
 {
- "runs": 75,
- "passed": 71,
+ "runs": 76,
+ "passed": 72,
  "newest": [
+  {
+   "at": "2026-12-31T09:55:53.243Z",
+   "ok": true,
+   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "seconds": 29.5,
+   "open": "b9e6023c650bc1d863329ded11cfd47e4b1cb30c5ad2c3d75e692b2740c11284",
+   "locked": "4b19f0694cc9365bdd3b9e5bb563717d1bb7a21112d889fdeba76b025a6c38b7",
+   "site": "index-CYAhMQhp.js",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52943442368"
+  },
   {
    "at": "2026-12-31T09:54:28.603Z",
    "ok": true,
@@ -21,27 +31,17 @@
    "locked": "012d77a3aa8d50945732619b07a3cee8318c8c4aa86f7b9fc14da0b91e18a8b8",
    "site": "index-CYAhMQhp.js",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52935034511"
-  },
-  {
-   "at": "2026-12-31T07:54:45.432Z",
-   "ok": true,
-   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "seconds": 26.5,
-   "open": "0d1d26b569c34528efdc7c273df9d679170163316a6e0f288d4ca3d11b548653",
-   "locked": "7089f063fd9778e0ac5f17d70720d0920226c8365f6b5b112ea6da0e606207b6",
-   "site": "index-BVnumBxL.js",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52926955049"
   }
  ],
  "last_passed": {
-  "at": "2026-12-31T09:54:28.603Z",
+  "at": "2026-12-31T09:55:53.243Z",
   "ok": true,
   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
   "seconds": 29.5,
-  "open": "a636efcb99d0e34df9760ba4a7c4224c78336fcbd4fcc92cee8c1bfeabde5aff",
-  "locked": "b4e9ef2fefb10de8604a1970d50f8c68f4ace1d54c67524cc876e5f21b4090fa",
+  "open": "b9e6023c650bc1d863329ded11cfd47e4b1cb30c5ad2c3d75e692b2740c11284",
+  "locked": "4b19f0694cc9365bdd3b9e5bb563717d1bb7a21112d889fdeba76b025a6c38b7",
   "site": "index-CYAhMQhp.js",
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52943295891"
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52943442368"
  },
  "last_fault": null
 }
