@@ -24,7 +24,12 @@ const pages = {
 for (const [route, page] of Object.entries(pages))
   test(`#/${route} renders with text in it`, () => {
     const html = renderToStaticMarkup(page);
-    expect(html.replace(/<[^>]+>/g, "").trim().length).toBeGreaterThan(100);
+    expect(
+      html
+        .replace(/<[^>]+>/g, "")
+        .replace(/[<>]/g, "")
+        .trim().length,
+    ).toBeGreaterThan(100);
     expect(html).not.toMatch(/undefined|NaN/);
   });
 
