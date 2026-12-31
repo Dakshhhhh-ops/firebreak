@@ -294,7 +294,8 @@ export async function answer(
     if (e instanceof NotAPool) return failed(404, "not_a_pool", "No Blend v2 pool factory says it made this contract.");
     if (e instanceof Late) return failed(504, "timeout", "Mainnet took too long to answer. Try again.");
     // The cause goes to the log, not to the caller: it can hold a node's own error text.
-    console.error("verdict:", (e as Error)?.message);
+    // In a browser the page shows the failure itself, so only the server logs it.
+    if (typeof window === "undefined") console.error("verdict:", (e as Error)?.message);
     return failed(503, "read_failed", "Mainnet could not be read, so nothing was judged. Try again.");
   }
 }

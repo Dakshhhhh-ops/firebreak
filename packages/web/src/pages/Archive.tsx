@@ -13,6 +13,10 @@ export const GROUPS: [title: string, pages: [key: string, says: string][]][] = [
       ["door", "How the lock works, step by step."],
       ["check", "See if the lock would fit an open pool, or which pools hold your money."],
       ["watch", "What lock v3's rule would have said each round, on real mainnet data, read-only."],
+      [
+        "alarm",
+        "Lender alarm: a warning when the rule would refuse your pool's price, on real mainnet data, read-only.",
+      ],
     ],
   ],
   [
