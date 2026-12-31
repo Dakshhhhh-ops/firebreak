@@ -3,10 +3,10 @@
 // Blend's hashes are copied from blend-utils testnet.contracts.json (BLEND.source below). Our copies of the code (vendor/blend-v2, deployments/wasm)
 // are hashed too. A contract the network no longer has (archived or gone) is listed as "not found" and is not a mismatch.
 // testnet-switch-blnt.json is left out: that pool runs BLNT's v3 code, not Blend v2. Entries under "copies" are mainnet addresses.
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sha256 } from '../packages/sdk/src/index.ts';
 
 export const BLEND = {
   source: 'https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json',
@@ -22,7 +22,8 @@ export const BLEND = {
 } as const;
 export type Kind = keyof typeof BLEND.hashes;
 export const FILES: Record<Kind, string> = { pool: 'vendor/blend-v2/pool.wasm', pool_factory: 'vendor/blend-v2/pool_factory.wasm', backstop: 'vendor/blend-v2/backstop.wasm', emitter: 'deployments/wasm/emitter.wasm', comet: 'deployments/wasm/comet.wasm' };
-const SKIP_FILES = ['testnet-switch-blnt.json'];
+export const SKIP_FILES = ['testnet-switch-blnt.json'];
+const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const ID = /^C[A-Z2-7]{55}$/;
 
 /** What kind of Blend contract a record's key names, or null. "pool" alone or with a prefix/suffix (open_pool, pool_2); never a lock or door. */

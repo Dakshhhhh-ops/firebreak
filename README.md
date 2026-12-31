@@ -1,22 +1,50 @@
 # Firebreak
 
-Which code is the product, and which is evidence: [CORE.md](CORE.md).
-
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.**
 
-Who would pay for it: a team opening a new pool on Blend's code, about 282 XLM a year ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)), against one false price on 22 February 2026 that let an attacker borrow $10.87 million from one pool on Stellar ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)). We charge no fee, and no pool runs it yet. A new pool gets the whole lock. At the two pools that lend today it can check new loans only, and collateral can still leave at a false price ([why](docs/ADOPT.md)). The free first step: `npx firebreak-check` with the pool's address, read-only on real mainnet data.
+Which code is the product, and which is evidence: [CORE.md](CORE.md).
 
-**Check it in three minutes, on Stellar's test network, with pretend money and no wallet:**
+**For judges, five ways in** (Stellar's test network, pretend money, no wallet):
 
-1. **Watch it refuse:** [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). The pool without the lock pays, the pool with lock v3 refuses, and an honest loan goes through, each with its transaction.
-2. **Check every claim:** on [the proof page](https://firebreak-stellar.vercel.app/#/proof), press "Check all". Your browser reads each claim back from the test network.
-3. **One command:** in a clone, `node scripts/verify-claims.ts` (Node 22.18+). No install, no key. It ends in one line, `N/N PASS`, N being every claim it checks.
+- **Press one button:** ["Watch it stop a theft"](https://firebreak-stellar.vercel.app/#/overview), the site's first page.
+- **Run one command:** in a clone, `npm ci --prefix packages/sdk` once, then `node demo.ts` (Node 22.18+). It takes about 74 s on testnet and ends "$98.57 taken without the lock, $0 with it" ([the last run](deployments/testnet-demo-run.json)).
+- **Check every claim:** `node scripts/verify-claims.ts` reads each one back from the network and ends `N/N PASS`. Or press "Check all" on [the proof page](https://firebreak-stellar.vercel.app/#/proof).
+- **What is real and what is ours:** [the short list](#what-is-real-and-what-is-ours).
+- **The film:** ▶ [watch it on YouTube](https://youtu.be/k7PmEADaBLE).
+
+| What we tested | What happened | Source |
+|---|---|---|
+| February's attack, on real mainnet data, read-only | The lock's loan rule refuses all three loans of the 22 February 2026 attack | [The replay](docs/MAINNET-REPLAY.md), `node eval/mainnet-replay/replay.ts` |
+| What it costs honest users, same data | False refusals: an honest price at 11 of 88,958 rounds (0.012%). A late feed costs more: no fresh round for 14.18 hours, 0.19% of the time, and then the lock refuses every request that needs a price | [The replay](docs/MAINNET-REPLAY.md) |
+| A forward test: the rule was public first | 49 hours on live prices: 1,176 of 1,176 rounds, 6,468 prices judged, 0 alarms | [Result](eval/forward/RESULT.md), `node scripts/forward-score.ts` |
+| A real outside feed | We made our test feed say XLM was worth ten times Reflector's price. The pool without the lock [paid](https://stellar.expert/explorer/testnet/tx/8cd8b1372381f4d269ab8814eb87117e47195452717a52f42146af938c67f821). Lock v3 [refused](https://stellar.expert/explorer/testnet/tx/24de0a79fa1850a3211397922f41d3d4325643ea81c0e2935e931f122c4e7ca6), because its second source, Reflector's real testnet feed, disagreed | [Record](deployments/testnet-independent-check.json) |
+| Blend's own code | A pool made by Blend's own testnet factory, with lock v3 in front. It runs the same wasm as Blend's published code, and so does every Blend contract in our records: 82 rows, 67 contracts, none differs | [BLEND-HASHES](docs/BLEND-HASHES.md), `node scripts/blend-hashes.ts` |
+| Borrowers in a false crash | We made the pools' own test feed say XLM fell 20%. Without the lock, a liquidator [took 48% of the borrower's XLM](https://stellar.expert/explorer/testnet/tx/23b82a1c943d68726f020e6db6e91b7aba5ee8b330188c5f35d6ad497238af9d). With it, the lock [refused](https://stellar.expert/explorer/testnet/tx/8a7a5a4c281897fd9889677ca405bec7fba08e21b4b6b8a2a3f6997c19dd8457) the liquidation and the borrower kept it all. So it partly protects borrowers ([what it doesn't stop](docs/MORE.md#borrowers-in-a-false-crash)) | [Record](deployments/testnet-borrower-crash.json) |
+
+## What is real and what is ours
+
+- **Real:** Blend's code (the same wasm hashes Blend publishes, [BLEND-HASHES](docs/BLEND-HASHES.md)); Reflector's testnet feed, in [one run](deployments/testnet-independent-check.json); real mainnet prices and February's real loans, read-only ([the replay](docs/MAINNET-REPLAY.md)).
+- **Ours:** the test price feeds that lie in the theft demos, the test pools and the test money.
+- Nobody outside the team uses it, and nobody has audited it.
+
+## Who can use it, and whose permission it needs
+
+| Who | What | Whose permission |
+|---|---|---|
+| Anyone | `npx firebreak-check <pool>`: would the lock refuse this pool's prices now? Read-only, on real mainnet data | Nobody's |
+| Anyone, always on | The lender alarm: [the page](https://firebreak-stellar.vercel.app/#/alarm), or the `watch` command [built from this repo](packages/cli/README.md#lender-alarm) (not on npm yet). [examples/lender-alarm.yml](examples/lender-alarm.yml) runs it on GitHub Actions in your own repository. It only warns | Nobody's |
+| Any wallet or app | [Checks the price before it sends a user's loan](https://firebreak-stellar.vercel.app/#/app) | Only the app's own |
+| A pool's owner | [The lock](https://firebreak-stellar.vercel.app/#/rob) | The owner's |
+
+Start alone today: check or watch any pool. Apps can protect their users without asking anyone. Pools get the full lock.
+
+## Who would pay
+
+A team opening a new pool on Blend's code, about 282 XLM a year ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)), against one false price on 22 February 2026 that let an attacker borrow $10.87 million from one pool on Stellar ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)). We charge no fee, and no pool runs it yet. A new pool gets the whole lock. At the two pools that lend today it can check new loans only, and collateral can still leave at a false price ([why](docs/ADOPT.md)).
 
 [What is working now](https://firebreak-stellar.vercel.app/#/status): every part's last result and how old it is, read live.
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
-
-▶ [The film](https://youtu.be/k7PmEADaBLE)
 
 <!-- top:start (scripts/proof-table.ts) -->
 Every price source lied to two equal test pools in the same second: the pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841), the pool with lock v3 [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e). [Every transaction of that run](CLAIMS.md#the-lock).
@@ -70,6 +98,8 @@ A liquidator repays a failing loan and takes its collateral. Liquidators who rep
 - **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. With every price in the window false, lock v3 [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30). Then only the hourly ceiling is left.
 - **At the two pools that lend today the lock checks new loans only:** their admin can only set the status, so it goes in through [the switch](docs/SWITCH.md), and collateral can still leave at a false price ([ADOPT](docs/ADOPT.md)).
 - **Apps and liquidator bots must send their calls through the lock,** not straight to the pool; a liquidator who keeps the debt is refused there otherwise ([`examples/blend-ui`](examples/blend-ui), test `a_liquidator_who_keeps_the_debt_needs_the_door`).
+- **Apps must read the answer, not only the transaction status.** A refused request succeeds, lends nothing and returns `Refused` with the reason ([INTEGRATE](docs/INTEGRATE.md), test `a_fill_is_judged_by_what_it_brings`).
+- **A false crash can still cost a borrower.** A liquidator who repays the debt in the same request goes through at any price. And the auction a false price starts stays open after the price comes back: once the sources agree again, a fill through the lock passes (a dry run answered Done), at the true price, from a borrower who was healthy at that price ([Borrowers in a false crash](docs/MORE.md#borrowers-in-a-false-crash)).
 - **In a crash, a liquidator who keeps the debt waits until the second sources agree** ([`confirmed`](contracts/firebreak-door/src/lib.rs)). A Chainlink second source counts as missing there, so a pool whose second source is Chainlink keeps such a liquidator waiting: `confirmed` reads Chainlink as no second source, so the answer stays `Abnormal` until the price settles. Loans are not affected, the loan check reads Chainlink. Today `confirmed` reads only [second sources](docs/SOURCES.md) that answer like Stellar's standard price feeds, such as RedStone's.
 - **The replay covers the loan rule,** the same in both locks, not v3's liquidation change. The rule was made after February was public, so February is not unseen data.
 - **The sample vault's ten-minute rule refuses everybody with EURC,** on a copy of the main network's real feeds: RedStone writes EURC only after it moves by a tenth of a percent, or after half a day. The lock's own [EURC policy](docs/SOURCES.md) is made for that source, and refused none of the real requests we replayed.

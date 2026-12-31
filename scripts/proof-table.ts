@@ -11,6 +11,7 @@ import type { DoorRecord } from './door-lib.ts';
 import { liveBlock, marketFacts, poolsTable } from './market-facts.ts';
 import type { TwinPool, Twins, TwinStep, TxEntry } from './lib.ts';
 import { compute, count as elsewhere } from '../eval/attacks-elsewhere/count.ts';
+import { BLEND, collect, SKIP_FILES } from './blend-hashes.ts';
 import { inWords, stopsOn } from '../packages/web/src/lib/tour.ts';
 import type { WorstRecord } from './worst-price-log.ts'; // only the type, because that program runs when it is loaded
 
@@ -398,6 +399,10 @@ function facts(): string[] {
     ...((r: { prices: { normal: number; crash: number }; borrower_collateral: { plain: { before: string; after_fill: string } } }) => [
       `say XLM fell ${Math.round((1 - r.prices.crash / r.prices.normal) * 100)}%`, `took ${Math.round((1 - Number(r.borrower_collateral.plain.after_fill) / Number(r.borrower_collateral.plain.before)) * 100)}% of the borrower's XLM`,
     ])(json('deployments/testnet-borrower-crash.json')),
+    // The judge box: node demo.ts writes deployments/testnet-demo-run.json, its result line and how long it ran.
+    ...((d: { result: string; started_at: string; finished_at: string }) => [d.result, `about ${Math.round((Date.parse(d.finished_at) - Date.parse(d.started_at)) / 1000)} s on testnet`])(json('deployments/testnet-demo-run.json')),
+    // docs/BLEND-HASHES.md: the rows node scripts/blend-hashes.ts reads, counted offline from the same records; the script says whether each is the same.
+    ((ids: string[]) => `${ids.length} rows, ${new Set(ids).size} contracts`)([...Object.values(BLEND.ids), ...readdirSync('deployments').filter((f) => f.endsWith('.json') && !SKIP_FILES.includes(f)).flatMap((f) => collect(f, json(`deployments/${f}`)).map((r) => r.id))]),
     read('CLAIMS.md').match(/The lock paid no loan, but \*\*\$[\d,]+ left through a false liquidation\*\* in the worst case/)![0],
     // The memory feed's limit, from its contract: highest over lowest in the window of 20 rounds.
     ...((p) => [`over ${p}% in about 95 minutes`, `over ${p}% silences`, `under ${p}%,`])(+read('contracts/firebreak-feed/src/lib.rs').match(/MAX_SPREAD_PCT: i128 = (\d+);/)![1] - 100),
