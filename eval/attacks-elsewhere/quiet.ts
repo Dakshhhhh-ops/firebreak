@@ -20,7 +20,7 @@ export const refusals = (prices: (string | null)[]) => verdicts(prices).map(({ r
 /** Refused marks in a row are one time that the rule closed. A mark that can't be judged ends it. */
 export function summary(marks: (boolean | null)[]) {
   const judged = marks.filter((m) => m !== null).length, refused = marks.filter(Boolean).length, times: number[] = [];
-  marks.forEach((m, i) => { if (m) marks[i - 1] ? times[times.length - 1]++ : times.push(1); });
+  marks.forEach((m, i) => { if (m && marks[i - 1]) times[times.length - 1]++; else if (m) times.push(1); });
   return { marks: marks.length, judged, refused, share: judged ? refused / judged : 0, times: times.length, longest_minutes: (Math.max(0, ...times) * STEP) / 60 };
 }
 

@@ -25,7 +25,7 @@ export function reader(nodes: string[]) {
   let turn = 0, last = "";
   const failed = new Map<string, number>(), skip = new Set<string>(); // a node that fails five times in a row is left alone
   return async (calls: Call[]): Promise<any[]> => {
-    const out = new Array(calls.length).fill(undefined);
+    const out: unknown[] = Array.from({ length: calls.length });
     for (let round = 0; round < 60 && out.includes(undefined); round++) {
       const open = nodes.filter((n) => !skip.has(n)), node = open[turn++ % open.length], left = calls.flatMap((c, id) => (out[id] === undefined ? [{ jsonrpc: "2.0", id, ...c }] : []));
       if (!node) throw new Error("no node is left that has these blocks");
@@ -52,7 +52,7 @@ export function reader(nodes: string[]) {
   };
 }
 export async function all(read: ReturnType<typeof reader>, calls: Call[], log: string, batch = BATCH): Promise<any[]> {
-  const out = new Array(calls.length), starts = Array.from({ length: Math.ceil(calls.length / batch) }, (_, i) => i * batch);
+  const out: unknown[] = Array.from({ length: calls.length }), starts = Array.from({ length: Math.ceil(calls.length / batch) }, (_, i) => i * batch);
   let done = 0;
   await Promise.all(Array.from({ length: batch === 1 ? 2 : SIDE_BY_SIDE }, async () => {
     for (let at = starts.shift(); at !== undefined; at = starts.shift()) {

@@ -176,7 +176,7 @@ if (!existsSync(saved)) console.log(`No saved result for every ${every}th mark, 
 else {
   const want = json(file), group = want.prices.map((g: any) => g.group);
   const same = {
-    prices: isDeepStrictEqual(want.prices.map(({ group: _, ...rest }: any) => rest), prices),
+    prices: isDeepStrictEqual(want.prices.map((g: any) => Object.fromEntries(Object.entries(g).filter(([k]) => k !== "group"))), prices),
     lies: want.lie_moments === lieMoments && want.lies.every((r: any[]) => isDeepStrictEqual(r.slice(2), lies.get(`${LOCKS.indexOf(r[0])} ${r[1]}`))),
     quick: want.began_less_than_95_minutes_before.every((r: any[]) => {
       const { lies, moments, gains } = quick[LOCKS.indexOf(r[0])], at = (share: number) => (gains[Math.floor(gains.length * share)] ?? gains.at(-1))?.toFixed(2) ?? null;

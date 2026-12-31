@@ -103,7 +103,7 @@ const COLOURS = {
 export function picture(rows: Row[], c: (typeof COLOURS)["settings.svg"]): string {
   const W = 46, H = 42, X = 136, Y = 172, x = (r: Row) => X + LIMITS.indexOf(r.limit_pct) * W, y = (r: Row) => Y + LENGTHS.indexOf(r.earlier) * H;
   const text = (x: number, y: number, size: number, words: string | number, more = "") => `<text x="${x}" y="${y}" font-size="${size}" ${more}>${words}</text>`, mid = 'text-anchor="middle"', bold = 'font-weight="700"', grey = `fill="${c.muted}"`;
-  const ours = rows.find((r) => r.limit_pct === OURS.limit_pct && r.earlier === OURS.earlier)!, cases = rows.map((r) => r.cases_refused);
+  const ours = rows.find((r) => r.limit_pct === OURS.limit_pct && r.earlier === OURS.earlier)!;
   const cell = (r: Row) => {
     const s = STEPS.findIndex((top) => r.quiet_closed_pct < top), out = r.loans.passed < ours.loans.passed;
     return `<rect x="${x(r) + 1}" y="${y(r) + 1}" width="${W - 2}" height="${H - 2}" rx="4" fill="${c.shades[s]}"/>${text(x(r) + W / 2, y(r) + 29, 22, r.cases_refused, `fill="${c.text[s]}" ${mid}${r === ours ? ` ${bold}` : ""}`)}${out ? `<rect x="${x(r) + 3}" y="${y(r) + 3}" width="${W - 6}" height="${H - 6}" rx="3" fill="none" stroke="${c.bad}" stroke-width="3" stroke-dasharray="6 4"/>` : ""}`;

@@ -76,7 +76,7 @@ for (const way of WAYS) {
     say_fact(`moments at which one pays, ${lock}`, `${say(moments)} (${share(moments, c.lie_moments)}): ${say(silent_moments)} with no true price handed out, ${say(moved)} where the real price had moved. Gain there: middle ${middle}, 1 in 100 above ${high}, largest ${most}`);
   }
   say_fact("simulated honest loans at each lock", say(c.loan_moments * 12));
-  for (const lock of [...new Set(c.loans.map((r: any[]) => r[1]))]) for (const size of [50, 80, 90, 95, 99, 100]) {
+  for (const lock of new Set(c.loans.map((r: any[]) => r[1]))) for (const size of [50, 80, 90, 95, 99, 100]) {
     const of = c.loans.filter((r: any[]) => r[1] === lock && r[2] === size), n = sum(of.map((r: any[]) => r[3])), no = sum(of.map((r: any[]) => r[4] + r[5]));
     if (n !== 2 * c.loan_moments) wrong.push(`${way}: loans are missing`);
     say_fact(`honest loans at ${size}% refused, ${lock}`, `${say(no)} of ${say(n)} (${share(no, n)})`);

@@ -170,7 +170,7 @@ for (const t of requests) {
   const f = footprint(t);
   const before: [string, string | null, string][] = [];
   const unknown: string[] = [];
-  for (const k of [...new Set([...f.ro, ...f.rw])]) {
+  for (const k of new Set([...f.ro, ...f.rw])) {
     const key = xdr.LedgerKey.fromXDR(k, 'base64');
     if (key.type === 'contractCode') {
       const c = now.get(k); if (!c) { unknown.push(k); continue; }
