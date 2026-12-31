@@ -394,6 +394,11 @@ function facts(): string[] {
     'a lie that lasts 95 minutes',
     // The crash test in contracts/firebreak-door/src/test/blend.rs, and the wait in docs/DOOR.md.
     'falls 20% in one round', '50 minutes after the first round',
+    // docs/MORE.md, "Borrowers in a false crash": scripts/borrower-crash.ts writes the record; the worst case is quoted from CLAIMS.md as it stands.
+    ...((r: { prices: { normal: number; crash: number }; borrower_collateral: { plain: { before: string; after_fill: string } } }) => [
+      `say XLM fell ${Math.round((1 - r.prices.crash / r.prices.normal) * 100)}%`, `took ${Math.round((1 - Number(r.borrower_collateral.plain.after_fill) / Number(r.borrower_collateral.plain.before)) * 100)}% of the borrower's XLM`,
+    ])(json('deployments/testnet-borrower-crash.json')),
+    read('CLAIMS.md').match(/The lock paid no loan, but \*\*\$[\d,]+ left through a false liquidation\*\* in the worst case/)![0],
     // The memory feed's limit, from its contract: highest over lowest in the window of 20 rounds.
     ...((p) => [`over ${p}% in about 95 minutes`, `over ${p}% silences`, `under ${p}%,`])(+read('contracts/firebreak-feed/src/lib.rs').match(/MAX_SPREAD_PCT: i128 = (\d+);/)![1] - 100),
   ];
