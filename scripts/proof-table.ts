@@ -396,7 +396,7 @@ function facts(): string[] {
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */
-const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top|build):start[^]*?\1:end -->/g, '');
+const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top|build|read):start[^]*?\1:end -->/g, '');
 function wrongNumbers(pages: string): string[] {
   // Names, links and the numbers of steps are not claims about a number.
   let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||^\d\. |v2\.1/gm, ' ');
@@ -459,13 +459,28 @@ const buildBlock = () => {
     `The deployed lock is v3, the current default build: [\`${lock.id}\`](${EXPLORER}/contract/${lock.id}), [built again byte for byte](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) on Linux ([record](deployments/testnet-lock-v3.json)). The 28 December lock [\`${before.id}\`](${EXPLORER}/contract/${before.id}): earlier lock, still running.`,
   ];
 };
+/** What to read first in JUDGE.md, and what the rest of the files are, counted from git. */
+const readBlock = () => {
+  const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split('\n'), under = (dir: string) => tracked.filter((f) => f.startsWith(dir)).length;
+  const copies = readdirSync('deployments/evidence').filter((f) => f.endsWith('.jsonl')).reduce((n, f) => n + read(`deployments/evidence/${f}`).trimEnd().split('\n').length, 0);
+  return [
+    `**What to read, 6 of the repo's ${tracked.length} files:**`, '',
+    '1. [README.md](README.md): what it is, how to run it, where it loses',
+    '2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it',
+    '3. [contracts/firebreak-door/src/lib.rs](contracts/firebreak-door/src/lib.rs): the lock',
+    '4. [contracts/owner-delay/src/lib.rs](contracts/owner-delay/src/lib.rs): the contract that makes the owner\'s changes wait',
+    '5. [eval/mainnet-replay/replay.ts](eval/mainnet-replay/replay.ts): the replay on real mainnet prices, read-only',
+    '6. [docs/ADOPT.md](docs/ADOPT.md): what a pool\'s owner does and pays, and what breaks for each caller', '',
+    `The rest: the website (${under('packages/web/')} files), the evidence (${under('eval/')} files in eval/, and ${copies} saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and ${under('.github/workflows/')} GitHub workflows that check it again.`,
+  ];
+};
 /** docs/MORE.md holds the blocks that left the README: their links start from docs/. */
 const inDocs = (lines: string[]) => lines.map((l) => l.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, to: string) => `](${posix.relative('docs', to)})`));
 const readme = read('README.md'), attack = attackBlocks(door);
 const files: Record<string, string> = {
   'README.md': fill(readme, 'top', topBlock()),
   'docs/MORE.md': fill(fill(fill(read('docs/MORE.md'), 'numbers', inDocs(numbersBlock())), 'build', inDocs(buildBlock())), 'pair', inDocs(pairBlock(true))),
-  'JUDGE.md': fill(read('JUDGE.md'), 'top', topBlock()),
+  'JUDGE.md': fill(fill(read('JUDGE.md'), 'top', topBlock()), 'read', readBlock()),
   'docs/JUDGE-MORE.md': fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)),
   'eval/numbers.json': `${JSON.stringify(numbers(), null, 2)}\n`,
   ...Object.fromEntries(still().map((n, i) => [`docs/img/number-${i + 1}.svg`, numberPicture(n)])),
