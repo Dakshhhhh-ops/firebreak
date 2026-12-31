@@ -97,6 +97,12 @@ export function page(s: AttackSummary): string {
   ].join('\n');
 }
 
+/** Every line of every .jsonl file in `dir`: the runs of a robot whose job writes one file each time. */
+export const readRuns = <T>(dir: string): T[] =>
+  readdirSync(dir).filter((f) => f.endsWith('.jsonl')).flatMap((f) => readFileSync(join(dir, f), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as T));
+/** Text that can stand in one cell of a markdown table: no line breaks, bars, tags, links or code. */
+export const tableCell = (text: string) => text.replace(/[\r\n|]+/g, ' ').replace(/[<>[\]`]/g, '');
+
 /** A count as a picture for the README, so that its first screen waits for no other website. */
 export const badge = (what: string, count: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="422" height="26" role="img" aria-label="${what}: ${count}">
   <rect width="422" height="26" rx="4" fill="#4d5d6c"/>

@@ -1,6 +1,9 @@
 // The attack log of docs/ATTACK-LOG.md: what counts as paid, refused or unclear, what disturbs a round, and how rounds add up.
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { count, differences, page, type LogFile, type Seen } from '../../../scripts/attack-log.ts';
+import { count, differences, page, readRuns, tableCell, type LogFile, type Seen } from '../../../scripts/attack-log.ts';
 import { ATTEMPTS, disturbances, honestCount, tally, type Loan, type Round, type Try } from '../../../scripts/door-lib.ts';
 
 const T0 = Date.parse('2026-12-27T22:00:00Z'), at = (n: number) => new Date(T0 + n * 300_000).toISOString();
@@ -113,5 +116,19 @@ describe('the second look at a round, on the network', () => {
     expect(after('bad0', { asked: 'stage [false]' })).toEqual(['bad0 is not the bad price']);
     expect(after('loan', { usd: 0 })[0]).toBe('a normal loan: the log says it worked, the token transfers in loan say 0 USD');
     expect(differences(r, network(), 'FEED', ['loan', 'hidden'])).toEqual(['tokens left the pool with the door in hidden, which is not in the log']);
+  });
+});
+
+describe('the logs of the other robots', () => {
+  test('every line of every .jsonl file is a run, blank lines and other files are not', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'runs-'));
+    writeFileSync(join(dir, 'a.jsonl'), '{"n":1}\n\n{"n":2}\n');
+    writeFileSync(join(dir, 'b.jsonl'), '{"n":3}');
+    writeFileSync(join(dir, 'README.md'), '# not a run');
+    expect(readRuns<{ n: number }>(dir).map((r) => r.n).sort()).toEqual([1, 2, 3]);
+  });
+
+  test("a robot's reason can't break the table it stands in", () => {
+    expect(tableCell('timed out | page\r\nsaid <b>[no](x)</b> `x`')).toBe('timed out   page said bno(x)/b x');
   });
 });
