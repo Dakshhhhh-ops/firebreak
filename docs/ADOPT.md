@@ -43,6 +43,19 @@ About 235 XLM ($27) in the first year and 233 in a later one, for a new pool. Fe
 
 Sources: [DOOR.md, the table](DOOR.md#how-it-works), [NEW-POOL.md, "What apps must change"](NEW-POOL.md#what-apps-must-change), [DOOR.md, for an app](DOOR.md#for-an-app).
 
+## What breaks for each caller, and the change
+
+After the install Blend refuses, by its own `min_collateral` check, every request that leaves a debt and doesn't come through the lock.
+
+| Caller | What fails after the install | The change |
+|---|---|---|
+| A script or bot on Blend's toolkit | `submit` to the pool with a loan, or with collateral out while in debt | The same `submit` arguments to the lock's address, and read `Done` or `Refused` instead of Blend's answer: [two lines and one new case](../examples/borrow-through-the-door.ts) |
+| A web app, Blend's own page too | The same | Blend's web app took 120 added lines in five files, 8 with [our library](../packages/adapter/README.md) ([the change](../examples/blend-ui/README.md)) |
+| A contract that borrows | Its `submit` to the pool | Call the lock's `submit` with the same arguments, and handle `Refused`. Our library doesn't help here |
+| A flash loan not repaid in the same transaction | `flash_loan` to the pool | The lock's `flash_loan`, same arguments |
+| A liquidator that keeps the debt | Its fill to the pool | The lock's `submit`, as for a loan |
+| Deposits, repayments, a fill that repays in the same request, reads of positions | Nothing | None |
+
 ## What you keep, and how to take it out
 
 You own the lock and its engine. We hold no key to the lock, the engine or the pool. With one signature each, and no delay, you can run the pool as before through the lock, change the ceiling, change the price rule, and take the lock out: `give_back(to)` hands the pool back and puts its own `min_collateral` back. It asks no price. **So your key is what the lock can't protect against.** Give the role to an account with several signers. [What the owner keeps](NEW-POOL.md#what-the-owner-keeps), [how to take the lock out](NEW-POOL.md#how-to-take-the-lock-out).
