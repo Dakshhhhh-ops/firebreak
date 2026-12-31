@@ -1,4 +1,4 @@
-// Shared by deploy.ts, scenario.ts and verify.ts: the record file, evidence files, and throwaway testnet keys.
+// Shared by the testnet scripts: record files, saved evidence, throwaway keys, contract addresses and salts, multisig signing, explorer links.
 import { updateJson } from './update-json.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -16,6 +16,9 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEPLOYMENTS = process.env.FIREBREAK_DEPLOYMENTS ? resolve(process.env.FIREBREAK_DEPLOYMENTS) : join(ROOT, 'deployments');
 export const RECORD = join(DEPLOYMENTS, 'testnet.json');
 export const EVIDENCE = join(DEPLOYMENTS, 'evidence');
+/** stellar.expert's pages for a testnet transaction and a testnet contract. */
+export const txLink = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+export const contractLink = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const KEYS = process.env.FIREBREAK_KEYS ?? join(homedir(), '.config', 'firebreak', 'testnet-keys.json');
 
 export interface ContractEntry { id: string; wasm_sha256: string | null; tx: string | null; note?: string }
@@ -133,6 +136,9 @@ export function contractId(contractIdPreimage: xdr.ContractIdPreimage, passphras
 }
 /** The address that `deployer` gets for a contract it creates with `salt`, known before the contract is made. */
 export const deployedAt = (deployer: string, salt: Buffer) => contractId(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt })));
+
+/** The salt of the contract called `what` in a run whose record keeps `runSalt`: the same name gives the same address. */
+export const saltFor = (runSalt: string, what: string) => createHash('sha256').update(`${runSalt}/${what}`).digest();
 
 /** What a creation transaction made: the contract, the code it started with and its constructor arguments. Null for any other transaction. */
 export function creationOf(envelopeXdr: string): { id: string; wasm: string; args: unknown[] } | null {

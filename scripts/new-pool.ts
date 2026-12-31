@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import {
   Asset, Chain, Keypair, MAX_POLICIES, MAX_REFS, Operation, PASSPHRASE, POOL_STATUS, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, contract, deployOp, sha256, stellarAsset, xdr, type Args, type PolicyJson, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, ROOT, allowanceLike, creationOf, fund, loadRecord, saveRecord, signWith } from './lib.ts';
+import { DEPLOYMENTS, ROOT, allowanceLike, creationOf, fund, loadRecord, saveRecord, signWith, txLink } from './lib.ts';
 import { BAD, BLEND_REFUSES, CLOSED, DOLLAR, NORMAL, UNIT, answerOf, createOp, doorPolicy, patiently, settled, testFeed, upload } from './door-lib.ts';
 import { shortHistory } from './pool-test-lib.ts';
 
@@ -165,7 +165,7 @@ export async function step(by: Wallet, what: string, send: () => Promise<Sent>):
   fees += Number(xdr.TransactionResult.fromXDR(sent.raw.resultXdr, 'base64').feeCharged);
   transactions.push({ by: by.name, what, hash: sent.hash });
   journal.keep(by, what, sent);
-  journal.show(by, what, `https://stellar.expert/explorer/testnet/tx/${sent.hash}`);
+  journal.show(by, what, txLink(sent.hash));
   return sent;
 }
 export const invoke = (by: Wallet, what: string, on: string, fn: string, args: Args = {}) => step(by, what, () => chain.invoke(by.key, on, fn, args));
@@ -238,7 +238,7 @@ export async function standIns(helper: Wallet, publisher: Wallet, pools = 1) {
 }
 
 /** Asks the network which code runs at this address. Nothing goes on with a lock that isn't the one above. */
-export async function checkLock(door: string): Promise<void> {
+async function checkLock(door: string): Promise<void> {
   const there = await patiently(async () => { const hash = await chain.wasmHash(door); if (!hash) throw new Error('no answer'); return hash; }, 5).catch(() => null);
   if (there !== LOCK.sha256) throw new Error(`the lock could not be confirmed. The network ${there ? `has the code ${there}` : 'gave no code'} for ${door}, and it should be ${LOCK.sha256}`);
 }

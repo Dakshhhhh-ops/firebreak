@@ -11,7 +11,7 @@ import {
   Chain, Keypair, Operation, PASSPHRASE, POOL_STATUS, RequestType, SimulationError, SorobanDataBuilder, TESTNET_BID, TransactionBuilder,
   rpc, sha256, stellarAsset, xdr, type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, ROOT, keep, loadKeys, loadRecord, saveRecord, type Role } from './lib.ts';
+import { DEPLOYMENTS, ROOT, keep, loadKeys, loadRecord, saveRecord, txLink, type Role } from './lib.ts';
 import {
   BAD, BLEND_REFUSES, CLOSED, DOLLAR, DOOR_RECORD, LOG_RECORD, NORMAL, UNIT, WAYS, WHY, answerOf, change, createOp, doorPolicy, testFeed, twoPools, upload,
   type AttackCount, type DoorRecord, type DoorStep, type Request, type Side,
@@ -298,7 +298,7 @@ async function story(): Promise<void> {
 
 // ---------------------------------------------------------------- try
 async function tryIt(net: Network): Promise<void> {
-  const started = Date.now(), link = (h: string | null) => (h ? `https://stellar.expert/explorer/testnet/tx/${h}` : 'no transaction'), rec = loadRecord<DoorRecord>(DOOR_RECORD)!, door = rec.contracts.door.id;
+  const started = Date.now(), link = (h: string | null) => (h ? txLink(h) : 'no transaction'), rec = loadRecord<DoorRecord>(DOOR_RECORD)!, door = rec.contracts.door.id;
   const lines: string[] = [], print = (line: string) => { lines.push(line); console.log(line); }, faults: string[] = [];
   const r = net.down ? null : await twoPools(chain, rec).round('visitor', (what, tx) => {
     if (net.down) return; // from here on only the network's failure is left to tell

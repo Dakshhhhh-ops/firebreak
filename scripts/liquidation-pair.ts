@@ -12,7 +12,7 @@ import { DEPLOYMENTS, allowanceLike, chainTime, keep, loadKeys, loadRecord, save
 import { CLOSED, NORMAL, UNIT, answerOf, settled, twoPools, type Request } from './door-lib.ts';
 import { pairOf, type WorstRecord } from './worst-price-log.ts';
 
-export const LIQUIDATION_RECORD = join(DEPLOYMENTS, 'testnet-liquidation-v3.json');
+const LIQUIDATION_RECORD = join(DEPLOYMENTS, 'testnet-liquidation-v3.json');
 const V3_RECORD = join(DEPLOYMENTS, 'testnet-lock-v3.json');
 const LOCK = 'CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z', POOL = 'CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D';
 const XLM_FEB = 16_093_480_931_573n; // what the feeds of the v3 pair say for XLM, as in worst-price.ts

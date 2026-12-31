@@ -3,13 +3,13 @@
 //   node scripts/any-app.ts            creates two test feeds and the vaults, from code in deployments/wasm. Refuses if there is a record already
 //   node scripts/any-app.ts cost       a new wallet takes the same two loans from each vault, and the record gets what the network metered
 // Its two keys are made here and forgotten at the end. The vaults have no owner. The feeds' admin could write other prices, so nobody can now.
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, rpc, sha256, stellarAsset, xdr, type Args, type Sent } from '../packages/sdk/src/index.ts';
 import { createOp, testFeed, upload } from './door-lib.ts';
 import { buy, cost, type Cost } from './worst-price-log.ts';
-import { DEPLOYMENTS, keep, loadRecord, saveRecord, type ContractEntry, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, keep, loadRecord, saveRecord, saltFor, type ContractEntry, type TxEntry } from './lib.ts';
 
 interface AppRecord {
   network: 'testnet'; passphrase: string; salt: string; accounts: Record<string, string>; asset: { code: string; issuer: string };
@@ -45,7 +45,7 @@ const step = async (name: string, run: Promise<Sent>, note?: string) => {
   return sent;
 };
 const create = async (name: string, code: Buffer, args: Args, note: string) => {
-  const salt = createHash('sha256').update(`${rec.salt}/${name}`).digest();
+  const salt = saltFor(rec.salt, name);
   const sent = await step(`deploy_${name}`, chain.send(maker, createOp(me, code, salt, args), `deploy ${name}`));
   rec.contracts[name] = { id: String(sent.value), wasm_sha256: sha256(code), tx: sent.hash, note };
   saveRecord(rec, FILE);

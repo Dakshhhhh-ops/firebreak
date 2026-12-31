@@ -6,7 +6,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 export const BLEND = {
   source: 'https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json',
@@ -91,4 +90,4 @@ async function main() {
   console.log(`\n${rows.length} rows, ${seen.size} contracts: ${counts.same} same as Blend's published code, ${counts.MISMATCH} mismatch, ${counts['not found']} not found`);
   if (bad) process.exit(1);
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (import.meta.filename === resolve(process.argv[1] ?? '')) await main();

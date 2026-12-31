@@ -462,6 +462,7 @@ async function statusAdmin(): Promise<void> {
 
 // ---------------------------------------------------------------- run
 const phase = process.argv[2] ?? 'all';
+if (!['all', 'bot', 'story', 'sandbox', 'status-admin', 'recover'].includes(phase)) throw new Error('usage: scenario.ts [all] | bot | story | sandbox | status-admin | recover');
 await fund(chain, pub('bot'));
 await fund(chain, pub('visitor'));
 if (phase === 'sandbox') await sandbox();
@@ -478,4 +479,4 @@ else if (phase === 'all' || phase === 'bot' || phase === 'story') {
     await statusAdmin();
     await recover();
   }
-} else throw new Error(`unknown phase ${phase}`);
+}

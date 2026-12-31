@@ -184,4 +184,4 @@ function main(): void {
   say('Last round', s.newest_round_utc ?? '-');
   say('Recorded verdicts', `${s.recorded_verdicts.compared} compared with this recount, ${s.recorded_verdicts.different} different`);
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (import.meta.filename === resolve(process.argv[1] ?? '')) main();

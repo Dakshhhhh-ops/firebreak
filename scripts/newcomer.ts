@@ -9,11 +9,12 @@
 //   the pool without a lock: 617.49 XLM out and 1,000 back in from the page, so it grows. If the page never put anything back, the 56,767 XLM would last for 91 runs, and then the page fills the pool again
 //   our offers of the collateral: 40 sUSTRY, 16,000 of 4,997,825
 // The driver and the judge are those of the ten simulated visitors, scripts/ten-visitors.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Keypair, TESTNET_RPC } from '../packages/sdk/src/index.ts';
 import { causeOf, type Checked, type RobotRun } from '../packages/web/src/lib/robot.ts';
+import { readRuns, tableCell } from './attack-log.ts';
 import { judge } from './ten-visitors/judge.ts';
 import { CHECKPOINT, open, rob, SITE, sleep, stopped, VISITORS, words } from './ten-visitors/visitors.ts';
 
@@ -97,14 +98,13 @@ async function visit(): Promise<RobotRun> {
 
 const day = (at: string) => at.slice(0, 16).replace('T', ' ');
 const link = (hash: string | null, text: string) => (hash ? `[${text}](https://stellar.expert/explorer/testnet/tx/${hash})` : 'no transaction');
-const cell = (text: string) => text.replace(/[\r\n|]+/g, ' ').replace(/[<>[\]`]/g, '');
 const CAUSES = { site: '**failed**', network: 'no result, the test network was down', host: "no result, stopped by the site's host", robot: 'no result, the robot broke down', unclear: '**no result**, reason not known' };
 const page = (runs: RobotRun[]) => [
   '# Does the attack on our site still work?', '',
   `A robot of ours opens [the site](${SITE}/#/rob) with a new browser, presses "Try to steal" with "Every source suddenly lies", and asks Stellar's test network what really happened. A run passes only if the pool without a lock paid, the pool with our lock refused, and both paid an honest loan after that. Test network, pretend money.`, '',
   `**${runs.filter((r) => r.ok).length} of ${runs.length} runs passed.** The others stay in the list, with the reason. After each of them the robot asks the two test servers that the attack needs by itself. Only if one of them is down it blames the test network. We start it about once an hour, but GitHub delays and skips runs.`, '',
   '| When, UTC | | Without a lock | With our lock | From the press to the result | |', '|---|---|---|---|---|---|',
-  ...runs.map((r) => `| ${r.job ? `[${day(r.at)}](${r.job})` : day(r.at)} | ${r.ok ? 'passed' : CAUSES[r.cause ?? 'site']} | ${link(r.open, 'loan')} | ${link(r.locked, r.ok ? 'refused' : 'loan')} | ${r.seconds ? `${r.seconds} s` : ''} | ${r.ok ? '' : cell(`${r.why}${r.servers ? `. Test servers: ${r.servers}` : ''}`)} |`), '',
+  ...runs.map((r) => `| ${r.job ? `[${day(r.at)}](${r.job})` : day(r.at)} | ${r.ok ? 'passed' : CAUSES[r.cause ?? 'site']} | ${link(r.open, 'loan')} | ${link(r.locked, r.ok ? 'refused' : 'loan')} | ${r.seconds ? `${r.seconds} s` : ''} | ${r.ok ? '' : tableCell(`${r.why}${r.servers ? `. Test servers: ${r.servers}` : ''}`)} |`), '',
 ].join('\n');
 
 if (phase === 'visit' && o.out) {
@@ -113,7 +113,7 @@ if (phase === 'visit' && o.out) {
   console.log(run);
   process.exit(run.ok ? 0 : 1);
 } else if (phase === 'count' && o.logs) {
-  const dir = join(o.logs, 'logs'), runs = readdirSync(dir).filter((f) => f.endsWith('.jsonl')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as RobotRun).sort((a, b) => b.at.localeCompare(a.at));
+  const dir = join(o.logs, 'logs'), runs = readRuns<RobotRun>(dir).sort((a, b) => b.at.localeCompare(a.at));
   const checked: Checked = { runs: runs.length, passed: runs.filter((r) => r.ok).length, newest: runs.slice(0, 3), last_passed: runs.find((r) => r.ok) ?? null, last_fault: runs.find((r) => !r.ok && (r.cause ?? 'site') === 'site') ?? null };
   if (o.json) writeFileSync(o.json, JSON.stringify(checked, null, 1) + '\n');
   if (o.md) writeFileSync(o.md, page(runs));

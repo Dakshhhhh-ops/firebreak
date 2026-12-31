@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Asset, Operation, PASSPHRASE, RequestType, TESTNET_BID, TransactionBuilder, stellarAsset, type Sent } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, allowanceLike, chainTime, keep, loadRecord, saveRecord, signWith, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, allowanceLike, chainTime, keep, loadRecord, saveRecord, signWith, txLink, type TxEntry } from './lib.ts';
 import { DOLLAR, NORMAL, UNIT, answerOf, settled } from './door-lib.ts';
 import { CODE, EXAMPLE, LATER, LOCK, chain, journal, ownerCall, ownerCalls, standIns, title, wallet, type Settings, type Step, type Wallet } from './new-pool.ts';
 
@@ -22,7 +22,6 @@ export const LOW = (NORMAL * 80n) / 100n; // 20% below 1.057
 const FILL = 6; // Blend's FillUserLiquidationAuction
 /** Ledgers between the start of an auction and its fill. The part of the collateral a fill takes grows by half a percent each ledger. */
 const WAIT = 100;
-const link = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 
 /** Blend's health of a loan of `debt` sUSDC against `xlm` XLM at `price` dollars, with the example's loan rules. Above 1 it can't be liquidated. */
 export function health(xlm: bigint, price: bigint, debt: bigint, example: Settings = JSON.parse(readFileSync(EXAMPLE, 'utf8'))): number {
@@ -74,14 +73,14 @@ if (import.meta.filename === resolve(process.argv[1] ?? '') && process.argv[2] !
     started_at: new Date().toISOString(), contracts: {}, prices: { normal: Number(NORMAL) / 1e14, crash: Number(LOW) / 1e14 }, wallets: {}, setup: [], steps: [],
   };
   const save = () => saveRecord(rec, RECORD);
-  const entry = (sent: Sent, note?: string): Entry => ({ ...keep(sent, note), link: link(sent.hash) });
+  const entry = (sent: Sent, note?: string): Entry => ({ ...keep(sent, note), link: txLink(sent.hash) });
   journal.keep = (by, what, sent) => { rec.setup.push(entry(sent, `${by.name}: ${what}`)); save(); };
   const setup = async (sending: Promise<Sent>, why: string) => {
     const sent = await sending;
     check(sent.ok, `${why}: ${sent.hash} failed`);
     rec.setup.push(entry(sent, why));
     save();
-    console.log(`  ${why.padEnd(64)} ${link(sent.hash)}`);
+    console.log(`  ${why.padEnd(64)} ${txLink(sent.hash)}`);
     return sent;
   };
 

@@ -29,7 +29,6 @@ export const WASMS = [
 const STATUS_ADMINS = ['3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348', '74d5899a70b7184ea9ed6b9f2de5d7483cb141c7c78977cdd3956594dd2570d1'];
 const FIT = 'packages/census/demand/demand-2026-12-28.fit.json';
 
-export interface Signers { kind: 'account' | 'no account' | 'contract'; keys?: number; needed?: number | null; med?: number; owner_keys?: number; owner_needed?: number | null; owner_med?: number }
 export interface Row { pool: string; id: string; call: string; accepted: 'yes' | 'no' | 'only if the admin contract approves'; error?: string; fee_stroops?: number; fee_xlm?: string; signatures: string; ledger: number; proof: string }
 
 let ledger = 0, dir = '';

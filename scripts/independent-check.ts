@@ -9,7 +9,7 @@ import { Asset, Operation, PASSPHRASE, POOL_STATUS, RequestType, sha256, stellar
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOLLAR, UNIT, answerOf, doorPolicy, settled, testFeed } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, keep, saveRecord, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, keep, saveRecord, txLink, contractLink, type TxEntry } from './lib.ts';
 import { BLEND_CODE, blend, chain, create, invoke, journal, putCode, saltOf, step, wallet } from './new-pool.ts';
 
 const need = (ok: unknown, why: string): void => { if (!ok) throw new Error(`unexpected: ${why}`); };
@@ -18,9 +18,8 @@ const FILE = join(DEPLOYMENTS, 'testnet-independent-check.json'), FEED = 'deploy
 const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63', TRANSLATOR = 'CCVN7DBWTPJLSXJRJ3QRGTGKFDSKIUZK3SEN7KB2DBPH5T546PZCG64W';
 const LOCK_WASM = 'deployments/wasm/firebreak_door_v3.wasm', LOCK_SHA = '5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142', ENGINE_WASM = 'deployments/wasm/firebreak_policy.wasm';
 need(sha256(readFileSync(join(ROOT, LOCK_WASM))) === LOCK_SHA, `${LOCK_WASM} is not lock v3`);
-const link = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`, at = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const transactions: ({ by: string; what: string; link: string } & TxEntry)[] = [];
-journal.keep = (by, what, sent) => { transactions.push({ by: by.name, what, ...keep(sent), link: link(sent.hash) }); };
+journal.keep = (by, what, sent) => { transactions.push({ by: by.name, what, ...keep(sent), link: txLink(sent.hash) }); };
 const record: Record<string, unknown> = {
   network: 'testnet', passphrase: PASSPHRASE, started_at: new Date().toISOString(), command: 'node scripts/independent-check.ts',
   note: "TEST ONLY. Two equal pools on Blend's code with our price source, which we make lie. The lock's second source for XLM is Reflector's real test-network feed. Unaudited, used by nobody. Every wallet is a new Friendbot account; no key is kept.",
@@ -88,7 +87,7 @@ for (const side of ['control', 'protected'] as const) {
 const status = Object.fromEntries(await Promise.all(Object.entries(pools).map(async ([k, p]) => [k, POOL_STATUS[(await chain.view<{ status: number }>(p, 'get_config')).status]])));
 need(status.control === 'Active' && status.protected === 'Active', `the pools are ${JSON.stringify(status)}`);
 const ids = { pool_factory, insurance_fund, control_pool: pools.control, protected_pool: pools.protected, lock, engine, price_source, usdc_second, reflector_translator: TRANSLATOR, reflector: REFLECTOR };
-const contracts = Object.fromEntries(await Promise.all(Object.entries(ids).map(async ([k, id]) => [k, { id, wasm_sha256: await chain.wasmHash(id), link: at(id) }])));
+const contracts = Object.fromEntries(await Promise.all(Object.entries(ids).map(async ([k, id]) => [k, { id, wasm_sha256: await chain.wasmHash(id), link: contractLink(id) }])));
 Object.assign(record, { contracts, tokens: { XLM, sUSDC: usdc }, status, policies });
 save();
 need(contracts.control_pool.wasm_sha256 === contracts.protected_pool.wasm_sha256 && contracts.lock.wasm_sha256 === LOCK_SHA, 'the pools or the lock run other code');
@@ -109,7 +108,7 @@ const check = async () => {
 const loans: Record<string, unknown> = {};
 const loan = async (label: string, what: string, to: string, args: Args) => {
   const r = await reflector(), s: Sent = await invoke(borrower, what, to, 'submit', args);
-  loans[label] = { tx: s.hash, ok: s.ok, link: link(s.hash), answer: answerOf(s), reflector_price: String(r.price), reflector_age_s: r.age_s, engine_check_xlm: await check() };
+  loans[label] = { tx: s.hash, ok: s.ok, link: txLink(s.hash), answer: answerOf(s), reflector_price: String(r.price), reflector_age_s: r.age_s, engine_check_xlm: await check() };
   save();
   return answerOf(s);
 };

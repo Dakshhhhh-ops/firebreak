@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { PASSPHRASE, POOL_STATUS, RequestType, sha256, stellarAsset, type Args, type Sent } from '../packages/sdk/src/index.ts';
 import { BLEND } from './blend-hashes.ts';
 import { BAD, CLOSED, DOLLAR, NORMAL, UNIT, answerOf, settled, testFeed } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, keep, saveRecord, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, keep, saveRecord, txLink, contractLink, type TxEntry } from './lib.ts';
 import { chain, create, invoke, journal, putCode, saltOf, wallet } from './new-pool.ts';
 
 const need = (ok: unknown, why: string): void => { if (!ok) throw new Error(`unexpected: ${why}`); };
@@ -20,9 +20,8 @@ await chain.assertTestnet();
 const FILE = join(DEPLOYMENTS, 'testnet-blend-factory.json'), FEED = 'deployments/wasm/thin_market_oracle.wasm', XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 const LOCK_WASM = 'deployments/wasm/firebreak_door_v3.wasm', LOCK_SHA = '5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142';
 need(sha256(readFileSync(join(ROOT, LOCK_WASM))) === LOCK_SHA, `${LOCK_WASM} is not lock v3`);
-const link = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`, at = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const transactions: ({ by: string; what: string; link: string } & TxEntry)[] = [];
-journal.keep = (by, what, sent) => { transactions.push({ by: by.name, what, ...keep(sent), link: link(sent.hash) }); };
+journal.keep = (by, what, sent) => { transactions.push({ by: by.name, what, ...keep(sent), link: txLink(sent.hash) }); };
 const record: Record<string, unknown> = {
   network: 'testnet', passphrase: PASSPHRASE, started_at: new Date().toISOString(), command: 'node scripts/blend-factory.ts',
   note: "TEST ONLY. A pool made by Blend's own testnet pool factory, with lock v3 in front. Unaudited, used by nobody. Every wallet is a new Friendbot account; no key is kept.",
@@ -64,13 +63,13 @@ console.log(said);
 const install = JSON.parse(readFileSync(installRecord, 'utf8')) as { contracts: { engine: string; lock: string }; transactions: ({ hash: string } & Record<string, unknown>)[] } & Record<string, unknown>;
 rmSync(out, { recursive: true, force: true });
 install.command = String(install.command).replace(/ --record \S+/, '');
-install.transactions = install.transactions.map((t) => ({ ...t, link: link(t.hash) }));
+install.transactions = install.transactions.map((t) => ({ ...t, link: txLink(t.hash) }));
 const { lock, engine } = install.contracts;
 Object.assign(record, { install });
 
 // ---------------------------------------------------------------- read back, with every contract's code from the network
 const ids = { blend_pool_factory: BLEND.ids.pool_factory, blend_backstop: BLEND.ids.backstop, pool, lock, engine, price_source, second_source };
-const hashes = Object.fromEntries(await Promise.all(Object.entries(ids).map(async ([k, id]) => [k, { id, wasm_sha256: await chain.wasmHash(id), link: at(id) }])));
+const hashes = Object.fromEntries(await Promise.all(Object.entries(ids).map(async ([k, id]) => [k, { id, wasm_sha256: await chain.wasmHash(id), link: contractLink(id) }])));
 const [admin, config, installed, backstop] = await Promise.all([
   chain.view<string>(pool, 'get_admin'), chain.view<{ min_collateral: bigint; status: number }>(pool, 'get_config'), chain.view<boolean>(lock, 'installed'),
   chain.view<{ blnd: bigint; usdc: bigint; q4w_pct: bigint; tokens: bigint }>(BLEND.ids.backstop, 'pool_data', { pool }),
@@ -92,7 +91,7 @@ const submit = (requests: Args[]): Args => ({ from: borrower.address, spender: b
 const loans: Record<string, unknown> = {};
 const through = async (label: string, what: string, requests: Args[]) => {
   const s: Sent = await invoke(borrower, what, lock, 'submit', submit(requests));
-  loans[label] = { tx: s.hash, ok: s.ok, link: link(s.hash), answer: answerOf(s) };
+  loans[label] = { tx: s.hash, ok: s.ok, link: txLink(s.hash), answer: answerOf(s) };
   save();
   return answerOf(s);
 };

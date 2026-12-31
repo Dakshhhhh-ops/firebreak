@@ -1,6 +1,7 @@
 // Recomputes the order of Soroban transactions inside real ledgers and compares it with what the network did. Only reads.
 //   node scripts/apply-order.ts testnet|mainnet <first ledger> <count>
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 import { TransactionBuilder, busy, rpc, xdr } from '../packages/sdk/src/index.ts';
 
 const NET = {
@@ -31,7 +32,7 @@ export function soroban(metaXdr: string, passphrase: string): Placed[] {
   return out;
 }
 
-if (process.argv[1]?.endsWith('apply-order.ts')) {
+if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const [net, first, count] = [process.argv[2] as keyof typeof NET, Number(process.argv[3]), Number(process.argv[4])];
   const server = new rpc.Server(NET[net].url);
   let [ledgers, txs, pairs, asPredicted, higherBidFirst, bidsDiffer, manyStages, wholeOrder] = [0, 0, 0, 0, 0, 0, 0, 0];

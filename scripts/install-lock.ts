@@ -20,7 +20,7 @@ import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Keypair, POOL_STATUS, sha256, type Args } from '../packages/sdk/src/index.ts';
 import { CLOSED } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, SIGNERS, deployedAt, keep, loadKeys, loadRecord, ownerProtection, saveRecord, sendForMultisig, waitUntil, type Role } from './lib.ts';
+import { DEPLOYMENTS, ROOT, SIGNERS, deployedAt, keep, loadKeys, loadRecord, ownerProtection, saveRecord, sendForMultisig, waitUntil, txLink, type Role } from './lib.ts';
 import { CODE, LATER, LOCK, chain, create, fees, invoke, journal, ownerCall, ownerCalls, putCode, saltOf, show, step, title, transactions, type Settings, type Step, type Wallet } from './new-pool.ts';
 
 const USAGE = 'usage: node scripts/install-lock.ts --pool <id> --second <feed> [--second <feed>] [--ceiling <asset>=<tokens>]... [--wasm <file>] (--owner-delay <seconds> | --no-owner-protection-test-only) [--dry-run], or --pool <id> --remove [--dry-run]';
@@ -85,7 +85,7 @@ if (o.remove) {
     // The install of this pool keeps its record, and the way out goes into it too.
     const rec = loadRecord<{ pool: string; transactions: object[] } & Record<string, unknown>>(RECORD);
     if (rec?.pool === pool) saveRecord({ ...rec, removed_at: new Date().toISOString(), min_collateral_after: String(min_collateral), transactions: [...rec.transactions, { by: by.name, what: 'give_back on the lock: the owner is the admin again', hash }] }, RECORD);
-    console.log(`https://stellar.expert/explorer/testnet/tx/${hash}\nThe owner is the pool's admin again, with the min_collateral it had. The pool lends without the lock now.`);
+    console.log(`${txLink(hash)}\nThe owner is the pool's admin again, with the min_collateral it had. The pool lends without the lock now.`);
   }
   process.exit(0);
 }

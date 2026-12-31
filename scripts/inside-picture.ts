@@ -2,6 +2,7 @@
 //   node scripts/inside-picture.ts   writes docs/img/inside-light.svg and inside-dark.svg. packages/web/src/lib/inside.test.ts fails if they are out of date.
 // Needs the packages of packages/web (npm ci there).
 import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Inside } from '../packages/web/src/lib/inside.ts'; // the web's data build has already read the record with it
 
@@ -45,7 +46,7 @@ export function insidePicture(s: Inside, theme: Theme): string {
     + `<rect x="24" y="536" width="592" height="84" rx="8" fill="none" stroke="${c.line}" stroke-width="3"/>${text(48, 589, 30, c.ink, 'All undone. The thief gets', 'font-weight="700"')}${text(592, 595, 48, c.line, '$0', 'font-weight="700" text-anchor="end"')}</svg>\n`;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const s = refusedLoan(json('packages/web/src/generated/inside.json'));
   for (const theme of Object.keys(COLOURS) as Theme[]) writeFileSync(root + fileOf(theme), insidePicture(s, theme));
 }

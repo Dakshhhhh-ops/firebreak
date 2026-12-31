@@ -5,12 +5,12 @@
 //   node scripts/owner-delay.ts
 // All keys are made here and forgotten at the end. The lock is not installed and is no pool's admin: it borrows the pool and the engine
 // of deployments/testnet-lock-v3.json only because set_rule asks that engine for the asset's policy.
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Address, Chain, Keypair, Operation, PASSPHRASE, nativeToScVal, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, xdr, type Sent } from '../packages/sdk/src/index.ts';
+import { Address, Chain, Keypair, Operation, PASSPHRASE, nativeToScVal, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, type Sent } from '../packages/sdk/src/index.ts';
 import { createOp, upload } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, chainTime, contractId, keep, loadRecord, presign, saveRecord, sendForMultisig, type ContractEntry, type Role, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, chainTime, deployedAt, keep, loadRecord, presign, saveRecord, sendForMultisig, saltFor, type ContractEntry, type Role, type TxEntry } from './lib.ts';
 
 const FILE = join(DEPLOYMENTS, 'testnet-owner-delay.json');
 const THRESHOLD = 2;
@@ -60,8 +60,8 @@ if (rec.multisig.master_weight !== 0 || signers.some((s) => weight(s.publicKey()
 saveRecord(rec, FILE);
 
 // 2. The delay contract's code, then a fresh lock v3 owned by the delay contract's address, then the delay contract itself at that address.
-const salt = (what: string) => createHash('sha256').update(`${rec.salt}/${what}`).digest();
-const idOf = (s: Buffer) => contractId(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(maker.publicKey()).toScAddress(), salt: s })));
+const salt = (what: string) => saltFor(rec.salt, what);
+const idOf = (s: Buffer) => deployedAt(maker.publicKey(), s);
 const delayId = idOf(salt('delay'));
 save('upload_delay', await upload(chain, maker, 'owner delay', delayCode), 'contracts/owner-delay, built with stellar-cli 30');
 const made = save('deploy_lock', await chain.send(maker, createOp(maker.publicKey(), code, salt('lock'), { owner: delayId, pool: v3.new_pool.id, engine: v3.engine.id }), 'deploy lock'));

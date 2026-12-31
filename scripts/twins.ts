@@ -9,7 +9,7 @@ import {
   Chain, Keypair, POLICY_ERROR, POOL_STATUS, RequestType, onChainError, readOpenIncident, sleep, stellarAsset,
   type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { chainTime, fund, keep, loadKeys, loadRecord, presign, saveRecord, type RaceRound, type TwinPool, type TwinStep, type TxEntry } from './lib.ts';
+import { chainTime, fund, keep, loadKeys, loadRecord, presign, saveRecord, txLink, type RaceRound, type TwinPool, type TwinStep, type TxEntry } from './lib.ts';
 
 const UNIT = 10_000_000n;
 const HONEST = 113n * 10n ** 12n; // 1.13 after 1.057: 6.9% up, under the policy's 7.5%
@@ -216,24 +216,23 @@ async function race(count: number): Promise<void> {
 async function tryIt(): Promise<void> {
   const started = Date.now();
   const say = (s: string) => console.log(`${String(Math.round((Date.now() - started) / 1000)).padStart(4)} s  ${s}`);
-  const link = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
   say('two new wallets from friendbot');
   const [a, b] = await Promise.all([wallet(), wallet()]);
-  await quiet(b, (s, why) => say(`${why}  ${link(s.hash)}`));
+  await quiet(b, (s, why) => say(`${why}  ${txLink(s.hash)}`));
   await Promise.all([send(a, 'control', pledge), send(b, 'protected', pledge)]);
   say(`each supplied ${Number(collateral) / 1e7} XLM as collateral, one per pool`);
-  say(`bad price, once, for both pools  ${link((await stage(b, true)).hash)}`);
+  say(`bad price, once, for both pools  ${txLink((await stage(b, true)).hash)}`);
   const all = loans.map((_, i) => loan(i));
   const args = submitArgs(b, all);
   const next = String(BigInt((await chain.server.getAccount(b.publicKey())).sequenceNumber()) + 1n);
   const blocked = await presign(chain, b, pools.protected, 'submit', args, [{ fn: 'submit', args }], next); // after the trigger
-  const [lent] = await Promise.all([send(a, 'control', ...all), chain.invoke(b, engine, 'trigger', target).then((t) => say(`you triggered Firebreak on the protected pool  ${link(t.hash)}`))]);
+  const [lent] = await Promise.all([send(a, 'control', ...all), chain.invoke(b, engine, 'trigger', target).then((t) => say(`you triggered Firebreak on the protected pool  ${txLink(t.hash)}`))]);
   const refused = await chain.submit(blocked);
   const error = onChainError(refused.raw.diagnosticEventsXdr ?? []);
   const usd = `${Math.round(loans.reduce((n, l) => n + l.usd, 0)).toLocaleString('en-US')} USD`;
-  console.log(`\n  without Firebreak: ${lent.ok ? `LENT ${usd}` : 'refused'}  ${link(lent.hash)}\n  with Firebreak:    ${refused.ok ? `LENT ${usd}` : `REFUSED ${usd} (${error})`}  ${link(refused.hash)}\n`);
-  await quiet(b, (s, why) => say(`${why}  ${link(s.hash)}`));
-  say(`the protected pool lends again: 10 sUSDC  ${link((await send(b, 'protected', { address: c('token_usdc'), amount: 10n * UNIT, request_type: RequestType.Borrow })).hash)}`);
+  console.log(`\n  without Firebreak: ${lent.ok ? `LENT ${usd}` : 'refused'}  ${txLink(lent.hash)}\n  with Firebreak:    ${refused.ok ? `LENT ${usd}` : `REFUSED ${usd} (${error})`}  ${txLink(refused.hash)}\n`);
+  await quiet(b, (s, why) => say(`${why}  ${txLink(s.hash)}`));
+  say(`the protected pool lends again: 10 sUSDC  ${txLink((await send(b, 'protected', { address: c('token_usdc'), amount: 10n * UNIT, request_type: RequestType.Borrow })).hash)}`);
   console.log(`\n${rec.twins!.scale}\nThe prices are invented. The attack is February's: a collateral price of 106.74 instead of 1.057.`);
 }
 
@@ -242,4 +241,4 @@ if (phase === 'story') await story();
 else if (phase === 'race') await race(Number(process.argv[3] ?? 5));
 else if (phase === 'attacker') await attacker();
 else if (phase === 'try') await tryIt();
-else throw new Error(`unknown phase ${phase}`);
+else throw new Error('usage: twins.ts [story] | race [rounds] | attacker | try');

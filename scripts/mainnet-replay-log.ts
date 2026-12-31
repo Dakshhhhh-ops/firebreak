@@ -7,9 +7,10 @@
 // --svg writes badge.json next to that file instead, a badge for img.shields.io/endpoint: the text is longer than the picture of attack-log.ts holds.
 // Ends with code 1 only for a fault that is ours: the saved data can't be judged at all. A public server that doesn't answer is written down, and the job stays green.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { readRuns } from './attack-log.ts';
 
 const REPLAY = 'eval/mainnet-replay/replay.ts', RESULTS = 'eval/mainnet-replay/results.json';
 const REPO = 'https://github.com/Dakshhhhh-ops/firebreak';
@@ -94,7 +95,7 @@ function page(runs: ReplayRun[]) {
   ].join('\n');
 }
 
-if (process.argv[1]?.endsWith('mainnet-replay-log.ts')) {
+if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const { values: o, positionals: [phase] } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, logs: { type: 'string' }, json: { type: 'string' }, md: { type: 'string' }, svg: { type: 'string' } } });
   if (phase === 'run' && o.out) {
     const r = run();
@@ -103,7 +104,7 @@ if (process.argv[1]?.endsWith('mainnet-replay-log.ts')) {
     process.exit(r.result === 'ours' ? 1 : 0);
   } else if (phase === 'count' && o.logs) {
     const dir = join(o.logs, 'logs');
-    const runs = readdirSync(dir).filter((f) => f.endsWith('.jsonl')).flatMap((f) => readFileSync(join(dir, f), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as ReplayRun));
+    const runs = readRuns<ReplayRun>(dir);
     const s = summary(runs);
     if (o.json) writeFileSync(o.json, JSON.stringify(s, null, 1) + '\n');
     if (o.md) writeFileSync(o.md, page(runs));

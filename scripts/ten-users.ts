@@ -252,7 +252,7 @@ export const saved = () => readdirSync(FOLDER).filter((f) => /\.jsonl(\.gz)?$/.t
 /** The two pools that `try` uses. Nobody has kept a key. */
 const PAIR = join(DEPLOYMENTS, 'ten-users.json');
 const TRY_FACTOR = 10, TRY: Run = { name: 'try', go: false, seed_ledger: 0, require_ref: false, rounds: 2, pace: 60, prices_from: '2026-12-04T12:20:00Z', caps: [100_000_000, 100_000_000], rushes: 0, episodes: {} };
-export const loadRuns = (): Run[] => JSON.parse(readFileSync(join(FOLDER, 'run.json'), 'utf8')).runs;
+const loadRuns = (): Run[] => JSON.parse(readFileSync(join(FOLDER, 'run.json'), 'utf8')).runs;
 
 /** The model plays the ledger: a new one every 5 seconds, everything sent together lands in the next one, in an order drawn by lot. */
 export class Dry implements Network {
