@@ -1,5 +1,5 @@
 // #/alarm, the lender alarm: while this tab is open, it reads a Blend pool's prices again and again on real mainnet data, read-only,
-// and says when the lock's frozen rule would refuse one. The same logic as `npx firebreak-check watch <pool>` (packages/cli/src/alarm.ts).
+// and says when the lock's frozen rule would refuse one. The same logic as the CLI watch command (packages/cli/src/alarm.ts).
 // The only supply it shows is that of the address the visitor types. It warns only.
 import { StrKey } from "@stellar/stellar-sdk";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -154,7 +154,7 @@ export function LenderAlarm() {
           If you have lent to a Blend pool, this page tells you when the lock's frozen rule would refuse one of that
           pool's prices. While this tab is open it reads the pool every {EVERY_MS / 1000} seconds, on real mainnet data,
           read-only. No pool uses Firebreak: this is only what the rule would say. Nothing is signed, nothing is sent to
-          us. The same as <code>npx firebreak-check watch &lt;pool&gt;</code>.
+          us. The same as the CLI watch command in packages/cli.
         </p>
       </PageHead>
       <Section id="alarm-pool" title="Your pool">
@@ -209,7 +209,8 @@ export function LenderAlarm() {
         )}
         <p>
           When the tab is closed, nothing watches. To be told without a tab, run{" "}
-          <code>npx firebreak-check watch &lt;pool&gt; --webhook &lt;your own URL&gt;</code>, or copy{" "}
+          <code>node dist/cli.mjs watch &lt;pool&gt; --webhook &lt;your own URL&gt;</code> in packages/cli (not on npm
+          yet), or copy{" "}
           <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/examples/lender-alarm.yml">
             examples/lender-alarm.yml
           </a>{" "}

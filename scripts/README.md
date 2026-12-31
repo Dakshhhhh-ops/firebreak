@@ -30,7 +30,7 @@ Read-only, on real mainnet data. It only warns; the webhook is a URL that you gi
 
 | Script | What it does |
 |---|---|
-| [packages/cli/src/watch.ts](../packages/cli/src/watch.ts) | `npx firebreak-check watch <pool> [--address G...] [--webhook URL]`: reads the pool's prices every 15 s, runs the lock's frozen rule, prints a line per price round, and on a refusal prints ALERT and POSTs short JSON to your own webhook. `--address` shows what that address supplied to the pool and its dollar value. Logic in [alarm.ts](../packages/cli/src/alarm.ts), tests on recorded rounds in [watch.test.ts](../packages/cli/test/watch.test.ts) |
+| [packages/cli/src/watch.ts](../packages/cli/src/watch.ts) | from a clone, `npm install && npm run build` in packages/cli, then `node dist/cli.mjs watch <pool> [--address G...] [--webhook URL]` (not on npm yet): reads the pool's prices every 15 s, runs the lock's frozen rule, prints a line per price round, and on a refusal prints ALERT and POSTs short JSON to your own webhook. `--address` shows what that address supplied to the pool and its dollar value. Logic in [alarm.ts](../packages/cli/src/alarm.ts), tests on recorded rounds in [watch.test.ts](../packages/cli/test/watch.test.ts) |
 | [examples/lender-alarm.yml](../examples/lender-alarm.yml) | A GitHub Actions file to copy into your own repository: every 10 minutes it runs `watch --once --json` and opens an issue in that repository on a refusal |
 
 ## Check our records

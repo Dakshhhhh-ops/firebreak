@@ -30,10 +30,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The watch command is not on npm yet, so it is built from Firebreak's own repository.
+      - uses: actions/checkout@v4
+        with:
+          repository: Dakshhhhh-ops/firebreak
+          path: firebreak
+      - name: Build the check
+        working-directory: firebreak/packages/cli
+        run: npm install --no-audit --no-fund && npm run build
       - name: Read the pool once
         run: |
           test -n "$POOL" || { echo "Set the repository variable POOL."; exit 1; }
-          npx -y firebreak-check@latest watch "$POOL" --once --json ${ADDRESS:+--address "$ADDRESS"} > reading.json
+          node firebreak/packages/cli/dist/cli.mjs watch "$POOL" --once --json ${ADDRESS:+--address "$ADDRESS"} > reading.json
           cat reading.json
       - name: Open an issue in this repository on a refusal
         run: |
