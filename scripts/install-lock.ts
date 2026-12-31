@@ -11,6 +11,7 @@
 //     --grace <s>            with --owner-delay: how long a queued call may still run after its wait; later it is refused and has to be queued again. Default 7 days
 //     --delay-admin <G...>   with --owner-delay: another admin of the owner delay than the pool's admin, such as a multisig account. FIREBREAK_DELAY_SIGNERS=<secret>,<secret>...
 //                            are then the keys that sign its queue calls, as many as its threshold needs; the pool's admin sends them
+//     --no-owner-protection-test-only  without --owner-delay a real run is refused; this flag lets one key own the lock at once, with a loud warning. Test pools only
 //   FIREBREAK_SECRET=<secret key> signs with that key instead of the saved ones, if it is the key needed: for a test pool whose admin is a fresh Friendbot account
 //   node scripts/install-lock.ts --pool <id> --remove [--dry-run]       takes the lock out again: its owner calls give_back, and is the pool's admin again
 // The calls are those of new-pool.ts --plan that concern the lock, in the same order. The record goes to deployments/testnet-install-lock.json, without any key.
@@ -19,10 +20,10 @@ import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Keypair, POOL_STATUS, sha256, type Args } from '../packages/sdk/src/index.ts';
 import { CLOSED } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, SIGNERS, deployedAt, keep, loadKeys, loadRecord, saveRecord, sendForMultisig, waitUntil, type Role } from './lib.ts';
+import { DEPLOYMENTS, ROOT, SIGNERS, deployedAt, keep, loadKeys, loadRecord, ownerProtection, saveRecord, sendForMultisig, waitUntil, type Role } from './lib.ts';
 import { CODE, LATER, LOCK, chain, create, fees, invoke, journal, ownerCall, ownerCalls, putCode, saltOf, show, step, title, transactions, type Settings, type Step, type Wallet } from './new-pool.ts';
 
-const USAGE = 'usage: node scripts/install-lock.ts --pool <id> --second <feed> [--second <feed>] [--ceiling <asset>=<tokens>]... [--wasm <file>] [--owner-delay <seconds>] [--dry-run], or --pool <id> --remove [--dry-run]';
+const USAGE = 'usage: node scripts/install-lock.ts --pool <id> --second <feed> [--second <feed>] [--ceiling <asset>=<tokens>]... [--wasm <file>] (--owner-delay <seconds> | --no-owner-protection-test-only) [--dry-run], or --pool <id> --remove [--dry-run]';
 /** XLM's numbers in examples/new-pool.json, for every asset: require_ref on refused no honest loan in our ten-user test (docs/TEN-USERS.md). */
 const RULE = { band_bps: 750, require_ref: true, min_history: 18 }, MAX_AGE = 1800;
 const LOCK_CALLS = ['upload', 'create', 'set_policy', 'set_rule', 'propose_admin', 'install'];
@@ -30,10 +31,13 @@ const DELAY_CODE = 'deployments/wasm/firebreak_owner_delay_v4.wasm';
 const WEEK = 7 * 86_400;
 const need = (ok: unknown, why: string): void => { if (!ok) throw new Error(why); };
 
-const { values: o } = parseArgs({ options: { pool: { type: 'string' }, second: { type: 'string', multiple: true }, ceiling: { type: 'string', multiple: true }, wasm: { type: 'string' }, 'owner-delay': { type: 'string' }, grace: { type: 'string' }, 'delay-admin': { type: 'string' }, record: { type: 'string' }, remove: { type: 'boolean' }, 'dry-run': { type: 'boolean' } } });
-need(o.pool && (o.remove ? !o.second && !o.ceiling && !o.wasm && o['owner-delay'] === undefined : o.second?.length), USAGE);
+const { values: o } = parseArgs({ options: { pool: { type: 'string' }, second: { type: 'string', multiple: true }, ceiling: { type: 'string', multiple: true }, wasm: { type: 'string' }, 'owner-delay': { type: 'string' }, grace: { type: 'string' }, 'delay-admin': { type: 'string' }, record: { type: 'string' }, 'no-owner-protection-test-only': { type: 'boolean' }, remove: { type: 'boolean' }, 'dry-run': { type: 'boolean' } } });
+need(o.pool && (o.remove ? !o.second && !o.ceiling && !o.wasm && o['owner-delay'] === undefined && !o['no-owner-protection-test-only'] : o.second?.length), USAGE);
 const delay = o['owner-delay'] === undefined ? undefined : Number(o['owner-delay']), grace = Number(o.grace ?? WEEK);
 need(delay === undefined || (Number.isSafeInteger(delay) && delay > 0), `--owner-delay ${o['owner-delay']}: a whole number of seconds above 0`);
+const testOnly = o['no-owner-protection-test-only'];
+const warning = o.remove ? undefined : ownerProtection({ delay, testOnly, dryRun: o['dry-run'] });
+if (warning) console.warn(warning);
 need(Number.isSafeInteger(grace) && grace > 0 && (delay || (o.grace === undefined && o['delay-admin'] === undefined)), `--grace ${o.grace}: a whole number of seconds above 0, with --owner-delay`);
 /** `--record`: another file for the record, so that one run does not replace the record of another. */
 const RECORD = o.record ? resolve(o.record) : join(DEPLOYMENTS, 'testnet-install-lock.json');
@@ -194,7 +198,7 @@ if (o['dry-run'] && delay) {
   need(now === made.door && closed.min_collateral === CLOSED && installed, `unexpected: the pool's admin is ${now}, its min_collateral ${closed.min_collateral}, installed ${installed}`);
   const file = RECORD;
   saveRecord({
-    network: 'testnet', installed_at: new Date().toISOString(), command: `node scripts/install-lock.ts --pool ${pool} ${seconds.map((s) => `--second ${s}`).join(' ')}${[...ceilings].map(([k, n]) => ` --ceiling ${k}=${n}`).join('')}${delay ? ` --owner-delay ${delay}${o.grace ? ` --grace ${grace}` : ''}${o['delay-admin'] ? ` --delay-admin ${delayAdmin}` : ''}` : ''}${o.record ? ` --record ${relative(ROOT, RECORD).replaceAll('\\', '/')}` : ''}`,
+    network: 'testnet', installed_at: new Date().toISOString(), command: `node scripts/install-lock.ts --pool ${pool} ${seconds.map((s) => `--second ${s}`).join(' ')}${[...ceilings].map(([k, n]) => ` --ceiling ${k}=${n}`).join('')}${delay ? ` --owner-delay ${delay}${o.grace ? ` --grace ${grace}` : ''}${o['delay-admin'] ? ` --delay-admin ${delayAdmin}` : ''}` : ''}${testOnly ? ' --no-owner-protection-test-only' : ''}${o.record ? ` --record ${relative(ROOT, RECORD).replaceAll('\\', '/')}` : ''}`,
     pool, owner: admin, owner_key: by.name, lock_wasm: LOCK, ...(delayId && { owner_delay_seconds: delay, owner_delay_grace_seconds: grace, owner_delay_admin: delayAdmin, owner_delay_wasm: { file: DELAY_CODE, sha256: sha256(readFileSync(join(ROOT, DELAY_CODE))) } }),
     contracts: { engine: made.engine, lock: made.door, ...(delayId && { owner_delay: delayId }), price_source: config.oracle, second_price_sources: seconds },
     rules: assets.map(({ symbol, token, hourly_ceiling }) => ({ symbol, token, hourly_ceiling, ...RULE, max_age: MAX_AGE })), fees_xlm: fees / 1e7, transactions,

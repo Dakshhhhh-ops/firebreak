@@ -21,4 +21,4 @@ for (const [index, [symbol, token]] of [['XLM', there.xlm], ['USDC', there.usdc]
 }
 const file = join(DEPLOYMENTS, 'testnet-test-pool.json');
 saveRecord({ network: 'testnet', made_at, admin: owner.address, admin_key: 'dao', contracts: { pool, ...there }, transactions }, file);
-console.log(`\nA pool in Setup, admin ${owner.address}. Addresses in ${file}.\nnode scripts/install-lock.ts --pool ${pool} --second ${there.second_price_source} --dry-run`);
+console.log(`\nA pool in Setup, admin ${owner.address}. Addresses in ${file}.\nnode scripts/install-lock.ts --pool ${pool} --second ${there.second_price_source} --owner-delay 60 --dry-run`);

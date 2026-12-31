@@ -13,7 +13,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | [try-worst-price.sh](try-worst-price.sh) | Every price source of two equal pools lies at once. One pool has the 28 December lock (earlier lock, still running), the other the lock before it |
 | [try-door.sh](try-door.sh) | February's attack in five ways on two equal pools, one with the lock |
 | [new-pool.ts](new-pool.ts) | Opens a new Blend pool with the lock in charge. `--plan` lists the calls for the main network and sends nothing |
-| [install-lock.ts](install-lock.ts) | Puts the lock in front of a pool on Blend's code on the test network in one command, and `--remove` takes it out. `--dry-run` prints the calls and sends nothing. `--owner-delay <seconds>` makes a new [owner-delay](../contracts/owner-delay/src/lib.rs) the lock's owner, so its rules and the install wait the delay; the policy engine's settings still change at once ([the run](../deployments/testnet-install-lock-owner-delay.json)) |
+| [install-lock.ts](install-lock.ts) | Puts the lock in front of a pool on Blend's code on the test network in one command, and `--remove` takes it out. `--dry-run` prints the calls and sends nothing. A real run needs `--owner-delay <seconds>`, or `--no-owner-protection-test-only` (a loud warning; test pools only), and is refused without one. `--owner-delay <seconds>` makes a new [owner-delay](../contracts/owner-delay/src/lib.rs) the lock's owner, so its rules and the install wait the delay; the policy engine's settings still change at once ([the run](../deployments/testnet-install-lock-owner-delay.json)) |
 | [mainnet-dryrun.ts](mainnet-dryrun.ts) | Asks mainnet, as each real pool's admin, whether it would accept the calls that install the lock, and what they cost: simulations only, nothing signed or sent. Writes `eval/mainnet-dryrun/<ledger>/`; [docs/MAINNET-DRYRUN.md](../docs/MAINNET-DRYRUN.md) |
 | [mainnet-dryrun.test.ts](mainnet-dryrun.test.ts) | Fails if the dry run ever names a way to send or sign |
 | [mainnet-prepare.test.ts](mainnet-prepare.test.ts) | Checks its XLM sums, the mainnet contract addresses and the wasm hashes, Blend's pool address, the order of option B's rounds, and fails if it ever names a way to sign or send |
@@ -63,6 +63,7 @@ Read-only, on real mainnet data. It only warns; the webhook is a URL that you gi
 | [ttl.ts](ttl.ts) | Until when the test network keeps each demo contract, its code and its stored data, as estimated dates; flags any that end before 15 January 2027. Reads only. With `--extend`, [evidence-ttl.yml](../.github/workflows/evidence-ttl.yml) pays the rent from a new friendbot account and writes `deployments/testnet-ttl.json` |
 | [through-the-lock.test.ts](through-the-lock.test.ts) | docs/INTEGRATE.md quotes examples/through-the-lock.ts as it is, so the doc and the testnet run can't drift. Offline |
 | [ttl.test.ts](ttl.test.ts) | How the rent payments are split into transactions, and that lock v3 is on the list |
+| [install-lock.test.ts](install-lock.test.ts) | install-lock.ts refuses an owner with no delay unless `--no-owner-protection-test-only` asks for it; a dry run warns. Offline |
 
 ## Where the numbers come from
 

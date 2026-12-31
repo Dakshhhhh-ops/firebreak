@@ -57,7 +57,7 @@ save();
 
 // ---------------------------------------------------------------- the lock, by the existing install script
 const out = mkdtempSync(join(tmpdir(), 'fb-blend-factory-')), installRecord = join(out, 'install.json');
-const said = execFileSync(process.execPath, ['scripts/install-lock.ts', '--pool', pool, '--second', second_source, '--ceiling', 'XLM=100', '--wasm', LOCK_WASM, '--record', installRecord], {
+const said = execFileSync(process.execPath, ['scripts/install-lock.ts', '--pool', pool, '--second', second_source, '--ceiling', 'XLM=100', '--wasm', LOCK_WASM, '--no-owner-protection-test-only', '--record', installRecord], {
   cwd: ROOT, encoding: 'utf8', env: { ...process.env, FIREBREAK_SECRET: owner.key.secret() }, // the owner's key goes to the child only, and is forgotten with this run
 });
 console.log(said);

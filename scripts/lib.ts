@@ -265,3 +265,11 @@ export async function signWith(chain: Chain, who: Keypair, contractId: string, f
 /** Signs a call with a footprint borrowed from calls that work, so that a refusal still gets onto the ledger. */
 export const presign = async (chain: Chain, who: Keypair, contractId: string, fn: string, args: Args, like: { id?: string; fn: string; args: Args }[], sequence?: string, signs = fn === 'submit') =>
   signWith(chain, who, contractId, fn, args, await allowanceLike(chain, who.publicKey(), contractId, like), sequence, 0, signs);
+/** install-lock.ts: an install whose owner is one bare key is refused, unless --no-owner-protection-test-only asks for it. Returns a warning to print, if any. */
+export const ownerProtection = ({ delay, testOnly, dryRun }: { delay?: number; testOnly?: boolean; dryRun?: boolean }): string | undefined => {
+  if (delay && testOnly) throw new Error('--owner-delay and --no-owner-protection-test-only: give one of them, not both');
+  if (delay) return undefined;
+  if (testOnly) return '!!! WARNING: --no-owner-protection-test-only. The lock\'s owner is one key with no delay: whoever holds it can change every rule at once. For the test network only, never for a pool with real money. !!!';
+  if (dryRun) return '!!! WARNING: no --owner-delay. Dry run only: a real run is refused unless you give --owner-delay <seconds> (with --delay-admin <G...> for a multisig), or --no-owner-protection-test-only on the test network. !!!';
+  throw new Error('refused: the lock\'s owner would be one key with no delay. Give --owner-delay <seconds> (and --delay-admin <G...> for a multisig account), or --no-owner-protection-test-only for a test pool');
+};
