@@ -497,6 +497,11 @@ if (process.argv.includes('--check')) {
   const pages = [...PAGES.map(read), ...PARTS.map(checkedPart)].join('\n'), markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).trim().split('\n').filter((path) => existsSync(path));
   const wrong = [...wrongNumbers(pages), ...markdown.flatMap((path) => deadLinks(path, read(path))), ...gaps(read('contracts/firebreak-door/README.md'), read('scripts/README.md'))];
   if (wrong.length) throw new Error(wrong.join('\n'));
+  // The one upload price on our pages: lock v3 as the mainnet dry run asked, the engine as eval/lock-costs.json has it.
+  const v3 = json('eval/mainnet-dryrun/66250607/results.json').rows.find((r: { call: string }) => r.call === 'upload lock v3').fee_stroops / 1e7;
+  const upload = `${(v3 + json('eval/lock-costs.json').code.find((c: { contract: string }) => c.contract === 'firebreak_policy').upload).toFixed(2)} XLM`;
+  const unpriced = ['docs/ADOPT.md', 'docs/NEW-POOL.md', 'CLAIMS.md'].filter((path) => !read(path).includes(upload));
+  if (unpriced.length) throw new Error(`${unpriced.join(', ')} should say ${upload} for the upload, which is what its records say now`);
   // The check checks itself: with one digit changed, any of the numbers must be caught, and so must a link to nowhere.
   for (const fact of facts()) if (!wrongNumbers(prose(pages).replaceAll(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
   if (deadLinks('README.md', '[a](docs/NONE.md) [b](JUDGE.md#none) [c](JUDGE.md#judge-guide)').length !== 2) throw new Error('a dead link would go unnoticed');

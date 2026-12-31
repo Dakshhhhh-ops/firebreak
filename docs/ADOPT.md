@@ -23,14 +23,15 @@ The default build is lock v3, the current version; `--wasm <file>` puts in anoth
 
 | | |
 |---|---|
-| Uploading the code of both contracts, once | 76 XLM by our earlier estimate; 96.73 XLM simulated on mainnet on 31 December 2026 (`node scripts/mainnet-prepare.ts --source <your account>` prints it for today). All pools share the code, so only the first one pays. Have 110 XLM ready |
-| Uploading lock v3's code alone, as mainnet quoted it earlier | 48.19 XLM |
-| Storing it, every year | 230 XLM |
+| Uploading the code of lock v3 and its policy engine, once | 96.73 XLM: 48.1876906 for the lock ([mainnet dry run, 29 December 2026](../eval/mainnet-dryrun/66250607/results.json)) and 48.5455632 for the engine ([eval/lock-costs.json](../eval/lock-costs.json)). Simulated on real mainnet data, read-only; this is what a dry run asks, 15% more than the network keeps. `node scripts/mainnet-prepare.ts --source <your account>` asks again for today. All pools share the code, so only the first one pays |
+| Storing it, every year | 230 XLM, measured before the worst-price rule |
 | Your settings, every year | 2.5 XLM |
 | A borrower, for each loan | 0.0019 XLM more |
 | Our install on a test pool, code already there | 0.21 test XLM for the 8 transactions |
 
-About 235 XLM ($27) in the first year and 233 in a later one, for a new pool. A pool like Fixed v2.1, with three assets, pays about 282 in the first year ([the bill](WHO-NEEDS-IT.md)). Fees change with the network's prices. Sources: [NEW-POOL.md, "What it costs"](NEW-POOL.md#what-it-costs), [the mainnet dry run](MAINNET-DRYRUN.md#the-answers). A pool that is already open pays more, because it needs a third contract: [the bill](../eval/lock-bill.md).
+**10 calls in 8 transactions.** The dry run lists 10 calls. Calls 1 and 2 upload the code. Where the network has it already, as the test network does, they are skipped, so the install sends 8 transactions. That is why [NEW-POOL.md](NEW-POOL.md#our-run) shows "10 calls" for the dry run and "8 transactions" for the install.
+
+About 235 XLM ($27) in the first year and 233 in a later one, for a new pool. **That was measured with the lock before the worst-price rule.** Lock v3's file is 11% larger, so expect about 11 XLM more a year ([NEW-POOL.md](NEW-POOL.md#what-it-costs)). A pool like Fixed v2.1, with three assets, pays about 282 in the first year ([the bill](WHO-NEEDS-IT.md)). Fees change with the network's prices. Sources: [NEW-POOL.md, "What it costs"](NEW-POOL.md#what-it-costs), [the mainnet dry run](MAINNET-DRYRUN.md#the-answers). A pool that is already open pays more, because it needs a third contract: [the bill](../eval/lock-bill.md).
 
 ## What changes for whom
 
@@ -40,6 +41,9 @@ About 235 XLM ($27) in the first year and 233 in a later one, for a new pool. A 
 | Borrowers | A loan, or taking collateral out while in debt, goes through the lock and passes only if the prices pass. Repaying everything and leaving work at any price |
 | Liquidators | A fill that repays in the same request works at any price. One that keeps the debt goes through the lock, and in v3 passes in a real crash when every second source agrees, if the debt is covered at the worst recent prices. A false price can still start a liquidation, as at every Blend pool |
 | Apps | No app can lend from your pool until it calls the lock, also not Blend's own page. A loan can succeed and lend nothing (`Refused`). Ask the apps you count on first |
+| Everybody in debt, when someone uses up the ceiling | Anybody can borrow up to the hourly ceiling on purpose, for little more than fees, and so keep other borrowers out for one to two hours. Raising the ceiling with `set_rule` ends it ([DOOR.md](DOOR.md#using-it-up-on-purpose)) |
+| Everybody in debt, when the price feed is late | With no round younger than 10 minutes, every request with a price is refused. On the feed that Fixed v2.1 and BLNT Fixed read, from 2026-02-21 to 2026-12-29, that was 14.18 hours, 0.19% of the time, longest 35.7 minutes (`node eval/mainnet-replay/replay.ts`, on real mainnet data, read-only) |
+| A liquidator who keeps the debt, with Chainlink as second source | In a real crash that fill passes only if every second source is fresh and agrees, and the lock counts a Chainlink source as missing there. So with Chainlink the fill is refused until the price settles. Fills that repay at once, and loans, are not affected ([MORE.md](MORE.md), `all_refs_agree` in [lib.rs](../contracts/firebreak-door/src/lib.rs)) |
 
 Sources: [DOOR.md, the table](DOOR.md#how-it-works), [NEW-POOL.md, "What apps must change"](NEW-POOL.md#what-apps-must-change), [DOOR.md, for an app](DOOR.md#for-an-app).
 
@@ -58,7 +62,23 @@ After the install Blend refuses, by its own `min_collateral` check, every reques
 
 ## What you keep, and how to take it out
 
-You own the lock and its engine. We hold no key to the lock, the engine or the pool. With one signature each, and no delay, you can run the pool as before through the lock, change the ceiling, change the price rule, and take the lock out: `give_back(to)` hands the pool back and puts its own `min_collateral` back. It asks no price. **So your key is what the lock can't protect against.** Give the role to an account with several signers. [What the owner keeps](NEW-POOL.md#what-the-owner-keeps), [how to take the lock out](NEW-POOL.md#how-to-take-the-lock-out).
+You own the lock and its engine. We hold no key to the lock, the engine or the pool. By default, with one signature each, and no delay, you can run the pool as before through the lock, change the ceiling, change the price rule, and take the lock out: `give_back(to)` hands the pool back and puts its own `min_collateral` back. It asks no price. **So your key is what the lock can't protect against.** Give the role to an account with several signers.
+
+**The lock's owner can never change after the install.** The lock sets it once, when it is made, and has no call that changes it and no upgrade ([lib.rs](../contracts/firebreak-door/src/lib.rs), `__constructor`). So choose the owner before you install.
+
+On testnet we ran the owner two other ways too:
+
+- **A 2-of-3 multisig account.** Its own key has weight 0, three signers have weight 1 each, and every threshold is 2 ([record](../deployments/testnet-multisig-owner.json)).
+- **An owner delay, version 4** ([contracts/owner-delay](../contracts/owner-delay/src/lib.rs), [record](../deployments/testnet-owner-delay-v4.json)). It owns the lock and is the engine's DAO and guardian. Every change but a freeze waits the delay; a freeze runs at once. Its admin was a 2-of-3 multisig. [CLAIMS.md](../CLAIMS.md) lists every transaction. [What the owner keeps](NEW-POOL.md#what-the-owner-keeps), [how to take the lock out](NEW-POOL.md#how-to-take-the-lock-out).
+
+## Go or no-go: a checklist for the pool's owner
+
+- [ ] The apps you count on can call the lock. Until they do, none of them can lend from your pool, also not Blend's own page ([what breaks for each caller](#what-breaks-for-each-caller-and-the-change), [NEW-POOL.md](NEW-POOL.md#what-apps-must-change)).
+- [ ] You can pay about 235 XLM in the first year, plus about 11 for lock v3, and 96.73 XLM for the upload if nobody has paid it yet ([what it costs](#what-it-costs-in-xlm)).
+- [ ] You know the way out: `give_back(to)`, one call, `--remove` ([NEW-POOL.md](NEW-POOL.md#how-to-take-the-lock-out)).
+- [ ] You chose the owner. By default it is one key, with no delay, and it can't change after the install. A multisig account and the owner delay have run on testnet only ([what you keep](#what-you-keep-and-how-to-take-it-out)).
+- [ ] You have a second price source for every asset ([which price sources](#which-price-sources)).
+- [ ] An audit. Nobody outside the project has done one.
 
 ## Which price sources
 

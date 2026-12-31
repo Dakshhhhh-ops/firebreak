@@ -53,7 +53,7 @@ sUSDC          the pool holds 0. Ceiling 10,000 an hour
 10 calls. Run it again without --dry-run to send them.
 ```
 
-Without `--dry-run` it sent 8 transactions in 83 seconds, for 0.21 test XLM; the code of both contracts was there already. The lock [`CBEMVP6Y…`](https://stellar.expert/explorer/testnet/contract/CBEMVP6YX3LK6IXF235ELKVN3LNGXHCC73VXDYU43ZK5IH7ZDI7MP2YQ) was the pool's admin until we [took it out again](#how-to-take-the-lock-out). [The record](../deployments/testnet-install-lock.json).
+Without `--dry-run` it sent 8 transactions in 83 seconds, for 0.21 test XLM; the code of both contracts was there already, so calls 1 and 2 were skipped ([10 calls in 8 transactions](ADOPT.md#what-it-costs-in-xlm)). The lock [`CBEMVP6Y…`](https://stellar.expert/explorer/testnet/contract/CBEMVP6YX3LK6IXF235ELKVN3LNGXHCC73VXDYU43ZK5IH7ZDI7MP2YQ) was the pool's admin until we [took it out again](#how-to-take-the-lock-out). [The record](../deployments/testnet-install-lock.json).
 
 | Call | Transaction |
 |---|---|
@@ -73,7 +73,7 @@ Without `--dry-run` it sent 8 transactions in 83 seconds, for 0.21 test XLM; the
 | Signers | One account, the pool's admin. On the test network it has one key; on a real pool it should have several |
 | Approvals | 8 transactions, each signed by that account, none by anybody else. 10 on a network without the code |
 | Authority that moves | The pool's admin role, from the owner to the lock. The owner owns the lock and the engine |
-| Fee | 0.21 test XLM for the 8, both times. The upload of both codes, about 76 XLM, only where nobody has paid it yet |
+| Fee | 0.21 test XLM for the 8, both times. The upload of both codes, 96.73 XLM on real mainnet data ([record](../eval/mainnet-dryrun/66250607/results.json) and [eval/lock-costs.json](../eval/lock-costs.json)), only where nobody has paid it yet |
 | Afterwards | Pay the storage of the lock at least every 180 days (anyone can), notice when a price source falls silent, and raise the ceiling as the pool grows |
 
 This run tried no loan. [`new-pool.ts`](#or-open-a-whole-new-pool-with-it) makes the same calls and then tries loans at a normal and at a false price.
@@ -231,14 +231,14 @@ The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts 
 
 | | |
 |---|---|
-| Uploading the code of both contracts, once | 76 XLM |
-| Storing it, every year | 230 XLM |
+| Uploading the code of both contracts, once | 96.73 XLM: lock v3 and the engine, as a dry run asks on real mainnet data, read-only ([record](../eval/mainnet-dryrun/66250607/results.json) and [eval/lock-costs.json](../eval/lock-costs.json)) |
+| Storing it, every year | 230 XLM, before the worst-price rule |
 | Your settings, every year | 2.5 XLM |
 | The other 20 calls, once | about 1 XLM |
 | A borrower, for each loan | 0.0019 XLM more, 0.02 US cents |
 | Insurance | about $3,200, see above |
 
-**About 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** That was measured with the lock before the worst-price rule. The new file is 11% larger, so expect about 11 XLM more a year. The upload already pays for the first 120 days of storage. This is what the network keeps. It asks for 15% more at first, so have 90 XLM ready for the uploads. All pools share the code, so only the first one has to pay for it. From [dry runs](../eval/lock-costs.json) and the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. We have no price for an audit.
+**About 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** That was measured with the lock before the worst-price rule. The new file is 11% larger, so expect about 11 XLM more a year. The upload already pays for the first 120 days of storage. The yearly figures are what the network keeps; a dry run asks 15% more at first. The 96.73 XLM for the upload is such an asked price. All pools share the code, so only the first one has to pay for it. From [dry runs](../eval/lock-costs.json) and the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. We have no price for an audit.
 
 ## What apps must change
 

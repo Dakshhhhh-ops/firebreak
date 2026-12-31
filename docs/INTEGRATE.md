@@ -101,6 +101,8 @@ export const submitThroughTheLock = (chain: Chain, me: Keypair, lock: string, ar
 - **A front-end** like Blend's web app sends the same requests to the lock and reads the lock's answer, because Blend's parser throws on it. Everything it reads (positions, reserves, prices) stays at the pool. [What Blend's own web app has to change](../examples/blend-ui/README.md).
 - **A liquidator** starts an auction at the pool, as before. A fill that repays the debt at once works at either address. A fill that keeps the debt (request type 6) goes to the lock: in a real crash, when every second source agrees and the debt is covered at the worst recent prices, it passes ([Done](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f)); at a price only one source pushed, it is refused and nothing moves ([Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7)), both sent by [liquidation-pair.ts](../scripts/liquidation-pair.ts) ([record](../deployments/testnet-liquidation-v3.json)).
 
+**For bots and liquidators: a successful transaction can still lend nothing.** The lock answers `Refused` inside a transaction that succeeds, so a check on the transaction's status alone counts a refusal as done. Read the return value, `Done` or `Refused`. The test [`a_fill_is_judged_by_what_it_brings`](../contracts/firebreak-door/src/test/blend.rs) sends a fill, signed with a real key, gets `Ok(Refused(.., Abnormal))` back, and checks that nothing moved to the liquidator.
+
 For the app and the liquidator, this file reads the answer and asks the lock before sending a fill, so a fill it would refuse costs no fee:
 
 ```ts
