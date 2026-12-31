@@ -24,7 +24,7 @@ cd packages/adapter && npm ci
 npm test    # the types, then test/*.test.ts offline: recorded test network answers, and made-up hostile pools and locks
 ```
 
-`src/index.ts` is the whole library. `test/adapter.test.ts` runs it against [`test/testnet.json`](test/testnet.json) and against locks that ask for more rights than a request needs. `test/planted.test.ts` holds the tests for the mistakes that Stryker planted and that no other test noticed ([the run](../../eval/planted-bugs/README.md)). [`example.ts`](example.ts) and [`blend-ui/run.ts`](blend-ui/run.ts) run on the test network itself, so they are not part of `npm test`.
+`src/index.ts` is the whole library. It uses nothing from the other packages here, only Blend's toolkit and the Stellar SDK, which a Blend app already has. The two lock code hashes in it are those of the deployed locks, listed in [the lock's README](../../contracts/firebreak-door/README.md). Where it sits among the other parts: [docs/CODE-MAP.md](../../docs/CODE-MAP.md). `test/adapter.test.ts` runs it against [`test/testnet.json`](test/testnet.json) and against locks that ask for more rights than a request needs. `test/planted.test.ts` holds the tests for the mistakes that Stryker planted and that no other test noticed ([the run](../../eval/planted-bugs/README.md)). [`example.ts`](example.ts) and [`blend-ui/run.ts`](blend-ui/run.ts) run on the test network itself, so they are not part of `npm test`.
 
 ## What it can't do
 

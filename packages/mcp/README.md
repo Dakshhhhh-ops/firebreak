@@ -34,6 +34,10 @@ npm run typecheck
 npm run build       # dist/server.mjs, with packages/cli/build.mjs
 ```
 
-`src/server.ts` is the whole server: the three tools, one JSON-RPC message in and its answer out, and the stdio loop. The checks themselves are `packages/cli/src/check.ts`.
+`src/server.ts` is the whole server: the three tools, one JSON-RPC message in and its answer out, and the stdio loop.
+
+## What it uses from other packages, and why
+
+Only `packages/cli/src/check.ts` (`check`, `explain`, `REFUSALS`), imported by relative path. That file runs the site's own `/api/price` and `/api/verdict` code, so the server, the command and the site can't disagree. `packages/cli/build.mjs` bundles all of it into `dist/server.mjs`. How one check runs through those files: [docs/CODE-MAP.md](https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/CODE-MAP.md).
 
 [Code](https://github.com/Dakshhhhh-ops/firebreak/tree/main/packages/mcp) · MIT
