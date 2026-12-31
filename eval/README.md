@@ -29,6 +29,14 @@ cargo run --release -p firebreak-replay-lab                  # replay-yieldblox.
 
 All four run offline. Every decision comes from `firebreak_core::decide` and `recovered`, the functions the contract calls.
 
+The programs in the folders above start with a few lines that say what each one counts, how to run it, and whether it reads a public server. Their tests and checks, from the root of the repo:
+
+```sh
+make test-js                                   # every eval/*/*.test.ts, with the packages' own tests
+node eval/big-tests/count.ts --check           # the big tests' numbers against their saved lines
+packages/sdk/node_modules/.bin/tsc -p eval     # types, after npm ci in packages/sdk and packages/census
+```
+
 ## Data
 
 Every round of Reflector's Stellar-DEX feed that Horizon still holds, for every asset, taken from the feed's own `set_price` transactions.
