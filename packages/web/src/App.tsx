@@ -80,6 +80,11 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
       title: "Check our claims yourself",
       Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))),
     },
+    status: {
+      name: "Working now",
+      title: "Working now: every part, read live",
+      Page: lazy(() => import("./pages/Status").then((m) => ({ default: m.Status }))),
+    },
     test: {
       name: "Run our tests",
       title: "Run our tests in your browser",

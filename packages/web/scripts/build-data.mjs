@@ -91,6 +91,7 @@ write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
 write("watch", watchRecord());
+write("status", statusParts());
 // The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
 copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
 copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
@@ -474,5 +475,24 @@ function watchRecord() {
     },
     both: both && { start_utc: both.start_utc, end_utc: both.end_utc, status: both.status, rounds: both.rounds.possible, live: both.rounds.live, prices: both.prices.live, alarms: both.alarms.length },
     second: second && { start_utc: second.start_utc },
+  };
+}
+
+/** The board on #/status: each workflow's schedule as its file says it, and what the board reads again from testnet, taken from the records. */
+function statusParts() {
+  const dir = `${root}.github/workflows/`;
+  const crons = Object.fromEntries(
+    readdirSync(dir)
+      .filter((f) => f.endsWith(".yml"))
+      .map((f) => [f, [...readFileSync(dir + f, "utf8").matchAll(/^\s*-\s*cron:\s*["']([^"']+)["']/gm)].map((m) => m[1])]),
+  );
+  const v3 = json("deployments/testnet-lock-v3.json"), v4 = json("deployments/testnet-owner-delay-v4.json");
+  const multi = json("deployments/testnet-multisig-owner.json"), through = json("deployments/testnet-through-the-lock.json");
+  return {
+    crons,
+    lock: v3 && { id: v3.contracts.new_lock.id, feed: v3.contracts.feed_a.id, asset: v3.contracts.collateral.id, max_age: Number(v3.policy.max_age) },
+    delay: v4 && { id: v4.contracts.owner_delay, admin: v4.delay_admin.after_run, wasm: v4.owner_delay_wasm.sha256, at: v4.installed_at },
+    multisig: multi && { owner: multi.accounts.owner, signers: multi.multisig.signers.length, master: multi.multisig.master_weight, med: multi.multisig.thresholds.med },
+    through: through && { hash: through.through_lock.tx.hash, answer: through.through_lock.answer, lock: through.lock },
   };
 }

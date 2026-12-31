@@ -1536,3 +1536,29 @@ mark {
     padding-top: 1.25rem;
   }
 }
+
+/* #/status: each part's state as a word, with a dot of its colour beside it. */
+.status-page .light {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: var(--border);
+  vertical-align: baseline;
+}
+.light-green .light {
+  background: var(--open);
+}
+.light-amber .light {
+  background: var(--late);
+}
+.light-red .light {
+  background: var(--lost);
+}
+.light-red td[data-l="State"] {
+  color: var(--lost-ink);
+  font-weight: 600;
+}
+.status-page .table-wrap a {
+  overflow-wrap: anywhere;
+}

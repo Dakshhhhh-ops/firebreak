@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import choiceJson from "../generated/choice.json";
 import story from "../generated/story.json";
 import worstJson from "../generated/worst.json";
@@ -11,6 +11,11 @@ import { CheckAnyPool, LiveNow } from "./LiveNow";
 import { WatchLine } from "./WatchLine";
 import { TryLie } from "./TryLie";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
+
+/** The one command of step 3. Kept here alone, so that it is easy to change. */
+export const VERIFY_COMMAND = "node scripts/verify-claims.ts";
+// The board's reads load with their own code, after the page.
+const StatusLine = lazy(() => import("./Status").then((m) => ({ default: m.StatusLine })));
 
 /** The thief page's keys get their test money while the visitor's pointer is on the way. Loads that page's code early too. */
 const warm = () => void import("./Rob").then((m) => m.warm());
@@ -97,9 +102,60 @@ export const Play = () => (
     <path d="M3 1.5v13L14 8Z" fill="currentColor" />
   </svg>
 );
+/** What a judge sees first: three steps, then the board's summary line. The story starts one step down. */
+function Judges() {
+  return (
+    <section className="judges" aria-labelledby="judges">
+      <p className="tour-tag">Everything here runs on Stellar's test network</p>
+      <h1 id="judges">See it work in three steps</h1>
+      <ol>
+        <li>
+          <a className="step" href="#/rob" onPointerEnter={warm} onFocus={warm}>
+            Watch it refuse <span className="time">30 s</span>
+          </a>
+          <p>
+            The pool without the lock pays, the pool with lock v3 refuses, an honest loan goes through, each with its
+            stellar.expert transaction.
+          </p>
+        </li>
+        <li>
+          <a className="step" href="#/proof">
+            Check every claim yourself <span className="time">60 s</span>
+          </a>
+          <p>Press "Check all": your browser reads each claim again from testnet and shows every one green.</p>
+        </li>
+        <li>
+          <span className="step">
+            One command <span className="time">60 s</span>
+          </span>
+          <p>
+            In a clone, no install, Node 22.18 or newer: <code>{VERIFY_COMMAND}</code>. It ends in one line:{" "}
+            <code>N/N PASS</code>.
+          </p>
+        </li>
+      </ol>
+      <Suspense fallback={<p className="status-line">Reading every part…</p>}>
+        <StatusLine />
+      </Suspense>
+      <p className="fine">
+        <a
+          href="#/overview"
+          onClick={(e) => {
+            e.preventDefault();
+            document.querySelector(".intro")?.scrollIntoView();
+          }}
+        >
+          Or start with the story: February's attack, and a price you can fake
+        </a>
+      </p>
+    </section>
+  );
+}
+
 export function Story() {
   return (
     <>
+      <Judges />
       <section className="intro">
         <div className="pitch">
           <p className="tour-tag">
@@ -118,10 +174,10 @@ export function Story() {
             {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar: YieldBlox, a lending pool
             on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again.
           </p>
-          <h1>
+          <h2 className="headline">
             Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a
             sudden price jump, the lock refuses the loan, and no money leaves the pool.
-          </h1>
+          </h2>
           <div className="choices">
             <a className="launch" href="#/rob" onPointerEnter={warm} onFocus={warm}>
               Try to steal from it <Arrow />

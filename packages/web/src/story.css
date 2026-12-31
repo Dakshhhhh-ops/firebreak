@@ -157,7 +157,7 @@
 .tour-tag span {
   color: #8f81a6;
 }
-.pitch h1 {
+.pitch .headline {
   text-wrap: balance;
   font-size: clamp(2.25rem, 2.9vw, 2.75rem);
   letter-spacing: -0.055em;
@@ -778,7 +778,7 @@ header.story-section {
   .intro {
     grid-template-columns: 56% 44%;
   }
-  .pitch h1 {
+  .pitch .headline {
     font-size: 4.6vw;
   }
   .choices {
@@ -850,7 +850,7 @@ header.story-section {
   .scene {
     grid-template-columns: 1fr;
   }
-  .pitch h1 {
+  .pitch .headline {
     font-size: clamp(2rem, 9.2vw, 3.75rem);
     margin: 16px 0 14px;
   }
@@ -1670,7 +1670,7 @@ html:has(.tour-bar) {
     display: contents;
   }
   .pitch > .tour-tag,
-  .pitch h1,
+  .pitch .headline,
   .pitch .choices a,
   .pitch > .fine {
     order: -2;
@@ -2539,5 +2539,98 @@ html:has(.tour-bar) {
 @media (max-width: 960px) {
   .use-head .tool-copy > :not(:last-child) {
     order: -1;
+  }
+}
+
+/* The first screen, for judges: three steps and the board's summary line. */
+.judges {
+  padding: clamp(18px, 2.4vw, 36px) 0 clamp(18px, 2vw, 28px);
+  border-bottom: 1px solid var(--rule);
+}
+.judges h1 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  font-weight: 500;
+  margin: 8px 0 18px;
+}
+.judges ol {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+}
+.judges li {
+  counter-increment: step;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  background: var(--wash);
+}
+.judges .step {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.judges .step::before {
+  content: counter(step) ".";
+  color: var(--lilac);
+}
+.judges a.step {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.judges .time {
+  margin-left: auto;
+  font: 400 0.75rem/1.4 var(--mono);
+  color: var(--lilac);
+  white-space: nowrap;
+}
+.judges li p {
+  margin: 8px 0 0;
+  color: #c8c7cd;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.judges code {
+  overflow-wrap: anywhere;
+  color: var(--paper);
+}
+.judges .status-line {
+  margin: 16px 0 0;
+}
+.showcase .status-line a,
+.judges .fine a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.judges .fine {
+  margin: 6px 0 0;
+}
+.judges .fine a,
+.judges .status-line a {
+  display: inline;
+  white-space: normal;
+}
+@media (max-width: 740px) {
+  .judges ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .judges li {
+    padding: 10px 14px;
+  }
+  .judges h1 {
+    margin-bottom: 12px;
+  }
+  .judges li p {
+    font-size: 0.875rem;
+    margin-top: 4px;
   }
 }

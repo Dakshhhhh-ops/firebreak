@@ -30,8 +30,8 @@ for (const [width, height] of [[1440, 900], [1024, 768], [360, 780]]) {
   // The number that is read from the public log comes a moment later.
   if (pictures) await page.waitForFunction(() => ![...document.querySelectorAll(".numbers li")].some((e) => e.style.visibility), null, { timeout: 12_000 });
   await shot("top", page);
-  // The first screen holds the headline, the button and the handle, on a phone too.
-  for (const s of [".pitch h1", ".launch", ".pull b", ...(width === 1440 ? [".numbers .big"] : [])]) assert(await page.locator(s).first().evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight), `${width}px: ${s} is below the first screen`);
+  // The first screen holds the three steps for judges, on a phone too. The story with the handle comes one step down.
+  for (const s of [".judges li:last-child", ".judges .status-line"]) assert(await page.locator(s).first().evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight), `${width}px: ${s} is below the first screen`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
   await slider.focus();

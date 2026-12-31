@@ -18,6 +18,7 @@ export const GROUPS: [title: string, pages: [key: string, says: string][]][] = [
   [
     "Tests",
     [
+      ["status", "Every part, its last result and how old it is, read live from testnet and GitHub."],
       ["test", "Your computer attacks the lock with random lies."],
       ["famous", "The prices of real thefts, sent to the contract that judges prices."],
     ],
