@@ -1,6 +1,7 @@
 // Compares our recorded transactions with the ones that Stellar's public Horizon server has. One request brings up to 100 transactions
 // of an account, so that all the records take about a hundred requests.
-import { hex, sleep } from "./helpers";
+import { hex } from "./format";
+import { sleep } from "./sleep";
 
 export const HORIZON = "https://horizon-testnet.stellar.org";
 /** `digest`: of the signed envelope and of the network's result, for transactions whose record we keep. */

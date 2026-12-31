@@ -1,6 +1,6 @@
 // Gets the deployed contract files from Stellar's test network and checks each one's SHA-256 here, before anything runs.
 import { type ContractName, CONTRACTS } from "./settings.ts";
-import { hex } from "../lib/helpers.ts";
+import { hex } from "../lib/format.ts";
 
 export const RPC = "https://soroban-testnet.stellar.org";
 /** `copy`: the network didn't answer, so this is our copy of the file. Its hash has to be the same. */

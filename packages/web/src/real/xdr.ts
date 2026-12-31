@@ -1,6 +1,6 @@
 // From the network's own format to entries.ts. For the build, and for reading the pool's books from the network.
 import { Address, type xdr } from "@stellar/stellar-sdk";
-import { hex } from "../lib/helpers.ts";
+import { hex } from "../lib/format.ts";
 import type { Entry, Plain } from "./entries.ts";
 
 const text = (s: { bytes: Uint8Array }) => new TextDecoder().decode(s.bytes);

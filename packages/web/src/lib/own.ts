@@ -6,8 +6,8 @@ import { addr, blendRequests, exists, fund, movedTo, simulate, stellarAsset, u32
 import { finish, going } from "./done";
 import { answerOf, NOT_COVERED } from "./door";
 import { know, Refused } from "./errors";
-import { usd } from "./format";
-import { hex, sleep } from "./helpers";
+import { hex, usd } from "./format";
+import { sleep } from "./sleep";
 import {
   addressOf,
   Asset,

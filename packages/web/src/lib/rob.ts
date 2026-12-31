@@ -14,7 +14,8 @@ import {
   submit,
   throwawayKey,
 } from "./chain";
-import { hex, sleep } from "./helpers";
+import { hex } from "./format";
+import { sleep } from "./sleep";
 import { inside, type Inside } from "./inside";
 import { local, safeGet, safeSet, session } from "./store";
 import { know, kindOf, Refused } from "./errors";

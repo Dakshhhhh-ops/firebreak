@@ -27,7 +27,8 @@ import {
   type Sim,
 } from "./chain";
 import { explain, reported } from "./errors";
-import { hex, sleep } from "./helpers";
+import { hex } from "./format";
+import { sleep } from "./sleep";
 
 /** Stroops offered for each operation, 0.1 test XLM. A bid of 0.001 was never included on 24 Dec 2026. */
 const BID = 1_000_000;

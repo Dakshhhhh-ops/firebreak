@@ -16,7 +16,7 @@ import {
 } from "../lib/chain";
 import type { Sandbox as Box } from "../lib/data";
 import { count, int, price, short } from "../lib/format";
-import { sleep } from "../lib/helpers";
+import { sleep } from "../lib/sleep";
 import { readState, type State } from "../lib/pool";
 import { Section, Tx } from "../ui";
 import { xdr } from "@stellar/stellar-sdk";

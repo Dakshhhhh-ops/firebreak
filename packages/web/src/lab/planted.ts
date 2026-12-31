@@ -1,5 +1,5 @@
 // Our tests against a lock with a mistake that we planted: scripts/browser-tests/build-planted.ts builds them, pack-planted.ts packs them.
-import { hex } from "../lib/helpers.ts";
+import { hex } from "../lib/format.ts";
 import { gotCodes, Hand, words } from "./run.ts";
 import type { Codes } from "./world.ts";
 

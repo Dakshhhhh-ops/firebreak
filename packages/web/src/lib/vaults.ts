@@ -2,7 +2,7 @@
 import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { addr, buy, dryRunLike, exists, fund, movedTo, simulate, stellarAsset, submit, throwawayKey } from "./chain";
 import { know } from "./errors";
-import { sleep } from "./helpers";
+import { sleep } from "./sleep";
 import { isId } from "./twins";
 
 /** `plain` reads the newest price. `checked` asks firebreak_check first. */
