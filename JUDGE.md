@@ -15,36 +15,36 @@ The rest: the website (281 files), the evidence (270 files in eval/, and 1576 sa
 
 ## Start here
 
-- **What it is:** a lock in front of a Blend pool's loans. When someone fakes a sudden price jump, it refuses the loan, and no money leaves the pool.
-- **Check it in three minutes, on the test network:** first [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob): the pool without the lock pays, the pool with lock v3 refuses, an honest loan goes through; then on [the proof page](https://firebreak-stellar.vercel.app/#/proof) press "Check all": your browser reads each claim back from the test network; last, in a clone, `node scripts/verify-claims.ts` (Node 22.18+), no install, ends in one line, `N/N PASS`, N being every claim it checks. [What is working now](https://firebreak-stellar.vercel.app/#/status) shows every part's last result and its age.
-- **Re-run the whole install yourself:** Actions, [full-install](.github/workflows/full-install.yml), Run workflow (a fork works, fresh test keys only), about four minutes: a new pool from our copy of Blend's factory and code, the lock installed, a loan straight to the pool refused by Blend, one through the lock Done ([a passed run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52940673203)).
-- **On real mainnet data, read-only:** `node eval/mainnet-replay/replay.ts`. On real mainnet data, read-only, the lock's loan rule refuses all three loans of the 22 February 2026 attack.
-- **Claims and proofs:** [CLAIMS.md](CLAIMS.md), one proving link for each claim. Where it loses: [Limits](README.md#limits).
-- **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet the owner is also run as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json) and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change but a freeze wait ([Limits](README.md#limits)).
-- **Real:** the transactions on the test network, lock v3's deployed file built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and the replay, on real mainnet data, read-only.
+- **What it is:** a lock for a Blend lending pool. The lock is a contract that the pool's admin is set to. It checks the prices before it passes a request on to the pool. When someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.
+- **Check it in three minutes, on the test network:** first, [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). The pool without the lock pays out, the pool with lock v3 refuses, and an honest loan still goes through. Then press "Check all" on [the proof page](https://firebreak-stellar.vercel.app/#/proof), and your browser reads each claim back from the test network. Last, in a clone, run `node scripts/verify-claims.ts` (Node 22.18+). It needs no install and ends with one line, `N/N PASS`, where N is the number of claims it checks. [What is working now](https://firebreak-stellar.vercel.app/#/status) shows the last result of every part and how old it is.
+- **Re-run the whole install yourself:** in Actions, open [full-install](.github/workflows/full-install.yml) and press Run workflow. A fork works, and it uses fresh test keys only. In about four minutes it opens a new pool from our copy of Blend's factory and code and installs the lock. Then it borrows straight from the pool, which Blend refuses, and borrows through the lock, which ends in Done ([a passed run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52940673203)).
+- **On real mainnet data, read-only:** run `node eval/mainnet-replay/replay.ts`. It replays the 22 February 2026 attack, and the lock's loan rule refuses all three of the attacker's loans.
+- **Claims and proofs:** [CLAIMS.md](CLAIMS.md) gives one link that proves each claim. Where it loses: [Limits](README.md#limits).
+- **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet we also run the owner as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json), and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change except a freeze wait ([Limits](README.md#limits)).
+- **Real:** the transactions on the test network, lock v3's deployed file, which was built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and the replay on real mainnet data, read-only.
 - **Not real:** the money (test tokens) and the test price sources (both ours). 0 outside users, no audit, one owner key by default.
-- **Since the film:** the film shows the earlier lock; lock v3 has the same loan rule. The multisig owner and the owner delay came after it.
+- **Since the film:** the film shows the earlier lock. Lock v3 uses the same loan rule. The multisig owner and the owner delay came later.
 
 **Words used here, in plain terms**
 
-- **Pool:** a Blend lending market: people deposit tokens, others borrow against collateral.
-- **Pool admin:** the one account that may change a pool's settings. The lock takes this role.
-- **`min_collateral`:** a Blend setting; the lock sets it so high that Blend refuses every loan that does not come through the lock.
-- **Lock:** our contract in front of the pool's loans; it lends only when the prices pass its check.
-- **Owner-delay:** a contract that owns the lock and makes every change wait, except a freeze.
-- **Keeper:** a scheduled job that keeps our test price sources' prices recent.
+- **Pool:** a Blend lending market. People deposit tokens, and others borrow against collateral.
+- **Pool admin:** the one account that can change a pool's settings. When installed, the lock becomes the admin.
+- **`min_collateral`:** a Blend setting. The lock sets it so high that Blend refuses every loan that does not come through the lock.
+- **Lock:** our contract, set as the pool's admin. Loans go through it, and it passes a loan on to the pool only when the prices pass its check.
+- **Owner-delay:** a contract that owns the lock. It makes every change wait, except a freeze.
+- **Keeper:** a scheduled job that posts new prices to our test price sources.
 - **Testnet:** Stellar's test network; its money is pretend.
-- **Reflector, RedStone:** price sources on Stellar run by other people; Reflector feeds Blend's pools, RedStone is a second source.
-- **Kani:** a tool that proves a piece of code right for every input, not just tested ones.
-- **Mutants:** copies of our code with planted bugs; the tests must catch each one.
+- **Reflector, RedStone:** price sources on Stellar that other people run. Reflector feeds Blend's pools. RedStone is a second source.
+- **Kani:** a tool that proves a piece of code correct for every possible input. A test checks only some inputs.
+- **Mutants:** copies of our code, each with a planted bug. The tests must catch every one.
 
 > **Why a pool owner would install it**
 >
 > - Since 2020 wrong prices took $582.7 million from 57 lending protocols ([every case](eval/attacks-elsewhere/README.md)).
 > - On 22 February 2026 one false price let an attacker borrow $10.87 million from one pool on Stellar ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)).
-> - On 27 February 2026 one account paid YieldBlox's lenders back 59,619,554.85 XLM, 982,541.44 USDC and 13,323.03 EURC. The day before, 59,329,560.1 XLM had reached it from an account that stellar.expert's directory calls "SDF Product and Innovation Hot". No pool can count on that ([how February ended](docs/WHO-NEEDS-IT.md#how-february-ended)).
-> - The two pools that lend today hold $105,250,645 of deposits at ledger 66250524, on real mainnet data, read-only ([the data](packages/census/dollars/dollars-2026-12-29.json)). The lock fits both, for new loans, at about 282 XLM a year and 8 transactions ([the bill](eval/lock-bill.md)).
-> - On real mainnet data, read-only, the lock's loan rule refused an honest price at 11 of 88,958 rounds (0.012%) ([the replay](docs/MAINNET-REPLAY.md)). Blend's code stays as it is.
+> - On 27 February 2026 one account paid YieldBlox's lenders back 59,619,554.85 XLM, 982,541.44 USDC and 13,323.03 EURC. The day before, 59,329,560.1 XLM had reached it from an account that stellar.expert's directory calls "SDF Product and Innovation Hot". No pool can count on that happening again ([how February ended](docs/WHO-NEEDS-IT.md#how-february-ended)).
+> - The two pools that lend today hold $105,250,645 of deposits at ledger 66250524, on real mainnet data, read-only ([the data](packages/census/dollars/dollars-2026-12-29.json)). The lock can be installed on both, for new loans, at about 282 XLM a year and 8 transactions ([the bill](eval/lock-bill.md)).
+> - On real mainnet data, read-only, the lock's loan rule refused an honest price at 11 of 88,958 rounds (0.012%) ([the replay](docs/MAINNET-REPLAY.md)). Blend's code does not change.
 
 **What the judges asked for, and where it is**
 
@@ -59,43 +59,43 @@ The rest: the website (281 files), the evidence (270 files in eval/, and 1576 sa
 
 | Option | Fits a pool already open? | Needs a bot or a key in time? | February's lie | Where it stops |
 |---|---|---|---|---|
-| Its own price check | Yes, it is there | No | Paid once the lie was stored twice ([the table](#the-same-false-price-stored-n-times)) | Chosen when the pool opens |
-| A feed of two or three sources | Never: a Blend pool keeps its feed | No | Stopped | Follows two sources that lie together, and nothing limits the loss ([the comparison](docs/WHY-NOT-A-FEED.md)) |
-| Stop new loans by hand | Yes | A person or a bot with the admin key | Too late: YieldBlox stopped [71 minutes after the last](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) of the attacker's three loans | A race |
-| Firebreak | Yes, for new loans | No bot. The owner's key only to install | Its loan rule refused all three loans (the replay) | Beaten by a lie that lasts 95 minutes. Then only the hourly ceiling is left |
-| A lender's or app's own check, no owner needed: [check any pool](https://firebreak-stellar.vercel.app/#/), `npx firebreak-check XLM`, [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) | Yes, today | No | Would have warned (the same rule refused all three loans in the replay) | Warns only, stops nothing |
+| Its own price check | Yes, it is already there | No | Paid out once the lie was stored twice ([the table](#the-same-false-price-stored-n-times)) | Set when the pool opens |
+| A feed of two or three sources | Never: a Blend pool keeps its feed | No | Stopped | When two sources lie together, the feed follows them, and nothing limits the loss ([the comparison](docs/WHY-NOT-A-FEED.md)) |
+| Stop new loans by hand | Yes | A person or a bot with the admin key | Too late: YieldBlox stopped new loans [71 minutes after the last](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) of the attacker's three loans | It is a race |
+| Firebreak | Yes, for new loans | No bot. The owner's key is needed only to install it | Its loan rule refused all three loans (the replay) | Beaten by a lie that lasts 95 minutes. After that, only the hourly ceiling limits the loss |
+| A lender's or app's own check, no owner needed: [check any pool](https://firebreak-stellar.vercel.app/#/), `npx firebreak-check XLM`, [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) | Yes, today | No | Would have warned (the same rule refused all three loans in the replay) | It only warns. It stops nothing |
 
 ## Hard questions
 
-**Why would a pool's owner install it?** The cost is known before: for a pool like Fixed v2.1, about 282 XLM a year and 8 transactions; a new pool pays a little less ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)). Blend has nothing to accept, because Blend's code stays as it is. And the lock does not count on somebody paying lenders back afterwards.
+**Why would a pool's owner install it?** The cost is known in advance: for a pool like Fixed v2.1, about 282 XLM a year and 8 transactions; a new pool pays a little less ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)). Blend does not have to approve anything, because Blend's code does not change. And the lock does not rely on someone paying lenders back after an attack.
 
-**What if the lock is wrong?** On real mainnet data, read-only, it refused an honest price at 11 of 88,958 rounds (0.012%). The bigger cost is a late feed: with no fresh round for 14.18 hours, 0.19% of the time, every request with a price was refused. Liquidators who finish in one request go through at any price. The owner takes the lock out with one call, `give_back`, which asks no price ([how to leave](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
+**What if the lock is wrong?** On real mainnet data, read-only, it refused an honest price at 11 of 88,958 rounds (0.012%). A late feed costs more. There was no fresh round for 14.18 hours, 0.19% of the time, and in those hours the lock refused every request that needed a price. A liquidator who repays the debt in the same request goes through at any price. The owner can remove the lock with one call, `give_back`, which needs no price ([how to leave](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
 
 **Is it ready for real money?** No. "No owner has said yes, and it isn't ready for real money. An outside audit comes before that." ([Who needs it](docs/WHO-NEEDS-IT.md))
 
-**Why not just use two or three oracles?** Do, if you open a new pool. A feed that takes the price two of three sources agree on is cheaper, needs no app change, and stops a false loan when one source is wrong. But when two sources are wrong together, it follows them, and nothing limits the loss. The lock's hourly ceiling still does. And a Blend pool can never change its feed, so a pool that is already open can only add the lock. [The comparison](docs/WHY-NOT-A-FEED.md).
+**Why not just use two or three oracles?** Do, if you open a new pool. A feed that uses the price two of three sources agree on costs less, needs no app change, and stops a false loan when one source is wrong. But when two sources are wrong together, the feed follows them, and nothing limits the loss. The lock's hourly ceiling still limits it. A Blend pool can never change its feed, so a pool that is already open can only add the lock. [The comparison](docs/WHY-NOT-A-FEED.md).
 
-**Why refuse withdrawals of collateral while in debt?** Because at a false high price that is a loan in another form: somebody in debt takes out collateral their debt still needs, and the lenders lose the rest. So the lock checks it like a loan. It never gates the exit: deposits, repaying, and leaving without debt work at any price ([the table](docs/DOOR.md#how-it-works)). Behind the switch, this withdrawal stays open ([what it leaves open](docs/SWITCH.md#what-the-switch-leaves-open)).
+**Why refuse withdrawals of collateral while in debt?** At a false high price, that withdrawal is a loan in another form. A borrower takes out collateral that their debt still needs, and the lenders lose the rest. So the lock checks it like a loan. It never blocks the way out: deposits, repayments and withdrawals by accounts with no debt work at any price ([the table](docs/DOOR.md#how-it-works)). Behind the switch, this withdrawal stays open ([what it leaves open](docs/SWITCH.md#what-the-switch-leaves-open)).
 
-**What happens to liquidations?** A liquidator who repays and finishes in one request goes through at any price, also while the lock refuses loans. One who keeps the debt goes through the lock. In v3 that passes in a real crash, when every second source agrees, if the debt is covered at the worst recent prices: [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7). A false price can still start a liquidation, as at every Blend pool. [More](README.md#liquidations).
+**What happens to liquidations?** A liquidator who repays the debt in the same request goes through at any price, even while the lock refuses loans. A liquidator who takes over the debt goes through the lock. In v3 that liquidation passes in a real crash, when every second source agrees, if the debt is covered at the worst recent prices: [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7). A false price can still start a liquidation, as at every Blend pool. [More](README.md#liquidations).
 
-**What can the owner do to depositors?** By default, with one signature and no delay: send the pool's own admin calls through the lock, change the ceiling and the price rule, and take the lock out with `give_back`, which hands the pool back at once ([the list](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). With [the delay contract](contracts/owner-delay/src/lib.rs) as owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a day or more ([ADOPT](docs/ADOPT.md)); `install-lock.ts` has no default delay.
+**What can the owner do to depositors?** By default the owner needs one signature and waits no delay to do any of this: send the pool's own admin calls through the lock, change the ceiling and the price rule, or remove the lock with `give_back`, which hands the pool back at once ([the list](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). With [the delay contract](contracts/owner-delay/src/lib.rs) as owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a delay of a day or more ([ADOPT](docs/ADOPT.md)). `install-lock.ts` has no default delay.
 
-**Can one borrower block the pool by using up the hourly ceiling?** Yes, for one to two hours, for little more than fees: borrow up to the ceiling and repay in the same transaction. Raising the ceiling with `set_rule` ends it at once; with the delay contract as owner, that raise waits the delay too. Test [`a_blocker_pays_almost_nothing_and_the_owner_can_end_it`](contracts/firebreak-door/src/test/ceiling.rs), and [the attack table](docs/DOOR-ATTACKS.md).
+**Can one borrower block the pool by using up the hourly ceiling?** Yes, for one to two hours, and it costs little more than fees. The borrower borrows up to the ceiling and repays in the same transaction. The owner ends it at once by raising the ceiling with `set_rule`. With the delay contract as owner, that raise waits the delay too. Test [`a_blocker_pays_almost_nothing_and_the_owner_can_end_it`](contracts/firebreak-door/src/test/ceiling.rs), and [the attack table](docs/DOOR-ATTACKS.md).
 
-**How does an app know it was refused?** The transaction succeeds and lends nothing; the lock returns `Refused` with the asset and why. Read the return value, not the status ([INTEGRATE](docs/INTEGRATE.md), test `a_fill_is_judged_by_what_it_brings`).
+**How does an app know it was refused?** The transaction succeeds and lends nothing. The lock returns `Refused`, with the asset and the reason. Read the return value, not the transaction status ([INTEGRATE](docs/INTEGRATE.md), test `a_fill_is_judged_by_what_it_brings`).
 
 ## When something breaks
 
 | What breaks | What the lock does |
 |---|---|
-| A price is too old | Refuses loans, and collateral taken out while in debt. Deposits, repaying and leaving work at any price |
+| A price is too old | Refuses loans, and collateral withdrawals by accounts in debt. Deposits, repayments and withdrawals without debt work at any price |
 | No second source answers | Refuses (`NoSecondSource`) |
 | One source lies | Refuses ([the table](#the-same-false-price-stored-n-times)) |
-| Both sources lie | Refuses, until a lie that lasts 95 minutes. Then only the hourly ceiling is left |
-| A real crash | Liquidators who finish in one request go through at any price ([liquidations](README.md#liquidations)) |
+| Both sources lie | Refuses, until a lie that lasts 95 minutes. After that, only the hourly ceiling limits the loss |
+| A real crash | A liquidator who repays the debt in the same request goes through at any price ([liquidations](README.md#liquidations)) |
 | The owner key is lost, or hostile | Lost: nobody can take the pool back. Hostile: `give_back` hands the pool to any address, with no delay, unless the owner is [a contract that makes changes wait](contracts/owner-delay/src/lib.rs). Use a multisig ([Limits](README.md#limits)) |
-| A bug in the lock | The owner takes it out with one call. Blend's code was never changed |
+| A bug in the lock | The owner removes it with one call. Blend's code was never changed |
 
 ## Take it, it is yours
 
@@ -105,7 +105,7 @@ The rest: the website (281 files), the evidence (270 files in eval/, and 1576 sa
 | Opening the next pool | [NEW-POOL.md](docs/NEW-POOL.md) |
 | An app or a wallet | [`firebreak-sdk`](https://www.npmjs.com/package/firebreak-sdk), or `npx firebreak-check XLM` |
 | An AI agent | [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) |
-| A price feed's operator | [Shadow watch](https://firebreak-stellar.vercel.app/#/watch): the frozen rule on real mainnet data, read-only |
+| A price feed's operator | [Shadow watch](https://firebreak-stellar.vercel.app/#/watch): the frozen rule, run on real mainnet data, read-only |
 
 [MIT](LICENSE). "We have no user and no income, and we name no price" ([what would prove us wrong](docs/FIRST-MARKET.md#what-would-prove-us-wrong)).
 
@@ -122,9 +122,9 @@ git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 node eval/mainnet-replay/replay.ts
 ```
 
-On real prices from Stellar's main network, read-only: the lock's loan rule refuses all three loans of the 22 February 2026 attack, and since then it refused an honest price at 11 of 88,958 rounds (0.012%). It covers the loan rule, not v3's liquidation change.
+It uses real prices from Stellar's main network, read-only. The lock's loan rule refuses all three loans of the 22 February 2026 attack. Since then it has refused an honest price at 11 of 88,958 rounds (0.012%). The replay covers the loan rule only, not v3's change to liquidations.
 
-**Second, try to steal from it:** open https://firebreak-stellar.vercel.app/#/rob. Pretend money, no wallet. Two equal test pools get your false price: the one without the lock pays, the one with it refuses.
+**Second, try to steal from it:** open https://firebreak-stellar.vercel.app/#/rob. It uses pretend money and needs no wallet. Two equal test pools get your false price. The one without the lock pays out, and the one with the lock refuses.
 
 **Third, ask the lock's price check about XLM:**
 
@@ -136,10 +136,10 @@ npx firebreak-check XLM
 
 **No wallet, no install:**
 
-- ["Play it all for me"](https://firebreak-stellar.vercel.app/#/rob/play): the second step, played for you. Both pools still pay an honest loan afterwards.
-- [Stellar Lab](https://lab.stellar.org/smart-contracts/contract-explorer?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&smartContracts$explorer$contractId=CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z;;) marks lock v3 "Verified Build": the deployed file matches GitHub's signed build of our code. It says nothing about whether the code is right.
+- ["Play it all for me"](https://firebreak-stellar.vercel.app/#/rob/play): the second step, played for you. Afterwards, both pools still pay out an honest loan.
+- [Stellar Lab](https://lab.stellar.org/smart-contracts/contract-explorer?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&smartContracts$explorer$contractId=CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z;;) marks lock v3 "Verified Build". That means the deployed file matches GitHub's signed build of our code. It says nothing about whether the code is correct.
 - ["Check all"](https://firebreak-stellar.vercel.app/#/proof): your browser asks Stellar whether the transactions behind our claims exist and ended as we say.
-- ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy): a copy of a real pool, asked for the same loan with and without the lock, at an assumed price. Two of the four lies get past the lock: every source lying for the whole window, and somebody in debt taking their security out straight at the pool, past the switch (the lock's version for open pools), which checks new loans only. v3 changes liquidations, and adds a strict mode that is off by default, not how loans are judged, so it stays two of the four.
+- ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy): a copy of a real pool gets the same loan request with and without the lock, at an assumed price. Two of the four lies get past the lock. In one, every source lies for the whole window. In the other, a borrower takes their collateral out directly at the pool, past the switch (the version of the lock for pools already open), which checks new loans only. v3 changes liquidations and adds a strict mode that is off by default. It does not change how loans are judged, so it is still two of the four.
 
 **Run more, on Windows Git Bash:**
 
@@ -154,19 +154,19 @@ gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-o
 
 **Coverage:** the contract tests reach 98.6% of lock v3's lines and 97.7% of its regions, and CI fails under 96.6% ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710); every contract in [CLAIMS.md](CLAIMS.md#the-lock)).
 
-**Proofs** ([kani.yml](.github/workflows/kani.yml), Kani on the lock's checks around the frozen math; bounds in [crates/firebreak-proofs](crates/firebreak-proofs/README.md#the-lock)). All proven [on main](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52850641421), after two earlier runs there were stopped before the covered proof finished, likely out of memory; this run had more swap:
+**Proofs** ([kani.yml](.github/workflows/kani.yml), Kani on the lock's checks around the frozen math; bounds in [crates/firebreak-proofs](crates/firebreak-proofs/README.md#the-lock)). All are proven [on main](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52850641421). Two earlier runs there stopped before the covered proof finished, most likely because they ran out of memory. This run had more swap:
 
-- `the_range_is_the_lowest_and_highest_price`: the worst prices are the lowest and the highest real price of the rounds the policy judges. Not proven: more rounds than a feed returns.
-- `covered_at_the_worst_prices_means_covered_at_any`: covered at the worst prices means covered at every mix of prices inside the ranges. Not proven: more than two assets, and exact products of Blend's amounts and prices, which the proof replaces by their rules (sign, growth).
-- `two_clock_hours_never_pass_more_than_the_cap`: no sixty minutes let more than the ceiling out, as the lock counts it. Not proven: turning Blend's shares into tokens.
-- `sixty_minutes_touch_two_clock_hours_at_most`: any sixty minutes fall in at most two of the lock's clock hours, which the proof above needs.
-- `the_door_is_closed_after_every_request`: `forward()` leaves `min_collateral` at `CLOSED` whenever it ends well. Not proven: the pool, engine and feeds themselves, which may answer anything here.
+- `the_range_is_the_lowest_and_highest_price`: the worst prices are the lowest and the highest real price among the rounds the policy judges. Not proven: more rounds than a feed returns.
+- `covered_at_the_worst_prices_means_covered_at_any`: covered at the worst prices means covered at every mix of prices within the ranges. Not proven: more than two assets, and the exact products of Blend's amounts and prices, which the proof replaces with their rules (sign, growth).
+- `two_clock_hours_never_pass_more_than_the_cap`: no sixty minutes let more than the ceiling out, counted the way the lock counts it. Not proven: the conversion of Blend's shares into tokens.
+- `sixty_minutes_touch_two_clock_hours_at_most`: any sixty minutes fall in at most two of the lock's clock hours. The proof above needs this.
+- `the_door_is_closed_after_every_request`: `forward()` leaves `min_collateral` at `CLOSED` whenever it ends without an error. Not proven: the pool, the engine and the feeds themselves, which the proof lets answer anything.
 
 **Read:** [Limits](README.md#limits), where it loses · [Liquidations](README.md#liquidations) · [More for judges](docs/JUDGE-MORE.md): the four criteria, claims to check, market fit · [Price sources](docs/SOURCES.md): independence, what fails, false alarms, EURC · [Add it to your protocol](docs/INTEGRATE.md): a Blend pool, your own contract or your app, without reading the repo · [For a pool's owner](docs/ADOPT.md): steps, cost, what changes, how to leave
 
 ## The same false price, stored N times
 
-The February lie, 100 times the price, stored again in every round. When a loan that only the lie covers is first paid:
+The February lie, 100 times the price, stored again in every round. The table shows when a loan that only the lie covers is first paid out:
 
 | Setup | Paid at |
 |---|---|
@@ -174,4 +174,4 @@ The February lie, 100 times the price, stored again in every round. When a loan 
 | Lock v3, both sources lying | N=20, 95 minutes after the first |
 | Lock v3, one honest source | Never: refused at every N up to 60 |
 
-The slowest way up: two lying sources that the jump check never refuses need about 54 hours to walk the price up to 100 times, and the hourly ceiling caps each of those hours. Tests in [the replay](crates/replay-lab/src/lib.rs) and [worst.rs](contracts/firebreak-door/src/test/worst.rs), numbers in [CLAIMS](CLAIMS.md#the-worst-price-rule).
+The slowest attack: two lying sources raise the price slowly enough that the jump check never refuses. They need about 54 hours to walk the price up to 100 times, and the hourly ceiling caps each of those hours. Tests in [the replay](crates/replay-lab/src/lib.rs) and [worst.rs](contracts/firebreak-door/src/test/worst.rs), numbers in [CLAIMS](CLAIMS.md#the-worst-price-rule).
