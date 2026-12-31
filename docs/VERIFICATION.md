@@ -38,6 +38,7 @@ The best are in the [judge guide](JUDGE-MORE.md#claims-to-check). These need the
 
 | Command | What you see | Time |
 |---|---|---|
+| `node scripts/blend-hashes.ts` | The code hash of every Blend contract in our test records, read from testnet, beside the hash Blend publishes. It fails on a mismatch ([docs/BLEND-HASHES.md](BLEND-HASHES.md)) | about a minute |
 | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
 | `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](../examples/blend-ui/README.md), or 8 added lines with [our library of 201 lines](../packages/adapter/README.md) | About 100 s, and 40 more for the install |
 | `node eval/real-loans/recompute.ts` | `912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.` 760 of the 912 were repaid in the same transaction. The ones it could not judge are 38 of the 52 plain loans at YieldBlent, whose price contract always answers 1 for USDC. [How it was done](../eval/real-loans/README.md) | 1 s |

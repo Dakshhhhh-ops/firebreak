@@ -1,0 +1,349 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "started_at": "2026-12-31T14:13:23.283Z",
+  "command": "node scripts/blend-factory.ts",
+  "note": "TEST ONLY. A pool made by Blend's own testnet pool factory, with lock v3 in front. Unaudited, used by nobody. Every wallet is a new Friendbot account; no key is kept.",
+  "blend": {
+    "source": "https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json",
+    "published_hashes": {
+      "pool": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "pool_factory": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
+      "backstop": "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2",
+      "emitter": "438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89",
+      "comet": "8abc28913035c07411ed5d134e6bfeab4723d97ddd4d1a22a0605d35c94d1a36"
+    },
+    "pool_factory": "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+    "backstop": "CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA"
+  },
+  "transactions": [
+    {
+      "by": "publisher",
+      "what": "create the price source",
+      "hash": "fd5280940f9cb6a86843f36d8de192b666182f0db564c5af1823a0d3269078b5",
+      "ledger": 6540550,
+      "closed_at": "2026-12-31T14:13:32.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/fd5280940f9cb6a86843f36d8de192b666182f0db564c5af1823a0d3269078b5"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the price source may say",
+      "hash": "789a2c9475667773cae7c68c8e7b83e0714e495f3809661ed8d31596930c3b64",
+      "ledger": 6540552,
+      "closed_at": "2026-12-31T14:13:42.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCF2POV4KNQIG2CEHUKFPMI5I7SJRLRX2TSXT5G2RPKTP4FZBOQU4BPW",
+      "link": "https://stellar.expert/explorer/testnet/tx/789a2c9475667773cae7c68c8e7b83e0714e495f3809661ed8d31596930c3b64"
+    },
+    {
+      "by": "publisher",
+      "what": "create the second price source",
+      "hash": "28f553b08e772a1b78440ad406190136c82c9ae4159d283f9df576218d4009d0",
+      "ledger": 6540553,
+      "closed_at": "2026-12-31T14:13:47.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/28f553b08e772a1b78440ad406190136c82c9ae4159d283f9df576218d4009d0"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the second price source may say",
+      "hash": "ce82c5ce1ab68d8bc5e049a33b652d639f785ad8327c48949262bd50b52730f9",
+      "ledger": 6540554,
+      "closed_at": "2026-12-31T14:13:52.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCUGYVJ6TBSGW2KVRONG2KEB3M4Z63ZNGCILMHUGKL4CZSVNUVGDSESW",
+      "link": "https://stellar.expert/explorer/testnet/tx/ce82c5ce1ab68d8bc5e049a33b652d639f785ad8327c48949262bd50b52730f9"
+    },
+    {
+      "by": "owner",
+      "what": "deploy a pool with Blend's own factory",
+      "hash": "5ddc9854a0f8cff0db532a2961c6bd2aa0e5c50c252665e4993301b638ec1931",
+      "ledger": 6540555,
+      "closed_at": "2026-12-31T14:13:57.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+      "link": "https://stellar.expert/explorer/testnet/tx/5ddc9854a0f8cff0db532a2961c6bd2aa0e5c50c252665e4993301b638ec1931"
+    },
+    {
+      "by": "owner",
+      "what": "queue_set_reserve XLM",
+      "hash": "1fabd1610fc1eab64335402d0e048253e68f54d82bb3c29d9ab0003e0ec3b1b4",
+      "ledger": 6540557,
+      "closed_at": "2026-12-31T14:14:07.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU",
+      "link": "https://stellar.expert/explorer/testnet/tx/1fabd1610fc1eab64335402d0e048253e68f54d82bb3c29d9ab0003e0ec3b1b4"
+    },
+    {
+      "by": "owner",
+      "what": "set_reserve XLM",
+      "hash": "b398d2033f55269c4ced00d46abf766c07e22437e10235bd23eeb76b3b373899",
+      "ledger": 6540558,
+      "closed_at": "2026-12-31T14:14:12.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU",
+      "link": "https://stellar.expert/explorer/testnet/tx/b398d2033f55269c4ced00d46abf766c07e22437e10235bd23eeb76b3b373899"
+    },
+    {
+      "by": "owner",
+      "what": "set_status 3: Setup ends, On Ice",
+      "hash": "08ea9a4a851fb713744db00be571bdc06d6cc64a6cd70aa00aaf341771d17ecd",
+      "ledger": 6540559,
+      "closed_at": "2026-12-31T14:14:17.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU",
+      "link": "https://stellar.expert/explorer/testnet/tx/08ea9a4a851fb713744db00be571bdc06d6cc64a6cd70aa00aaf341771d17ecd"
+    },
+    {
+      "by": "borrower",
+      "what": "write honest prices into the price source",
+      "hash": "a855a952bcc61c267e2fb0f8175c5b251e77776b0a387666479a159baa06253e",
+      "ledger": 6540573,
+      "closed_at": "2026-12-31T14:15:27.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCF2POV4KNQIG2CEHUKFPMI5I7SJRLRX2TSXT5G2RPKTP4FZBOQU4BPW",
+      "link": "https://stellar.expert/explorer/testnet/tx/a855a952bcc61c267e2fb0f8175c5b251e77776b0a387666479a159baa06253e"
+    },
+    {
+      "by": "borrower",
+      "what": "write honest prices into the second source",
+      "hash": "86b34fcfe092077e4e826d073ec24fffb4e981c954f45c5f4487c65d208e154f",
+      "ledger": 6540574,
+      "closed_at": "2026-12-31T14:15:32.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCUGYVJ6TBSGW2KVRONG2KEB3M4Z63ZNGCILMHUGKL4CZSVNUVGDSESW",
+      "link": "https://stellar.expert/explorer/testnet/tx/86b34fcfe092077e4e826d073ec24fffb4e981c954f45c5f4487c65d208e154f"
+    },
+    {
+      "by": "borrower",
+      "what": "put up 100 XLM as collateral, through the lock",
+      "hash": "7030c390cc0dbd51f08b0dae72c76b1484c69d31756bc7ac7167c9086ca17a4e",
+      "ledger": 6540577,
+      "closed_at": "2026-12-31T14:15:47.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CBV25IPZ7YQJRQWRBC26WPGITVRBLSF3EEVZYC2PRQ3UV7KD66RINP3D",
+      "link": "https://stellar.expert/explorer/testnet/tx/7030c390cc0dbd51f08b0dae72c76b1484c69d31756bc7ac7167c9086ca17a4e"
+    },
+    {
+      "by": "borrower",
+      "what": "make the price source say a false price",
+      "hash": "53b60c642f508536266f45b24ed9646aaa5271548eebe3e1f08b5a84ab2990a6",
+      "ledger": 6540578,
+      "closed_at": "2026-12-31T14:15:52.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCF2POV4KNQIG2CEHUKFPMI5I7SJRLRX2TSXT5G2RPKTP4FZBOQU4BPW",
+      "link": "https://stellar.expert/explorer/testnet/tx/53b60c642f508536266f45b24ed9646aaa5271548eebe3e1f08b5a84ab2990a6"
+    },
+    {
+      "by": "borrower",
+      "what": "borrow 10 XLM at the false price, through the lock",
+      "hash": "d4b5a2a5e3c18c53d348517ac96f955b08ed4a817efbec8ddfd4337130212e73",
+      "ledger": 6540580,
+      "closed_at": "2026-12-31T14:16:02.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CBV25IPZ7YQJRQWRBC26WPGITVRBLSF3EEVZYC2PRQ3UV7KD66RINP3D",
+      "link": "https://stellar.expert/explorer/testnet/tx/d4b5a2a5e3c18c53d348517ac96f955b08ed4a817efbec8ddfd4337130212e73"
+    },
+    {
+      "by": "borrower",
+      "what": "write honest prices again",
+      "hash": "bb3c3b6d8e5966517cb2ce0bffa01e649758760fbe70f1cfba5e52d951d3cd11",
+      "ledger": 6540581,
+      "closed_at": "2026-12-31T14:16:07.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCF2POV4KNQIG2CEHUKFPMI5I7SJRLRX2TSXT5G2RPKTP4FZBOQU4BPW",
+      "link": "https://stellar.expert/explorer/testnet/tx/bb3c3b6d8e5966517cb2ce0bffa01e649758760fbe70f1cfba5e52d951d3cd11"
+    }
+  ],
+  "accounts": {
+    "owner": "GDAIGPROLPGHIVGFR2LRMZYXGTRC6D6Z3HF4HCUIHYD65FQKDOPXRVKW",
+    "publisher": "GCFKNLXYBTITX7SXOYWCJZWHMKLAA6MVMOYXIRS5VZK3RY4NF2IZWINF",
+    "borrower": "GBCU5VQ34B44IPA3X3EBS53GITZLJOGGVB7QPJX7ROEQ7QQOZLMZPQH2"
+  },
+  "contracts": {
+    "blend_pool_factory": {
+      "id": "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+      "wasm_sha256": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
+      "link": "https://stellar.expert/explorer/testnet/contract/CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6"
+    },
+    "blend_backstop": {
+      "id": "CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA",
+      "wasm_sha256": "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2",
+      "link": "https://stellar.expert/explorer/testnet/contract/CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA"
+    },
+    "pool": {
+      "id": "CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "link": "https://stellar.expert/explorer/testnet/contract/CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU"
+    },
+    "lock": {
+      "id": "CBV25IPZ7YQJRQWRBC26WPGITVRBLSF3EEVZYC2PRQ3UV7KD66RINP3D",
+      "wasm_sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142",
+      "link": "https://stellar.expert/explorer/testnet/contract/CBV25IPZ7YQJRQWRBC26WPGITVRBLSF3EEVZYC2PRQ3UV7KD66RINP3D"
+    },
+    "engine": {
+      "id": "CBJ6RSCM5DYXRAKBDW565H7GFGWALNMM5P3VWKFMBNOMWFNWGUY5QOCE",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "link": "https://stellar.expert/explorer/testnet/contract/CBJ6RSCM5DYXRAKBDW565H7GFGWALNMM5P3VWKFMBNOMWFNWGUY5QOCE"
+    },
+    "price_source": {
+      "id": "CCF2POV4KNQIG2CEHUKFPMI5I7SJRLRX2TSXT5G2RPKTP4FZBOQU4BPW",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "link": "https://stellar.expert/explorer/testnet/contract/CCF2POV4KNQIG2CEHUKFPMI5I7SJRLRX2TSXT5G2RPKTP4FZBOQU4BPW"
+    },
+    "second_source": {
+      "id": "CCUGYVJ6TBSGW2KVRONG2KEB3M4Z63ZNGCILMHUGKL4CZSVNUVGDSESW",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "link": "https://stellar.expert/explorer/testnet/contract/CCUGYVJ6TBSGW2KVRONG2KEB3M4Z63ZNGCILMHUGKL4CZSVNUVGDSESW"
+    }
+  },
+  "factory_is_pool": true,
+  "install": {
+    "network": "testnet",
+    "installed_at": "2026-12-31T14:15:17.574Z",
+    "command": "node scripts/install-lock.ts --pool CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU --second CCUGYVJ6TBSGW2KVRONG2KEB3M4Z63ZNGCILMHUGKL4CZSVNUVGDSESW --ceiling XLM=100",
+    "pool": "CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU",
+    "owner": "GDAIGPROLPGHIVGFR2LRMZYXGTRC6D6Z3HF4HCUIHYD65FQKDOPXRVKW",
+    "owner_key": "FIREBREAK_SECRET",
+    "lock_wasm": {
+      "file": "deployments\\wasm\\firebreak_door_v3.wasm",
+      "sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142"
+    },
+    "contracts": {
+      "engine": "CBJ6RSCM5DYXRAKBDW565H7GFGWALNMM5P3VWKFMBNOMWFNWGUY5QOCE",
+      "lock": "CBV25IPZ7YQJRQWRBC26WPGITVRBLSF3EEVZYC2PRQ3UV7KD66RINP3D",
+      "price_source": "CCF2POV4KNQIG2CEHUKFPMI5I7SJRLRX2TSXT5G2RPKTP4FZBOQU4BPW",
+      "second_price_sources": [
+        "CCUGYVJ6TBSGW2KVRONG2KEB3M4Z63ZNGCILMHUGKL4CZSVNUVGDSESW"
+      ]
+    },
+    "rules": [
+      {
+        "symbol": "XLM",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "hourly_ceiling": 100,
+        "band_bps": 750,
+        "require_ref": true,
+        "min_history": 18,
+        "max_age": 1800
+      }
+    ],
+    "fees_xlm": 0.199038,
+    "transactions": [
+      {
+        "by": "FIREBREAK_SECRET",
+        "what": "3. create the policy engine for CBPGBN",
+        "hash": "8d373c7eb5e318558b2ffdc604ccb765a0af1068931a19add4b583d1c8695fde",
+        "ledger": 6540565,
+        "closed_at": "2026-12-31T14:14:47.000Z",
+        "ok": true,
+        "call": "CreateContractV2",
+        "link": "https://stellar.expert/explorer/testnet/tx/8d373c7eb5e318558b2ffdc604ccb765a0af1068931a19add4b583d1c8695fde"
+      },
+      {
+        "by": "FIREBREAK_SECRET",
+        "what": "4. create the door for CBPGBN",
+        "hash": "4757b0278a03558290cb4aecd5e26368ce4372655cfec51ce7d4124350c296d1",
+        "ledger": 6540566,
+        "closed_at": "2026-12-31T14:14:52.000Z",
+        "ok": true,
+        "call": "CreateContractV2",
+        "link": "https://stellar.expert/explorer/testnet/tx/4757b0278a03558290cb4aecd5e26368ce4372655cfec51ce7d4124350c296d1"
+      },
+      {
+        "by": "FIREBREAK_SECRET",
+        "what": "5. set_policy for XLM on the policy engine",
+        "hash": "ead49347ae1ee5366c27683825393531e9b4e1dddafd9b49fab731a2ab9e1d37",
+        "ledger": 6540568,
+        "closed_at": "2026-12-31T14:15:02.000Z",
+        "ok": true,
+        "call": "set_policy",
+        "on": "CBJ6RSCM5DYXRAKBDW565H7GFGWALNMM5P3VWKFMBNOMWFNWGUY5QOCE",
+        "link": "https://stellar.expert/explorer/testnet/tx/ead49347ae1ee5366c27683825393531e9b4e1dddafd9b49fab731a2ab9e1d37"
+      },
+      {
+        "by": "FIREBREAK_SECRET",
+        "what": "6. set_rule for XLM on the door",
+        "hash": "1c9652487269b9a02575c8fecb030e2939b9599b2882c078543cdd02935d234e",
+        "ledger": 6540569,
+        "closed_at": "2026-12-31T14:15:07.000Z",
+        "ok": true,
+        "call": "set_rule",
+        "on": "CBV25IPZ7YQJRQWRBC26WPGITVRBLSF3EEVZYC2PRQ3UV7KD66RINP3D",
+        "link": "https://stellar.expert/explorer/testnet/tx/1c9652487269b9a02575c8fecb030e2939b9599b2882c078543cdd02935d234e"
+      },
+      {
+        "by": "FIREBREAK_SECRET",
+        "what": "7. propose_admin on the pool",
+        "hash": "10d062b2dea29ddc6c0162729e21c78f1e582fb7c3936792b751ef359978d6d7",
+        "ledger": 6540570,
+        "closed_at": "2026-12-31T14:15:12.000Z",
+        "ok": true,
+        "call": "propose_admin",
+        "on": "CBPGBNMJUQFWY4EWDPIO6KITDMHBBDSDGG2WQS775SF654TEOMM3CGUU",
+        "link": "https://stellar.expert/explorer/testnet/tx/10d062b2dea29ddc6c0162729e21c78f1e582fb7c3936792b751ef359978d6d7"
+      },
+      {
+        "by": "FIREBREAK_SECRET",
+        "what": "8. install on the door",
+        "hash": "2b73ae5fd1de2b1ed4029f45c40f4b268b8ca22ce51c7b1c84605fc5bd5887d9",
+        "ledger": 6540571,
+        "closed_at": "2026-12-31T14:15:17.000Z",
+        "ok": true,
+        "call": "install",
+        "on": "CBV25IPZ7YQJRQWRBC26WPGITVRBLSF3EEVZYC2PRQ3UV7KD66RINP3D",
+        "link": "https://stellar.expert/explorer/testnet/tx/2b73ae5fd1de2b1ed4029f45c40f4b268b8ca22ce51c7b1c84605fc5bd5887d9"
+      }
+    ]
+  },
+  "read_back": {
+    "pool_code_is_blends": true,
+    "factory_code_is_blends": true,
+    "lock_code": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142",
+    "pool_admin_is_lock": true,
+    "lock_installed": true,
+    "min_collateral_is_closed": true,
+    "status": "On_Ice",
+    "backstop": {
+      "blnd": "0",
+      "usdc": "0",
+      "product_whole_tokens": "0",
+      "needed": "1e25",
+      "above_threshold": false
+    }
+  },
+  "loans": {
+    "honest_collateral": {
+      "tx": "7030c390cc0dbd51f08b0dae72c76b1484c69d31756bc7ac7167c9086ca17a4e",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/7030c390cc0dbd51f08b0dae72c76b1484c69d31756bc7ac7167c9086ca17a4e",
+      "answer": "Done"
+    },
+    "honest_borrow_dry_run": {
+      "answer": "Error(Contract, #1206)",
+      "note": "honest prices; the lock passes it on, and Blend's pool refuses to lend while it is On Ice: #1206 is InvalidPoolStatus"
+    },
+    "false_price_borrow": {
+      "tx": "d4b5a2a5e3c18c53d348517ac96f955b08ed4a817efbec8ddfd4337130212e73",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/d4b5a2a5e3c18c53d348517ac96f955b08ed4a817efbec8ddfd4337130212e73",
+      "answer": "Refused: Abnormal"
+    }
+  },
+  "finished_at": "2026-12-31T14:16:07.137Z"
+}

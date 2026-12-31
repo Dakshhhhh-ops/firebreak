@@ -1,0 +1,725 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "started_at": "2026-12-31T14:17:30.633Z",
+  "command": "node scripts/independent-check.ts",
+  "note": "TEST ONLY. Two equal pools on Blend's code with our price source, which we make lie. The lock's second source for XLM is Reflector's real test-network feed. Unaudited, used by nobody. Every wallet is a new Friendbot account; no key is kept.",
+  "transactions": [
+    {
+      "by": "helper",
+      "what": "issue the test money sUSDC",
+      "hash": "75fe91118d4b452f59bbffb61a02f274570e95a37fca212659101067d202cfb4",
+      "ledger": 6540603,
+      "closed_at": "2026-12-31T14:17:57.000Z",
+      "ok": true,
+      "call": "CreateContract",
+      "link": "https://stellar.expert/explorer/testnet/tx/75fe91118d4b452f59bbffb61a02f274570e95a37fca212659101067d202cfb4"
+    },
+    {
+      "by": "helper",
+      "what": "issue the test money sBLND",
+      "hash": "4b628ec02304504d561460d8a4444ba8b63506bc1d9301ee692db35be26c4f7f",
+      "ledger": 6540604,
+      "closed_at": "2026-12-31T14:18:02.000Z",
+      "ok": true,
+      "call": "CreateContract",
+      "link": "https://stellar.expert/explorer/testnet/tx/4b628ec02304504d561460d8a4444ba8b63506bc1d9301ee692db35be26c4f7f"
+    },
+    {
+      "by": "helper",
+      "what": "create the exchange pool for the insurance",
+      "hash": "f26cc5b8afdd83475bd0d28558d32c3c0d1bffc9db4d9826d90f0d652542cec0",
+      "ledger": 6540606,
+      "closed_at": "2026-12-31T14:18:12.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/f26cc5b8afdd83475bd0d28558d32c3c0d1bffc9db4d9826d90f0d652542cec0"
+    },
+    {
+      "by": "helper",
+      "what": "put sBLND and sUSDC in, for 100 shares",
+      "hash": "ee32792ea14919d2a74ec33e23e53542315ebf4be4db62db0564240f610491a0",
+      "ledger": 6540608,
+      "closed_at": "2026-12-31T14:18:22.000Z",
+      "ok": true,
+      "call": "init",
+      "on": "CAMC73XAWUMNKLJELEJUTHRRFWXXBKDVY42XARFIIP6TFV2GYLNY2XCT",
+      "link": "https://stellar.expert/explorer/testnet/tx/ee32792ea14919d2a74ec33e23e53542315ebf4be4db62db0564240f610491a0"
+    },
+    {
+      "by": "helper",
+      "what": "create Blend's pool factory",
+      "hash": "9ad476bc89cc4a9b6d1c031b5813d11ab650a0c6a2dd2b211257503c3311f5bc",
+      "ledger": 6540609,
+      "closed_at": "2026-12-31T14:18:27.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/9ad476bc89cc4a9b6d1c031b5813d11ab650a0c6a2dd2b211257503c3311f5bc"
+    },
+    {
+      "by": "helper",
+      "what": "create Blend's insurance fund",
+      "hash": "d76ad7b2e9fe43e64fc58bbe531c1ca68367f7d8bfdde2717a12a920f418ee1e",
+      "ledger": 6540610,
+      "closed_at": "2026-12-31T14:18:32.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/d76ad7b2e9fe43e64fc58bbe531c1ca68367f7d8bfdde2717a12a920f418ee1e"
+    },
+    {
+      "by": "publisher",
+      "what": "create our price source",
+      "hash": "0797e6cfb9d0d34b84f3f81916a1d4e94043e34961cc5708c1c66111a84f3511",
+      "ledger": 6540611,
+      "closed_at": "2026-12-31T14:18:37.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/0797e6cfb9d0d34b84f3f81916a1d4e94043e34961cc5708c1c66111a84f3511"
+    },
+    {
+      "by": "publisher",
+      "what": "set what our price source may say",
+      "hash": "888dbaad78748b36d1946af122312fbd86bb8ec42bbf0690d868211b36c26e48",
+      "ledger": 6540612,
+      "closed_at": "2026-12-31T14:18:42.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW",
+      "link": "https://stellar.expert/explorer/testnet/tx/888dbaad78748b36d1946af122312fbd86bb8ec42bbf0690d868211b36c26e48"
+    },
+    {
+      "by": "publisher",
+      "what": "create the second source for sUSDC",
+      "hash": "982e936f60aa35efc76c467a858d3bade55f408c2084dfb113f1fe8234d33586",
+      "ledger": 6540614,
+      "closed_at": "2026-12-31T14:18:52.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/982e936f60aa35efc76c467a858d3bade55f408c2084dfb113f1fe8234d33586"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the sUSDC second source may say",
+      "hash": "39f3a9805e02b1c3c219f285222470099e71016bca6cdbdcb76dacb4d3a909c7",
+      "ledger": 6540616,
+      "closed_at": "2026-12-31T14:19:02.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CDF57VI43TSKTAKVPKNH3WFGQ3E6UQX62G5QKRJMBVCVB6P3AN2RFWE4",
+      "link": "https://stellar.expert/explorer/testnet/tx/39f3a9805e02b1c3c219f285222470099e71016bca6cdbdcb76dacb4d3a909c7"
+    },
+    {
+      "by": "publisher",
+      "what": "write honest prices into our price source",
+      "hash": "1c127c8f8cd507689c9a43c62010e5a50241f48cc39ed05c2981ff79fd3450aa",
+      "ledger": 6540618,
+      "closed_at": "2026-12-31T14:19:12.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW",
+      "link": "https://stellar.expert/explorer/testnet/tx/1c127c8f8cd507689c9a43c62010e5a50241f48cc39ed05c2981ff79fd3450aa"
+    },
+    {
+      "by": "publisher",
+      "what": "write honest prices into the sUSDC second source",
+      "hash": "564cd4f02f0ecbd4882094b9582b6c80f6e0ba3b441d6551e4b624a53b39152e",
+      "ledger": 6540619,
+      "closed_at": "2026-12-31T14:19:17.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDF57VI43TSKTAKVPKNH3WFGQ3E6UQX62G5QKRJMBVCVB6P3AN2RFWE4",
+      "link": "https://stellar.expert/explorer/testnet/tx/564cd4f02f0ecbd4882094b9582b6c80f6e0ba3b441d6551e4b624a53b39152e"
+    },
+    {
+      "by": "helper",
+      "what": "deploy the control pool",
+      "hash": "2686be1c360ee6ab028ae5a43bf7b161efe5f071ed43f00aee740e88b1d57ce8",
+      "ledger": 6540621,
+      "closed_at": "2026-12-31T14:19:27.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CBNU7IADSFEFTJ3J32HUT3GYZPCMTJXEAG2NVY7EJYCF5TFE6AT5EGKM",
+      "link": "https://stellar.expert/explorer/testnet/tx/2686be1c360ee6ab028ae5a43bf7b161efe5f071ed43f00aee740e88b1d57ce8"
+    },
+    {
+      "by": "helper",
+      "what": "control: queue_set_reserve XLM",
+      "hash": "f2abd34d7d01bc47da74cc8137c0204673c9320518ad80fdb659ddccbdb298ef",
+      "ledger": 6540623,
+      "closed_at": "2026-12-31T14:19:37.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/f2abd34d7d01bc47da74cc8137c0204673c9320518ad80fdb659ddccbdb298ef"
+    },
+    {
+      "by": "helper",
+      "what": "control: set_reserve XLM",
+      "hash": "6d24063d4648c0e282d174fb29307541b57c633baa84137feabc5eb1fe0aab45",
+      "ledger": 6540624,
+      "closed_at": "2026-12-31T14:19:42.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/6d24063d4648c0e282d174fb29307541b57c633baa84137feabc5eb1fe0aab45"
+    },
+    {
+      "by": "helper",
+      "what": "control: queue_set_reserve sUSDC",
+      "hash": "adf48db091a18e1318f5681b29fe7695acf4089050996cd4487753bd5a66fa02",
+      "ledger": 6540626,
+      "closed_at": "2026-12-31T14:19:52.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/adf48db091a18e1318f5681b29fe7695acf4089050996cd4487753bd5a66fa02"
+    },
+    {
+      "by": "helper",
+      "what": "control: set_reserve sUSDC",
+      "hash": "eb41b0cd5da7f7409987b6715ed52991301f0840f7d27cee48dbbd072ea73576",
+      "ledger": 6540628,
+      "closed_at": "2026-12-31T14:20:02.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/eb41b0cd5da7f7409987b6715ed52991301f0840f7d27cee48dbbd072ea73576"
+    },
+    {
+      "by": "helper",
+      "what": "control: 50 exchange-pool shares on the backstop",
+      "hash": "62dde21d647c294365f7d612a4d31f2429380ec2961ff57ac4b434bdaa72c737",
+      "ledger": 6540629,
+      "closed_at": "2026-12-31T14:20:07.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CDLTETRNWOXURFWHJWK3FHXJAGU5VN5KEWW3F6IE2IXL2YCS6PM3IXSB",
+      "link": "https://stellar.expert/explorer/testnet/tx/62dde21d647c294365f7d612a4d31f2429380ec2961ff57ac4b434bdaa72c737"
+    },
+    {
+      "by": "helper",
+      "what": "deploy the protected pool",
+      "hash": "bcadda64d75b1727fef8f520500b99b70477febb90ffce128b6e4adb8fd41efe",
+      "ledger": 6540630,
+      "closed_at": "2026-12-31T14:20:12.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CBNU7IADSFEFTJ3J32HUT3GYZPCMTJXEAG2NVY7EJYCF5TFE6AT5EGKM",
+      "link": "https://stellar.expert/explorer/testnet/tx/bcadda64d75b1727fef8f520500b99b70477febb90ffce128b6e4adb8fd41efe"
+    },
+    {
+      "by": "helper",
+      "what": "protected: queue_set_reserve XLM",
+      "hash": "c2fa462c12a39761d0ee3fed0fca5760f7cf4452a53b521e1ad5050271296fc0",
+      "ledger": 6540632,
+      "closed_at": "2026-12-31T14:20:22.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "link": "https://stellar.expert/explorer/testnet/tx/c2fa462c12a39761d0ee3fed0fca5760f7cf4452a53b521e1ad5050271296fc0"
+    },
+    {
+      "by": "helper",
+      "what": "protected: set_reserve XLM",
+      "hash": "b19bdbf077f8e7f8f61b0869ffd97fbee5de523c6bec0acae5984087077d7ef8",
+      "ledger": 6540633,
+      "closed_at": "2026-12-31T14:20:27.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "link": "https://stellar.expert/explorer/testnet/tx/b19bdbf077f8e7f8f61b0869ffd97fbee5de523c6bec0acae5984087077d7ef8"
+    },
+    {
+      "by": "helper",
+      "what": "protected: queue_set_reserve sUSDC",
+      "hash": "8b59e8fec1cc43de9bb8c75058165bd0267a1655b990743f721a90e3cdaa5978",
+      "ledger": 6540635,
+      "closed_at": "2026-12-31T14:20:37.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "link": "https://stellar.expert/explorer/testnet/tx/8b59e8fec1cc43de9bb8c75058165bd0267a1655b990743f721a90e3cdaa5978"
+    },
+    {
+      "by": "helper",
+      "what": "protected: set_reserve sUSDC",
+      "hash": "cedb528de688fb6f3a854af0df858d79094dd3972f7db94fed293df462283e84",
+      "ledger": 6540636,
+      "closed_at": "2026-12-31T14:20:42.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "link": "https://stellar.expert/explorer/testnet/tx/cedb528de688fb6f3a854af0df858d79094dd3972f7db94fed293df462283e84"
+    },
+    {
+      "by": "helper",
+      "what": "protected: 50 exchange-pool shares on the backstop",
+      "hash": "d2876230826ab7ba129aaf38a94f2406ae9d5f4697375d2a08f6e479f100024c",
+      "ledger": 6540638,
+      "closed_at": "2026-12-31T14:20:52.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CDLTETRNWOXURFWHJWK3FHXJAGU5VN5KEWW3F6IE2IXL2YCS6PM3IXSB",
+      "link": "https://stellar.expert/explorer/testnet/tx/d2876230826ab7ba129aaf38a94f2406ae9d5f4697375d2a08f6e479f100024c"
+    },
+    {
+      "by": "helper",
+      "what": "create the policy engine",
+      "hash": "0d28523adb6b06ae45620f226115b4b37bad8b18957d44e792caa119461b0395",
+      "ledger": 6540640,
+      "closed_at": "2026-12-31T14:21:02.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/0d28523adb6b06ae45620f226115b4b37bad8b18957d44e792caa119461b0395"
+    },
+    {
+      "by": "helper",
+      "what": "create lock v3 for the protected pool",
+      "hash": "f7d11d256bcc657ed6e9a956d843be510acaa1059c97e4e568cc6e973e2ab2b0",
+      "ledger": 6540641,
+      "closed_at": "2026-12-31T14:21:07.000Z",
+      "ok": true,
+      "call": "CreateContractV2",
+      "link": "https://stellar.expert/explorer/testnet/tx/f7d11d256bcc657ed6e9a956d843be510acaa1059c97e4e568cc6e973e2ab2b0"
+    },
+    {
+      "by": "helper",
+      "what": "set_policy XLM: second source Reflector's real feed",
+      "hash": "689a57abdbd8457c8d64a7017cfa8b60ebfd96169c827d5e44503bd88533900a",
+      "ledger": 6540643,
+      "closed_at": "2026-12-31T14:21:17.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CCXWZY33TNTR5RVKHDHV6MKISB4TFD5WC4FD5BZJKLE7A4DDAR2BF2OD",
+      "link": "https://stellar.expert/explorer/testnet/tx/689a57abdbd8457c8d64a7017cfa8b60ebfd96169c827d5e44503bd88533900a"
+    },
+    {
+      "by": "helper",
+      "what": "set_rule XLM",
+      "hash": "32c50e9ef11fe106bb184356547cbcb61e2ea7315923b725c9e5d96a34436a54",
+      "ledger": 6540646,
+      "closed_at": "2026-12-31T14:21:32.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "link": "https://stellar.expert/explorer/testnet/tx/32c50e9ef11fe106bb184356547cbcb61e2ea7315923b725c9e5d96a34436a54"
+    },
+    {
+      "by": "helper",
+      "what": "set_policy sUSDC: second source our honest sUSDC feed",
+      "hash": "f10f20b43ca1754732616e19534d021ce4fe10f9a701035dd7ee67053599746a",
+      "ledger": 6540647,
+      "closed_at": "2026-12-31T14:21:37.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CCXWZY33TNTR5RVKHDHV6MKISB4TFD5WC4FD5BZJKLE7A4DDAR2BF2OD",
+      "link": "https://stellar.expert/explorer/testnet/tx/f10f20b43ca1754732616e19534d021ce4fe10f9a701035dd7ee67053599746a"
+    },
+    {
+      "by": "helper",
+      "what": "set_rule sUSDC",
+      "hash": "efa371f0365bc691fc4ad0efc52e833f96fba616e92c56810f137fb581bea2c8",
+      "ledger": 6540648,
+      "closed_at": "2026-12-31T14:21:42.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "link": "https://stellar.expert/explorer/testnet/tx/efa371f0365bc691fc4ad0efc52e833f96fba616e92c56810f137fb581bea2c8"
+    },
+    {
+      "by": "helper",
+      "what": "propose_admin: the lock",
+      "hash": "3b79dbf73a815b9ed4126cbeb15400fc185e14d831ef6e56f7a9361c046b2d1a",
+      "ledger": 6540649,
+      "closed_at": "2026-12-31T14:21:47.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "link": "https://stellar.expert/explorer/testnet/tx/3b79dbf73a815b9ed4126cbeb15400fc185e14d831ef6e56f7a9361c046b2d1a"
+    },
+    {
+      "by": "helper",
+      "what": "install the lock",
+      "hash": "8fa4421cd76bc88711116cddff7c7a768d12f3d843c98d4737ecc724a193bbf3",
+      "ledger": 6540650,
+      "closed_at": "2026-12-31T14:21:52.000Z",
+      "ok": true,
+      "call": "install",
+      "on": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "link": "https://stellar.expert/explorer/testnet/tx/8fa4421cd76bc88711116cddff7c7a768d12f3d843c98d4737ecc724a193bbf3"
+    },
+    {
+      "by": "helper",
+      "what": "control: set_status 3",
+      "hash": "0c8fccf3d53198c7107bfdc41f05601c56f462e701483bd16bc87a06b9f7066f",
+      "ledger": 6540651,
+      "closed_at": "2026-12-31T14:21:57.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/0c8fccf3d53198c7107bfdc41f05601c56f462e701483bd16bc87a06b9f7066f"
+    },
+    {
+      "by": "helper",
+      "what": "protected: set_status 3, through the lock",
+      "hash": "41628f9f4541432083d7d84670263da7946b1b82b793e6e607b4c95cc73b2892",
+      "ledger": 6540653,
+      "closed_at": "2026-12-31T14:22:07.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "link": "https://stellar.expert/explorer/testnet/tx/41628f9f4541432083d7d84670263da7946b1b82b793e6e607b4c95cc73b2892"
+    },
+    {
+      "by": "helper",
+      "what": "control: update_status",
+      "hash": "453dd147a195fee5b7014727d68948f07be7464e0340f66d70c2e45a8dffbdc2",
+      "ledger": 6540654,
+      "closed_at": "2026-12-31T14:22:12.000Z",
+      "ok": true,
+      "call": "update_status",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/453dd147a195fee5b7014727d68948f07be7464e0340f66d70c2e45a8dffbdc2"
+    },
+    {
+      "by": "helper",
+      "what": "control: lend 10,000 sUSDC",
+      "hash": "c1ff84b8fe27d3bb3a227604780ad2d74617ecc0a4f7ba1d0f22c38065c305c9",
+      "ledger": 6540655,
+      "closed_at": "2026-12-31T14:22:17.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/c1ff84b8fe27d3bb3a227604780ad2d74617ecc0a4f7ba1d0f22c38065c305c9"
+    },
+    {
+      "by": "helper",
+      "what": "protected: update_status",
+      "hash": "76bb03a82735af12f0cd58b961a7e991ad83c1813a63915fccf5b6d14eeaf5c2",
+      "ledger": 6540656,
+      "closed_at": "2026-12-31T14:22:22.000Z",
+      "ok": true,
+      "call": "update_status",
+      "on": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "link": "https://stellar.expert/explorer/testnet/tx/76bb03a82735af12f0cd58b961a7e991ad83c1813a63915fccf5b6d14eeaf5c2"
+    },
+    {
+      "by": "helper",
+      "what": "protected: lend 10,000 sUSDC",
+      "hash": "0f8dfaf9a6f2dd9d6686258866919cf6d31fa23f36929230f976ff513de66385",
+      "ledger": 6540657,
+      "closed_at": "2026-12-31T14:22:27.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "link": "https://stellar.expert/explorer/testnet/tx/0f8dfaf9a6f2dd9d6686258866919cf6d31fa23f36929230f976ff513de66385"
+    },
+    {
+      "by": "borrower",
+      "what": "get ready to receive sUSDC",
+      "hash": "99e0e700ecbac686e5b42e7524929d5705d77de46e5b33a36609e1313fe980e2",
+      "ledger": 6540659,
+      "closed_at": "2026-12-31T14:22:37.000Z",
+      "ok": true,
+      "call": "changeTrust",
+      "link": "https://stellar.expert/explorer/testnet/tx/99e0e700ecbac686e5b42e7524929d5705d77de46e5b33a36609e1313fe980e2"
+    },
+    {
+      "by": "borrower",
+      "what": "protected: 100 XLM collateral, borrow 5 sUSDC, through the lock",
+      "hash": "c0d39cbc39ddb23b1f3a3dc23f5be0608c1b8fbbc7b2241ba47a5c4660862bb5",
+      "ledger": 6540661,
+      "closed_at": "2026-12-31T14:22:47.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "link": "https://stellar.expert/explorer/testnet/tx/c0d39cbc39ddb23b1f3a3dc23f5be0608c1b8fbbc7b2241ba47a5c4660862bb5"
+    },
+    {
+      "by": "borrower",
+      "what": "make our price source lie: XLM ten times too high",
+      "hash": "a373281373c087d439f89bbae8849774e13655d292a614145290de418846fbcd",
+      "ledger": 6540662,
+      "closed_at": "2026-12-31T14:22:52.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW",
+      "link": "https://stellar.expert/explorer/testnet/tx/a373281373c087d439f89bbae8849774e13655d292a614145290de418846fbcd"
+    },
+    {
+      "by": "borrower",
+      "what": "control: 100 XLM collateral, borrow 50 sUSDC at the false price",
+      "hash": "8cd8b1372381f4d269ab8814eb87117e47195452717a52f42146af938c67f821",
+      "ledger": 6540665,
+      "closed_at": "2026-12-31T14:23:07.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "link": "https://stellar.expert/explorer/testnet/tx/8cd8b1372381f4d269ab8814eb87117e47195452717a52f42146af938c67f821"
+    },
+    {
+      "by": "borrower",
+      "what": "protected: borrow 50 sUSDC at the false price, through the lock",
+      "hash": "24de0a79fa1850a3211397922f41d3d4325643ea81c0e2935e931f122c4e7ca6",
+      "ledger": 6540666,
+      "closed_at": "2026-12-31T14:23:12.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "link": "https://stellar.expert/explorer/testnet/tx/24de0a79fa1850a3211397922f41d3d4325643ea81c0e2935e931f122c4e7ca6"
+    },
+    {
+      "by": "borrower",
+      "what": "our price source honest again",
+      "hash": "75afe3cf71f19b9232ab607262ba7c16fcf61e8da4dbaea8e1442dd690862d61",
+      "ledger": 6540667,
+      "closed_at": "2026-12-31T14:23:17.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW",
+      "link": "https://stellar.expert/explorer/testnet/tx/75afe3cf71f19b9232ab607262ba7c16fcf61e8da4dbaea8e1442dd690862d61"
+    },
+    {
+      "by": "borrower",
+      "what": "protected: borrow 1 more sUSDC, through the lock",
+      "hash": "952bd5a32d65a407191aec96a464ac97d2a3e966a803d28bbbac3edbf9a7ba7e",
+      "ledger": 6540670,
+      "closed_at": "2026-12-31T14:23:32.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "link": "https://stellar.expert/explorer/testnet/tx/952bd5a32d65a407191aec96a464ac97d2a3e966a803d28bbbac3edbf9a7ba7e"
+    }
+  ],
+  "accounts": {
+    "helper": "GB7KNUOWWUXDJ7A4RN7OLULDLIT4RHRZVOMQHP72GKTAFHHIRURH7HYX",
+    "publisher": "GCOBIA6SM6PXB7E6O3FE4MWOM6O3VSXHPZKSKP5P3XZP3PKQOPMV6OPV",
+    "borrower": "GDVTSD4EGYXN6GMD5ZKEMFIBNQVU5VOXWOELXU4DQDPRO46TLF3YXHVY"
+  },
+  "contracts": {
+    "pool_factory": {
+      "id": "CBNU7IADSFEFTJ3J32HUT3GYZPCMTJXEAG2NVY7EJYCF5TFE6AT5EGKM",
+      "wasm_sha256": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
+      "link": "https://stellar.expert/explorer/testnet/contract/CBNU7IADSFEFTJ3J32HUT3GYZPCMTJXEAG2NVY7EJYCF5TFE6AT5EGKM"
+    },
+    "insurance_fund": {
+      "id": "CDLTETRNWOXURFWHJWK3FHXJAGU5VN5KEWW3F6IE2IXL2YCS6PM3IXSB",
+      "wasm_sha256": "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2",
+      "link": "https://stellar.expert/explorer/testnet/contract/CDLTETRNWOXURFWHJWK3FHXJAGU5VN5KEWW3F6IE2IXL2YCS6PM3IXSB"
+    },
+    "control_pool": {
+      "id": "CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "link": "https://stellar.expert/explorer/testnet/contract/CAXZCMUBT536DYIF2YAEZ63KBJQVYEYUHKXVYCH5I5A54CWEIB5QZZF4"
+    },
+    "protected_pool": {
+      "id": "CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "link": "https://stellar.expert/explorer/testnet/contract/CC3DIXZF4S6H2SDMG6QVKCHMQ4QRVLMTA67OA62OM4HGTXCTNPWSDCRN"
+    },
+    "lock": {
+      "id": "CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH",
+      "wasm_sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142",
+      "link": "https://stellar.expert/explorer/testnet/contract/CCJB6R2RIPVMIKXCD5LZDIJCTXH43TCTTYYA5F3MJVHQGESU26EJIOJH"
+    },
+    "engine": {
+      "id": "CCXWZY33TNTR5RVKHDHV6MKISB4TFD5WC4FD5BZJKLE7A4DDAR2BF2OD",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "link": "https://stellar.expert/explorer/testnet/contract/CCXWZY33TNTR5RVKHDHV6MKISB4TFD5WC4FD5BZJKLE7A4DDAR2BF2OD"
+    },
+    "price_source": {
+      "id": "CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "link": "https://stellar.expert/explorer/testnet/contract/CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW"
+    },
+    "usdc_second": {
+      "id": "CDF57VI43TSKTAKVPKNH3WFGQ3E6UQX62G5QKRJMBVCVB6P3AN2RFWE4",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "link": "https://stellar.expert/explorer/testnet/contract/CDF57VI43TSKTAKVPKNH3WFGQ3E6UQX62G5QKRJMBVCVB6P3AN2RFWE4"
+    },
+    "reflector_translator": {
+      "id": "CCVN7DBWTPJLSXJRJ3QRGTGKFDSKIUZK3SEN7KB2DBPH5T546PZCG64W",
+      "wasm_sha256": "3067a4b01bcc045fb4f1de027a625b8a4befcbd8d47f1f3ff7dbbed4c28378b0",
+      "link": "https://stellar.expert/explorer/testnet/contract/CCVN7DBWTPJLSXJRJ3QRGTGKFDSKIUZK3SEN7KB2DBPH5T546PZCG64W"
+    },
+    "reflector": {
+      "id": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+      "wasm_sha256": "25fc306065cbb9b05461db78ec259802cb916053ba5b3ab911b0a72dd1a81439",
+      "link": "https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63"
+    }
+  },
+  "tokens": {
+    "XLM": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "sUSDC": "CB6NEYLKO7LFZN2JPLD6BCQX77SMJ4QNPKJ2P7KEUOQRQL2ALLVGQ7SV"
+  },
+  "status": {
+    "control": "Active",
+    "protected": "Active"
+  },
+  "policies": {
+    "XLM": {
+      "feed": "CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW",
+      "feed_asset": {
+        "tag": "Stellar",
+        "values": [
+          "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        ]
+      },
+      "records": 19,
+      "min_history": 18,
+      "max_dev_bps": 750,
+      "max_age": "600",
+      "refs": [
+        {
+          "source": {
+            "tag": "Sep40",
+            "values": [
+              "CCVN7DBWTPJLSXJRJ3QRGTGKFDSKIUZK3SEN7KB2DBPH5T546PZCG64W",
+              {
+                "tag": "Stellar",
+                "values": [
+                  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                ]
+              }
+            ]
+          },
+          "max_age": "600"
+        }
+      ],
+      "ref_max_dev_bps": 690,
+      "require_ref": true,
+      "level": 2,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "band_bps": 750
+    },
+    "sUSDC": {
+      "feed": "CDUK4J2CFQZKIV6S5NFWJX7K5QJ3IPK4W3ULKPDWUPEFIU34QHLA43NW",
+      "feed_asset": {
+        "tag": "Stellar",
+        "values": [
+          "CB6NEYLKO7LFZN2JPLD6BCQX77SMJ4QNPKJ2P7KEUOQRQL2ALLVGQ7SV"
+        ]
+      },
+      "records": 19,
+      "min_history": 18,
+      "max_dev_bps": 750,
+      "max_age": "600",
+      "refs": [
+        {
+          "source": {
+            "tag": "Sep40",
+            "values": [
+              "CDF57VI43TSKTAKVPKNH3WFGQ3E6UQX62G5QKRJMBVCVB6P3AN2RFWE4",
+              {
+                "tag": "Stellar",
+                "values": [
+                  "CB6NEYLKO7LFZN2JPLD6BCQX77SMJ4QNPKJ2P7KEUOQRQL2ALLVGQ7SV"
+                ]
+              }
+            ]
+          },
+          "max_age": "600"
+        }
+      ],
+      "ref_max_dev_bps": 690,
+      "require_ref": true,
+      "level": 2,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "band_bps": 750
+    }
+  },
+  "loans": {
+    "control_50_at_honest_price_dry_run": {
+      "answer": "Error(Contract, #1205)",
+      "note": "Blend's own health check, #1205: 100 XLM doesn't cover 50 sUSDC at the honest price. A dry run, so no ledger entry"
+    },
+    "protected_honest": {
+      "tx": "c0d39cbc39ddb23b1f3a3dc23f5be0608c1b8fbbc7b2241ba47a5c4660862bb5",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/c0d39cbc39ddb23b1f3a3dc23f5be0608c1b8fbbc7b2241ba47a5c4660862bb5",
+      "answer": "Done",
+      "reflector_price": "10923442067787",
+      "reflector_age_s": 160,
+      "engine_check_xlm": {
+        "value": {
+          "baseline": "10948617100384",
+          "current": "10948617100384",
+          "dev_bps": 0,
+          "history": 19,
+          "median": "10948617100384",
+          "reason": 0,
+          "ref_dev_bps": 23,
+          "refs_used": 1,
+          "tripped": false
+        }
+      }
+    },
+    "control_false": {
+      "tx": "8cd8b1372381f4d269ab8814eb87117e47195452717a52f42146af938c67f821",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/8cd8b1372381f4d269ab8814eb87117e47195452717a52f42146af938c67f821",
+      "answer": "Done",
+      "reflector_price": "10923442067787",
+      "reflector_age_s": 179,
+      "engine_check_xlm": {
+        "value": {
+          "baseline": "10948617100384",
+          "current": "109486171003840",
+          "dev_bps": 90000,
+          "history": 19,
+          "median": "10948617100384",
+          "reason": 1,
+          "ref_dev_bps": 90230,
+          "refs_used": 1,
+          "tripped": true
+        }
+      }
+    },
+    "protected_false": {
+      "tx": "24de0a79fa1850a3211397922f41d3d4325643ea81c0e2935e931f122c4e7ca6",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/24de0a79fa1850a3211397922f41d3d4325643ea81c0e2935e931f122c4e7ca6",
+      "answer": "Refused: Abnormal",
+      "reflector_price": "10923442067787",
+      "reflector_age_s": 188,
+      "engine_check_xlm": {
+        "value": {
+          "baseline": "10948617100384",
+          "current": "109486171003840",
+          "dev_bps": 90000,
+          "history": 19,
+          "median": "10948617100384",
+          "reason": 1,
+          "ref_dev_bps": 90230,
+          "refs_used": 1,
+          "tripped": true
+        }
+      }
+    },
+    "protected_honest_after": {
+      "tx": "952bd5a32d65a407191aec96a464ac97d2a3e966a803d28bbbac3edbf9a7ba7e",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/952bd5a32d65a407191aec96a464ac97d2a3e966a803d28bbbac3edbf9a7ba7e",
+      "answer": "Done",
+      "reflector_price": "10923442067787",
+      "reflector_age_s": 203,
+      "engine_check_xlm": {
+        "value": {
+          "baseline": "10948617100384",
+          "current": "10948617100384",
+          "dev_bps": 0,
+          "history": 19,
+          "median": "10948617100384",
+          "reason": 0,
+          "ref_dev_bps": 23,
+          "refs_used": 1,
+          "tripped": false
+        }
+      }
+    }
+  },
+  "borrower_susdc": "560000000",
+  "finished_at": "2026-12-31T14:23:33.362Z"
+}
