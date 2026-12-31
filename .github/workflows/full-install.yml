@@ -4,6 +4,8 @@ name: full-install
 # No key and no secret: every key is new in the run (Friendbot) and forgotten at its end. The record and the network's answers are the artifact.
 on:
   workflow_dispatch:
+  push:
+    branches: [full-install]
 permissions:
   contents: read
 jobs:
