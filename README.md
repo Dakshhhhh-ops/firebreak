@@ -6,7 +6,7 @@
 
 1. **Watch it refuse:** [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). The pool without the lock pays, the pool with lock v3 refuses, and an honest loan goes through, each with its transaction.
 2. **Check every claim:** on [the proof page](https://firebreak-stellar.vercel.app/#/proof), press "Check all". Your browser reads each claim back from the test network.
-3. **One command:** in a clone, `node scripts/verify-claims.ts`. No install, no key. It ends in one line, `N/N PASS`, N being every claim it checks.
+3. **One command:** in a clone, `node scripts/verify-claims.ts` (Node 22.18+). No install, no key. It ends in one line, `N/N PASS`, N being every claim it checks.
 
 [What is working now](https://firebreak-stellar.vercel.app/#/status): every part's last result and how old it is, read live.
 
