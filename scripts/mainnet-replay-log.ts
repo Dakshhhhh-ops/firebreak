@@ -8,7 +8,7 @@
 // Ends with code 1 only for a fault that is ours: the saved data can't be judged at all. A public server that doesn't answer is written down, and the job stays green.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const REPLAY = 'eval/mainnet-replay/replay.ts', RESULTS = 'eval/mainnet-replay/results.json';
@@ -94,7 +94,7 @@ function page(runs: ReplayRun[]) {
   ].join('\n');
 }
 
-if (process.argv[1]?.endsWith('mainnet-replay-log.ts')) {
+if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const { values: o, positionals: [phase] } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, logs: { type: 'string' }, json: { type: 'string' }, md: { type: 'string' }, svg: { type: 'string' } } });
   if (phase === 'run' && o.out) {
     const r = run();

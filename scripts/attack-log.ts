@@ -209,4 +209,4 @@ async function main(): Promise<void> {
   if (o.svg) writeFileSync(o.svg, badge('Attacks on the pool with the price door', s.door_total));
   console.log(page(s));
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (import.meta.filename === resolve(process.argv[1] ?? '')) await main();

@@ -13,7 +13,6 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { keccak_256 } from '../packages/sdk/node_modules/@noble/hashes/sha3.js';
 import { Address, Operation, TransactionBuilder, contract, rpc, scValToNative, xdr } from '../packages/sdk/src/index.ts';
@@ -331,4 +330,4 @@ Without it, this pool can show on mainnet: the lock created naming a real Blend 
 With the backstop met: an honest borrow through the lock answers Done. A refusal can't use a false price on mainnet; ours is Reflector's and can't be faked. A realistic one is a price older than the owner allows: a second source with a short max_age (Chainlink's XLM price moves only every 0.5% or once a day, eval/second-sources/README.md) gives Refused(XLM, NoSecondSource) whenever it is older. A borrow over the hourly ceiling fails with OverCeiling rather than Refused.`);
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (import.meta.filename === resolve(process.argv[1] ?? '')) await main();

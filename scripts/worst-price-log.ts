@@ -9,7 +9,6 @@
 // Needs no key: every wallet is new, and the two test feeds let anybody write these prices.
 import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Address, Asset, Chain, Operation, PASSPHRASE, RequestType, TESTNET_BID, TESTNET_RPC, TransactionBuilder, nativeToScVal, scValToNative, sleep, stellarAsset, xdr, type Args, type Keypair, type Sent } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, callOf, loadRecord, txLink, type ScenarioStep, type TxEntry } from './lib.ts';
@@ -496,4 +495,4 @@ async function main(): Promise<void> {
   if (o.svg) writeFileSync(o.svg, badge('Attacks paid when all prices suddenly lie', `${n(s.attacks.new.paid)} of ${n(s.attacks.new.attempts)} paid`));
   console.log(page(s));
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (import.meta.filename === resolve(process.argv[1] ?? '')) await main();
