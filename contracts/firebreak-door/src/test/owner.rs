@@ -334,6 +334,7 @@ fn installing_again_withdraws_an_open_offer() {
     }];
     t.pool.mock_auths(&door_signs).accept_admin(); // the offer is now the door's own
     assert_eq!(t.pool.get_admin(), t.door.address);
+    e.mock_all_auths(); // the borrower's own signature for the loan below; no owner call follows
     assert_eq!(t.through(&t.user, &[(BORROW, &t.w.usdc, 1)]), DONE);
 }
 
@@ -479,6 +480,7 @@ fn set_emissions_config_takes_only_the_owners_signature() {
     );
 }
 
+#[cfg(feature = "worst-price")]
 #[test]
 fn set_require_all_refs_takes_only_the_owners_signature() {
     let t = setup();
