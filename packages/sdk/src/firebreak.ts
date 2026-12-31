@@ -53,8 +53,12 @@ export const readHoldId = (c: Chain, guardian: string, pool: string) => c.view<n
 export const LOCK_WHY = ['', 'NoRule', 'Abnormal', 'CannotJudge', 'NoSecondSource', 'PoolPriceDiffers', 'EngineFailed'] as const;
 /** The lock said `Refused`: its transaction succeeded, and nothing was lent. */
 export class RefusedError extends Error {
-  constructor(readonly asset: string, readonly why: number) {
+  readonly asset: string;
+  readonly why: number;
+  constructor(asset: string, why: number) {
     super(`Refused by the lock, nothing was lent: ${LOCK_WHY[why] ?? `reason ${why}`} for ${asset}`);
+    this.asset = asset;
+    this.why = why;
   }
 }
 /**
