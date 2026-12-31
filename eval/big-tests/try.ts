@@ -8,6 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { decide, type DecideCfg, type Round } from "../../packages/web/src/lib/decide.ts";
+import type { Run } from "./results.ts";
 
 const here = (f: string) => new URL(f, import.meta.url), json = (f: string) => JSON.parse(readFileSync(here(f), "utf8"));
 const every = Number(process.argv[2] ?? 1000), file = `results/run-every-${every}-deployed-18.json`, saved = here(file);
@@ -41,14 +42,14 @@ const joined = (a: Column, b: Column): Column => {
   return { rounds: a.rounds.concat(b.rounds.slice(from)), price: a.price.concat(b.price.slice(from)) };
 };
 const early = "fixed-external-early.csv.gz", issuer = "etherfuse-issuer-feed.csv.gz";
-const codes: (string | null)[] = json(DATA + "assets.json").map((a: any) => a.name && a.name.split(":")[0]);
+const codes: (string | null)[] = json(DATA + "assets.json").map((a: { name: string | null }) => a.name && a.name.split(":")[0]);
 const others: [Column, number | undefined][] = [
   [joined(feed(early, 3), feed("reference-cex.csv.gz", 2, [0, 1])), 7],
   [joined(feed(early, 5), feed("reference-cex.csv.gz", 3, [0, 1])), 9],
   [joined(feed(early, 4), feed("etherfuse-reflector-external.csv.gz", 4)), undefined],
   ...["USTRY", "CETES", "TESOURO"].map((code, i): [Column, number] => [feed(issuer, 3 + i), codes.indexOf(code)]),
 ];
-const fit = new Set(json("../results.json").assets.filter((a: any) => a.suitability === "fit").map((a: any) => a.index));
+const fit = new Set(json("../results.json").assets.filter((a: { suitability: string }) => a.suitability === "fit").map((a: { index: number }) => a.index));
 interface Series { group: number; reflector: boolean; asset?: number; column: Column; other?: Column }
 const series: Series[] = [
   ...dex.map((column, asset) => ({ group: fit.has(asset) ? 0 : 1, reflector: true, asset, column, other: others.find((o) => o[1] === asset)?.[0] })),
@@ -174,17 +175,17 @@ console.log(`${prices.reduce((n, p) => n + p.prices, 0)} real prices, ${prices.r
 console.log(Object.fromEntries(LOCKS.map((l, i) => [`${l}: moments at which a lie of under 20 rounds pays`, pay[i]])));
 if (!existsSync(saved)) console.log(`No saved result for every ${every}th mark, so nothing to compare with.`);
 else {
-  const want = json(file), group = want.prices.map((g: any) => g.group);
+  const want: Run = json(file), group = want.prices.map((g) => g.group);
   const same = {
-    prices: isDeepStrictEqual(want.prices.map((g: any) => Object.fromEntries(Object.entries(g).filter(([k]) => k !== "group"))), prices),
-    lies: want.lie_moments === lieMoments && want.lies.every((r: any[]) => isDeepStrictEqual(r.slice(2), lies.get(`${LOCKS.indexOf(r[0])} ${r[1]}`))),
-    quick: want.began_less_than_95_minutes_before.every((r: any[]) => {
+    prices: isDeepStrictEqual(want.prices.map((g) => Object.fromEntries(Object.entries(g).filter(([k]) => k !== "group"))), prices),
+    lies: want.lie_moments === lieMoments && want.lies.every((r) => isDeepStrictEqual(r.slice(2), lies.get(`${LOCKS.indexOf(r[0])} ${r[1]}`))),
+    quick: want.began_less_than_95_minutes_before.every((r) => {
       const { lies, moments, gains } = quick[LOCKS.indexOf(r[0])], at = (share: number) => (gains[Math.floor(gains.length * share)] ?? gains.at(-1))?.toFixed(2) ?? null;
       gains.sort((a, b) => a - b);
       return isDeepStrictEqual(r.slice(1), [...lies, ...moments, gains.length, at(0.5), at(0.99), at(1)]);
     }),
     moments: LOCKS.every((l, i) => want.moments_at_which_a_lie_of_under_20_rounds_pays[l] === pay[i]),
-    loans: want.loan_moments === loanMoments && want.loans.every((r: any[]) => isDeepStrictEqual(r.slice(3), loans.get(`${group.indexOf(r[0])} ${LOCKS.indexOf(r[1])} ${r[2]}`))),
+    loans: want.loan_moments === loanMoments && want.loans.every((r) => isDeepStrictEqual(r.slice(3), loans.get(`${group.indexOf(r[0])} ${LOCKS.indexOf(r[1])} ${r[2]}`))),
   };
   console.log(Object.values(same).every(Boolean) ? "Every count is the same as in the Rust program." : `NOT the same as the Rust program: ${JSON.stringify(same)}`);
   if (!Object.values(same).every(Boolean)) process.exit(1);
