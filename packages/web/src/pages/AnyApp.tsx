@@ -1,6 +1,7 @@
 // Two sample vaults that differ in one line of code. The visitor asks both for the same loan at the same false price.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import vaultCode from "../../../../contracts/fixtures/sample-vault/src/lib.rs?raw";
+import appCode from "../../../../examples/borrow-through-the-door.ts?raw";
 import vaultsJson from "../generated/vaults.json";
 import { throwawayKey } from "../lib/chain";
 import { finish, going } from "../lib/done";
@@ -23,6 +24,15 @@ export function snippet(code: string) {
   return { text: lines.slice(from, to + 1).join("\n"), first: from + 1, last: to + 1 };
 }
 const SNIPPET = snippet(vaultCode);
+/** The lines between `// app-lines:start` and `// app-lines:end` of examples/borrow-through-the-door.ts. Line numbers count from 1. */
+export function appLines(code: string) {
+  const lines = code.split("\n"),
+    from = lines.indexOf("// app-lines:start") + 1,
+    to = lines.indexOf("// app-lines:end", from);
+  if (from < 1 || to < 0) return null;
+  return { text: lines.slice(from, to).join("\n"), first: from + 1, last: to };
+}
+const APP_LINES = appLines(appCode);
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
 
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again. Gone on reload. */
@@ -82,6 +92,23 @@ export function AnyApp() {
       </PageHead>
       <CheckAnyPool />
       {SNIPPET && <Snippet s={SNIPPET} />}
+      {APP_LINES && (
+        <section className="play" aria-labelledby="app-lines">
+          <h2 id="app-lines">An app that borrows through the lock</h2>
+          <p>
+            The lock answers <code>Refused</code> in a transaction that succeeds, and nothing is lent. So the app reads
+            the answer and treats <code>Refused</code> as a failed loan.
+          </p>
+          <pre style={{ whiteSpace: "pre-wrap" }}>
+            <code style={{ fontFamily: "Consolas, Menlo, monospace" }}>{APP_LINES.text}</code>
+          </pre>
+          <p>
+            <a href={`${REPO}examples/borrow-through-the-door.ts#L${APP_LINES.first}-L${APP_LINES.last}`}>
+              examples/borrow-through-the-door.ts, lines {APP_LINES.first} to {APP_LINES.last}
+            </a>
+          </p>
+        </section>
+      )}
       <section className="play" aria-labelledby="vaults">
         <h2 id="vaults">Try it: rob two sample vaults</h2>
         <p>

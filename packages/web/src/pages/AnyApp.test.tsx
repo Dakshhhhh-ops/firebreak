@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Run, Vaults } from "../lib/vaults";
 import { readFileSync } from "node:fs";
-import { AnyApp, Duel, said, snippet } from "./AnyApp";
+import { AnyApp, Duel, appLines, said, snippet } from "./AnyApp";
 
 const id = (c: string) => ({ id: `C${c.repeat(55)}` }),
   h = (c: string) => c.repeat(64);
@@ -38,6 +38,16 @@ test("the lines to copy are the sample vault's own, a whole block, at the line n
   expect(s.text.split("\n")).toEqual(vault.split("\n").slice(s.first - 1, s.last));
   expect(s.text).toMatch(/^ +if let Some\(engine\) = &s\.engine \{\n.*firebreak_check::price\(.*\n.*\n +\}$/);
   expect(snippet("fn main() {}")).toBeNull();
+});
+
+const example = readFileSync(new URL("../../../../examples/borrow-through-the-door.ts", import.meta.url), "utf8");
+
+test("the app's lines are the example's own, at the line numbers the link names: send, read the answer, Refused fails", () => {
+  const s = appLines(example)!;
+  expect(s.text.split("\n")).toEqual(example.split("\n").slice(s.first - 1, s.last));
+  expect(s.text).toMatch(/await send\(submit\(door\.id[\s\S]*returnValue[\s\S]*if \(outcome === 'Refused'\) throw/);
+  expect(appLines("const x = 1;")).toBeNull();
+  expect(renderToStaticMarkup(<AnyApp />)).toContain(`lines ${s.first} to ${s.last}`);
 });
 
 test("the page: the pool check on real mainnet data, the lines with their copy button, the vaults' one button, and its limits", () => {

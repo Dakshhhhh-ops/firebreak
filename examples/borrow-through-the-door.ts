@@ -38,6 +38,16 @@ const REASONS = [
   'the contract that checks prices failed. Try again later.',
 ];
 
+/** 4. An app's loan through the door: send it, read what the door returned, and treat `Refused` as a failure. packages/sdk has it as `lockDone`. */
+// app-lines:start
+async function borrowThroughDoor(...requests: Request[]): Promise<string> {
+  const { hash, done } = await send(submit(door.id, ...requests)); // the network says SUCCESS for a refusal too
+  const [outcome, asset, why] = scValToNative(done.returnValue!) as [string, string, number]; // so read the door's answer
+  if (outcome === 'Refused') throw new Error(`Refused, nothing was lent: ${REASONS[why]} (${asset}, ${link(hash)})`);
+  return hash; // Done: the loan was paid
+}
+// app-lines:end
+
 // ---------------------------------------------------------------- the same for both pools
 /** What an app builds today. */
 const submit = (callee: string, ...requests: Request[]) => new PoolContractV2(callee).submit({ from: user, spender: user, to: user, requests });
@@ -95,6 +105,11 @@ await onBothPools(`${Number(record.collateral) / 1e7} XLM as collateral and a lo
 try {
   console.log(`\none false price, 106.74 for XLM instead of 1.057: ${await stage(feed_a.id, true)}`);
   await onBothPools('a loan of 1,000 sUSDC on the same collateral, at the false price', borrow(1_000));
+  console.log('\nthe same loan as an app sends it, through borrowThroughDoor');
+  await borrowThroughDoor(borrow(1_000)).then(
+    (hash) => { throw new Error(`the door paid a loan at the false price: ${link(hash)}`); },
+    (e: Error) => console.log(`  ${e.message}\n  The app shows this to the user as a failed loan.`),
+  );
 } finally {
   console.log(`\nnormal prices again: ${await stage(feed_a.id, false)}`);
 }
