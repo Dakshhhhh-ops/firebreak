@@ -169,7 +169,7 @@ export async function step(by: Wallet, what: string, send: () => Promise<Sent>):
   return sent;
 }
 export const invoke = (by: Wallet, what: string, on: string, fn: string, args: Args = {}) => step(by, what, () => chain.invoke(by.key, on, fn, args));
-const saltOf = (what: string) => Buffer.from(sha256(Buffer.from(what)), 'hex'); // the wallets are new, so no address is taken
+export const saltOf = (what: string) => Buffer.from(sha256(Buffer.from(what)), 'hex'); // the wallets are new, so no address is taken
 export const create = async (by: Wallet, what: string, path: string, args: Args = {}) => String((await step(by, what, () => chain.send(by.key, createOp(by.address, wasm(path), saltOf(what), args), what))).value);
 export async function putCode(by: Wallet, what: string, path: string): Promise<void> {
   const code = wasm(path), key = xdr.LedgerKey.fromXDR(Buffer.concat([Buffer.from([0, 0, 0, 7]), Buffer.from(sha256(code), 'hex')])); // LedgerKey::ContractCode

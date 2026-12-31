@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Address, Chain, Keypair, Operation, PASSPHRASE, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, xdr, type Sent } from '../packages/sdk/src/index.ts';
 import { CLOSED, createOp, upload } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, chainTime, contractId, keep, loadRecord, presign, saveRecord, sendForMultisig, type ContractEntry, type Role, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, deployedAt, keep, loadRecord, presign, saveRecord, sendForMultisig, waitUntil, type ContractEntry, type Role, type TxEntry } from './lib.ts';
 
 const FILE = join(DEPLOYMENTS, 'testnet-owner-delay-freeze.json');
 const THRESHOLD = 2;
@@ -67,7 +67,7 @@ need(rec.multisig.master_weight === 0 && signers.every((s) => weight(s.publicKey
 
 const keys = { anyone: maker, signer1: signers[0], signer2: signers[1], signer3: signers[2] } as Record<Role, Keypair>;
 const salt = (what: string) => createHash('sha256').update(`${rec.salt}/${what}`).digest();
-const idOf = (s: Buffer) => contractId(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(maker.publicKey()).toScAddress(), salt: s })));
+const idOf = (s: Buffer) => deployedAt(maker.publicKey(), s);
 save('upload_delay', await upload(chain, maker, 'owner delay', delayCode), 'contracts/owner-delay, built with stellar-cli 30.0.1');
 
 /** 2. A fresh pool from Blend's factory, whose admin is a fresh key; a fresh lock v3 for it owned by the address of a fresh owner-delay; that owner-delay; the pool's offer to the lock. */
@@ -111,12 +111,7 @@ const early = async (name: string, delayId: string, id: number) => {
   const sent = save(name, await chain.submit(await presign(chain, maker, delayId, 'run', { id }, [{ fn: 'get', args: { id } }])), 'run at once, before the delay');
   need(!sent.ok && rec.transactions[name].error === 'contract #2', `the early run was not refused for being early: ${sent.hash}`);
 };
-const wait = async (until: number) => {
-  for (let now = await chainTime(chain); now < until; now = await chainTime(chain)) {
-    console.log(`  waiting ${until - now} s`);
-    await new Promise((r) => setTimeout(r, 15_000));
-  }
-};
+const wait = (until: number) => waitUntil(chain, until);
 const lockState = async (pool: string, lock: string) => {
   const [pool_admin, installed, { min_collateral }] = await Promise.all([chain.view<string>(pool, 'get_admin'), chain.view<boolean>(lock, 'installed'), chain.view<{ min_collateral: bigint }>(pool, 'get_config')]);
   return { pool_admin, installed, min_collateral: String(min_collateral) };

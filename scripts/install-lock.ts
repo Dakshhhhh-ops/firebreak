@@ -5,28 +5,39 @@
 //     --second <feed>        a second price source with the SEP-40 interface and a price for each asset. Give it twice for two; one that agrees is then enough. Required
 //     --ceiling <asset>=<n>  the hourly ceiling of an asset, by symbol (XLM for lumens) or address, in whole tokens. Default: 5% of what the pool holds of it now
 //     --wasm <file>          another build of the lock. Default: lock v3, deployments/wasm/firebreak_door_v3.wasm
+//     --owner-delay <s>      the lock's owner is then a new contracts/owner-delay (deployments/wasm/firebreak_owner_delay.wasm) whose admin is the pool's admin, so
+//                            set_rule, install and every later owner call wait <s> seconds; freeze does not. The script queues set_rule and install there, waits, and runs them
+//   FIREBREAK_SECRET=<secret key> signs with that key instead of the saved ones, if it is the key needed: for a test pool whose admin is a fresh Friendbot account
 //   node scripts/install-lock.ts --pool <id> --remove [--dry-run]       takes the lock out again: its owner calls give_back, and is the pool's admin again
 // The calls are those of new-pool.ts --plan that concern the lock, in the same order. The record goes to deployments/testnet-install-lock.json, without any key.
 import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { POOL_STATUS, sha256, type Args } from '../packages/sdk/src/index.ts';
+import { Keypair, POOL_STATUS, sha256, type Args } from '../packages/sdk/src/index.ts';
 import { CLOSED } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, loadKeys, loadRecord, saveRecord } from './lib.ts';
-import { CODE, LATER, LOCK, chain, fees, ownerCall, ownerCalls, show, title, transactions, type Settings } from './new-pool.ts';
+import { DEPLOYMENTS, ROOT, deployedAt, loadKeys, loadRecord, saveRecord, waitUntil } from './lib.ts';
+import { CODE, LATER, LOCK, chain, create, fees, invoke, ownerCall, ownerCalls, putCode, saltOf, show, title, transactions, type Settings, type Step, type Wallet } from './new-pool.ts';
 
-const USAGE = 'usage: node scripts/install-lock.ts --pool <id> --second <feed> [--second <feed>] [--ceiling <asset>=<tokens>]... [--wasm <file>] [--dry-run], or --pool <id> --remove [--dry-run]';
+const USAGE = 'usage: node scripts/install-lock.ts --pool <id> --second <feed> [--second <feed>] [--ceiling <asset>=<tokens>]... [--wasm <file>] [--owner-delay <seconds>] [--dry-run], or --pool <id> --remove [--dry-run]';
 /** XLM's numbers in examples/new-pool.json, for every asset: require_ref on refused no honest loan in our ten-user test (docs/TEN-USERS.md). */
 const RULE = { band_bps: 750, require_ref: true, min_history: 18 }, MAX_AGE = 1800;
 const LOCK_CALLS = ['upload', 'create', 'set_policy', 'set_rule', 'propose_admin', 'install'];
 const RECORD = join(DEPLOYMENTS, 'testnet-install-lock.json');
+const DELAY_CODE = 'deployments/wasm/firebreak_owner_delay.wasm';
 const need = (ok: unknown, why: string): void => { if (!ok) throw new Error(why); };
 
-const { values: o } = parseArgs({ options: { pool: { type: 'string' }, second: { type: 'string', multiple: true }, ceiling: { type: 'string', multiple: true }, wasm: { type: 'string' }, remove: { type: 'boolean' }, 'dry-run': { type: 'boolean' } } });
-need(o.pool && (o.remove ? !o.second && !o.ceiling && !o.wasm : o.second?.length), USAGE);
+const { values: o } = parseArgs({ options: { pool: { type: 'string' }, second: { type: 'string', multiple: true }, ceiling: { type: 'string', multiple: true }, wasm: { type: 'string' }, 'owner-delay': { type: 'string' }, remove: { type: 'boolean' }, 'dry-run': { type: 'boolean' } } });
+need(o.pool && (o.remove ? !o.second && !o.ceiling && !o.wasm && o['owner-delay'] === undefined : o.second?.length), USAGE);
+const delay = o['owner-delay'] === undefined ? undefined : Number(o['owner-delay']);
+need(delay === undefined || (Number.isSafeInteger(delay) && delay > 0), `--owner-delay ${o['owner-delay']}: a whole number of seconds above 0`);
 if (!o.remove) o.wasm ??= 'deployments/wasm/firebreak_door_v3.wasm';
 const pool = o.pool!, seconds = o.second ?? [];
-const signer = (address: string, of: string) => {
+const signer = (address: string, of: string): Wallet => {
+  if (process.env.FIREBREAK_SECRET) {
+    const key = Keypair.fromSecret(process.env.FIREBREAK_SECRET);
+    need(key.publicKey() === address, `FIREBREAK_SECRET is not the key of ${of} ${address}, so nothing was sent`);
+    return { name: 'FIREBREAK_SECRET', key, address };
+  }
   const role = Object.entries(loadKeys()).find(([, k]) => k.publicKey() === address);
   need(role, `none of the test network keys is ${of} ${address}, so nothing was sent`);
   return { name: role![0], key: role![1], address };
@@ -85,9 +96,39 @@ for (const key of ceilings.keys()) need(assets.some((a) => a.symbol === key || a
 // Only the fields that the lock's calls read are filled in.
 const settings = { owner: admin, assets, pool: { oracle: config.oracle }, insurance: { tokens: 0 } } as unknown as Settings;
 const made = { ...LATER, pool }, calls = () => ownerCalls(settings, made).filter((s) => LOCK_CALLS.includes(s.call));
+const fields = (s: Step) => (s.call === 'upload' ? { file: CODE[s.on], sha256: sha256(readFileSync(join(ROOT, CODE[s.on]))) } : s.call === 'create' ? { file: CODE[s.on], ...s.args } : { contract: s.on === 'pool' ? pool : made[s.on as 'engine' | 'door'], ...s.args });
+
+/** One call of the plan with --owner-delay, how it is shown, and how it is sent. */
+interface Planned { who: 'The owner' | 'Anyone' | 'Nobody'; title: string; what: string; fields: Record<string, unknown>; send: (by: Wallet, label: string) => Promise<unknown> }
+const DELAY_TITLE = `create the owner delay for ${pool.slice(0, 6)}`;
+/** The calls of the lock, with its owner a new owner delay at `delayId`: the lock's own owner calls are queued there, and run after the wait. */
+const delayPlan = (delayId = '<the owner delay>'): Planned[] => {
+  const plan: Planned[] = [], queued: Step[] = [];
+  const of = (s: Step): Planned => ({ who: s.who === 'owner' ? 'The owner' : 'Anyone', title: `${title(s)}${s.call === 'create' ? ` for ${pool.slice(0, 6)}` : ''}`, what: s.what, fields: fields(s), send: (by, label) => ownerCall(s, label, by, settings, made) });
+  for (const s of calls()) {
+    if (s.on === 'door' && (s.call === 'set_rule' || s.call === 'install')) {
+      plan.push({ who: 'The owner', title: `queue ${title(s)}, call ${queued.length} of the owner delay`, what: `${s.what} The owner delay makes this call only after ${delay} s.`, fields: { contract: delayId, call: s.call, ...s.args },
+        send: async (by, label) => invoke(by, label, delayId, 'queue', { call: { name: s.call, args: (await chain.spec(made.door)).funcArgsToScVals(s.call, s.args) } }) });
+      queued.push(s);
+      continue;
+    }
+    if (s.on === 'door' && s.call === 'create') s.args.owner = delayId;
+    plan.push(of(s));
+    if (s.on === 'door' && s.call === 'upload') plan.push({ who: 'Anyone', title: 'upload the code of the owner delay', what: 'contracts/owner-delay: the owner of the lock, whose owner calls wait.', fields: { file: DELAY_CODE, sha256: sha256(readFileSync(join(ROOT, DELAY_CODE))) }, send: (by, label) => putCode(by, label, DELAY_CODE) });
+    if (s.on === 'door' && s.call === 'create') plan.push({ who: 'The owner', title: DELAY_TITLE, what: `The owner of the lock. Its admin, the pool's admin, queues the lock's owner calls; anyone can run one ${delay} s later. freeze alone does not wait.`, fields: { file: DELAY_CODE, admin, lock: made.door, delay: BigInt(delay!) },
+      send: async (by, label) => need(await create(by, label, DELAY_CODE, { admin, lock: made.door, delay: BigInt(delay!) }) === delayId, `the owner delay is not at ${delayId}, the lock's owner`) });
+  }
+  const last = queued.length - 1;
+  plan.push({ who: 'Nobody', title: `wait ${delay} s`, what: `Until the ledger time reaches runs_at of call ${last}, the last one queued. Nothing is sent.`, fields: { contract: delayId, until: `runs_at of call ${last}` },
+    send: async () => waitUntil(chain, Number((await chain.view<{ runs_at: bigint }>(delayId, 'get', { id: last })).runs_at)) });
+  queued.forEach((s, id) => plan.push({ who: 'Anyone', title: `run call ${id} of the owner delay: ${title(s)}`, what: 'The owner delay makes the call it was given, now that the delay is over.', fields: { contract: delayId, id }, send: (by, label) => invoke(by, label, delayId, 'run', { id }) }));
+  return plan;
+};
+// The owner delay's address comes from its label, and the lock that is created before it needs that address
+const delayAt = () => deployedAt(admin, saltOf(`${delayPlan().findIndex((p) => p.title === DELAY_TITLE) + 1}. ${DELAY_TITLE}`));
 
 console.log(`The lock in front of ${pool}, on Stellar's test network${o['dry-run'] ? '. Dry run: nothing is sent' : ''}
-The pool:      Blend's own code, ${POOL_STATUS[config.status] ?? `status ${config.status}`}. Its admin, ${admin}, becomes the owner of the lock
+The pool:      Blend's own code, ${POOL_STATUS[config.status] ?? `status ${config.status}`}. Its admin, ${admin}, becomes ${delay ? `the admin of a new owner delay of ${delay} s, which owns the lock` : 'the owner of the lock'}
 Its price:     ${config.oracle}, which the lock judges
 Second price:  ${seconds.join(', ')}${seconds.length > 1 ? ', one that agrees is enough' : ''}, at most ${MAX_AGE / 60} minutes old
 The rule:      a price within ${RULE.band_bps / 100}% of its own median and agreed by the second source, ${RULE.min_history} of the 19 earlier prices there
@@ -98,17 +139,28 @@ for (const s of seconds) for (const a of assets) {
   console.log(`${''.padEnd(14)} ${s.slice(0, 8)}… says for ${a.symbol}: ${typeof p === 'string' ? p : p ? String(p.price) : 'no price yet'}`);
 }
 
-if (o['dry-run']) {
+if (o['dry-run'] && delay) {
+  const plan = delayPlan(delayAt());
+  plan.forEach((p, i) => {
+    console.log(`\n${i + 1}. ${p.who}: ${p.title}\n   ${p.what}`);
+    for (const [k, v] of Object.entries(p.fields)) console.log(`     ${k.padEnd(20)}${show(v)}`);
+  });
+  console.log(`\n${plan.length - 1} calls and one wait of ${delay} s. Run it again without --dry-run to send them.`);
+} else if (o['dry-run']) {
   calls().forEach((s, i) => {
     console.log(`\n${i + 1}. ${s.who === 'owner' ? 'The owner' : 'Anyone'}: ${title(s)}\n   ${s.what}`);
-    const on = s.call === 'upload' ? { file: CODE[s.on], sha256: sha256(readFileSync(join(ROOT, CODE[s.on]))) } : s.call === 'create' ? { file: CODE[s.on], ...s.args } : { contract: s.on === 'pool' ? pool : made[s.on as 'engine' | 'door'], ...s.args };
-    for (const [k, v] of Object.entries(on)) console.log(`     ${k.padEnd(20)}${show(v)}`);
+    for (const [k, v] of Object.entries(fields(s))) console.log(`     ${k.padEnd(20)}${show(v)}`);
   });
   console.log(`\n${calls().length} calls. Run it again without --dry-run to send them.`);
 } else {
   const by = signer(admin, "the pool's admin");
   console.log(`\nSigned by the test network key "${by.name}"`);
-  for (const i of calls().keys()) {
+  const delayId = delay ? delayAt() : undefined;
+  if (delayId) for (const i of delayPlan(delayId).keys()) {
+    const p = delayPlan(delayId)[i]; // asked again each time: the call before may have made an address
+    await p.send(by, `${i + 1}. ${p.title}`);
+  }
+  else for (const i of calls().keys()) {
     const s = calls()[i]; // asked again each time: the call before may have made an address
     // shortcut: create's salt comes from this label, so the pool is in it. A second install by the same owner on the same pool needs another label
     await ownerCall(s, `${i + 1}. ${title(s)}${s.call === 'create' ? ` for ${pool.slice(0, 6)}` : ''}`, by, settings, made);
@@ -117,10 +169,11 @@ if (o['dry-run']) {
   need(now === made.door && closed.min_collateral === CLOSED && installed, `unexpected: the pool's admin is ${now}, its min_collateral ${closed.min_collateral}, installed ${installed}`);
   const file = RECORD;
   saveRecord({
-    network: 'testnet', installed_at: new Date().toISOString(), command: `node scripts/install-lock.ts --pool ${pool} ${seconds.map((s) => `--second ${s}`).join(' ')}${[...ceilings].map(([k, n]) => ` --ceiling ${k}=${n}`).join('')}`,
-    pool, owner: admin, owner_key: by.name, lock_wasm: LOCK, contracts: { engine: made.engine, lock: made.door, price_source: config.oracle, second_price_sources: seconds },
+    network: 'testnet', installed_at: new Date().toISOString(), command: `node scripts/install-lock.ts --pool ${pool} ${seconds.map((s) => `--second ${s}`).join(' ')}${[...ceilings].map(([k, n]) => ` --ceiling ${k}=${n}`).join('')}${delay ? ` --owner-delay ${delay}` : ''}`,
+    pool, owner: admin, owner_key: by.name, lock_wasm: LOCK, ...(delayId && { owner_delay_seconds: delay, owner_delay_wasm: { file: DELAY_CODE, sha256: sha256(readFileSync(join(ROOT, DELAY_CODE))) } }),
+    contracts: { engine: made.engine, lock: made.door, ...(delayId && { owner_delay: delayId }), price_source: config.oracle, second_price_sources: seconds },
     rules: assets.map(({ symbol, token, hourly_ceiling }) => ({ symbol, token, hourly_ceiling, ...RULE, max_age: MAX_AGE })), fees_xlm: fees / 1e7, transactions,
   }, file);
   console.log(`\nThe lock ${made.door} is the pool's admin, and the pool lends only through it. ${transactions.length} transactions, ${(fees / 1e7).toFixed(2)} test XLM in fees. Record: ${file}
-To take it out again: node scripts/install-lock.ts --pool ${pool} --remove`);
+${delayId ? `Its owner is the owner delay ${delayId}: to take it out, its admin queues give_back there and anyone runs it ${delay} s later. --remove can't do that` : `To take it out again: node scripts/install-lock.ts --pool ${pool} --remove`}`);
 }

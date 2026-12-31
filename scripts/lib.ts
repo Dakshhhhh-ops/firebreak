@@ -131,6 +131,8 @@ export function contractId(contractIdPreimage: xdr.ContractIdPreimage): string {
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: createHash('sha256').update(PASSPHRASE).digest(), contractIdPreimage }));
   return Address.contract(createHash('sha256').update(preimage.toXDR()).digest()).toString();
 }
+/** The address that `deployer` gets for a contract it creates with `salt`, known before the contract is made. */
+export const deployedAt = (deployer: string, salt: Buffer) => contractId(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt })));
 
 /** What a creation transaction made: the contract, the code it started with and its constructor arguments. Null for any other transaction. */
 export function creationOf(envelopeXdr: string): { id: string; wasm: string; args: unknown[] } | null {
@@ -170,6 +172,13 @@ export async function fund(chain: Chain, address: string): Promise<void> {
 export async function chainTime(chain: Chain): Promise<number> {
   const r = await busy(() => chain.server.getLatestLedger());
   return Number(r.closeTime);
+}
+/** Waits until the ledger time is `until` or later, saying every 15 s how long is left. */
+export async function waitUntil(chain: Chain, until: number): Promise<void> {
+  for (let now = await chainTime(chain); now < until; now = await chainTime(chain)) {
+    console.log(`  waiting ${until - now} s`);
+    await new Promise((r) => setTimeout(r, 15_000));
+  }
 }
 
 /** A call by the multisig, signed by its first `count` signers. */
