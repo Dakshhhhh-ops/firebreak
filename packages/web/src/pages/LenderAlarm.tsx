@@ -209,8 +209,7 @@ export function LenderAlarm() {
         )}
         <p>
           When the tab is closed, nothing watches. To be told without a tab, run{" "}
-          <code>node dist/cli.mjs watch &lt;pool&gt; --webhook &lt;your own URL&gt;</code> in packages/cli (not on npm
-          yet), or copy{" "}
+          <code>npx firebreak-check watch &lt;pool&gt; --webhook &lt;your own URL&gt;</code>, or copy{" "}
           <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/examples/lender-alarm.yml">
             examples/lender-alarm.yml
           </a>{" "}

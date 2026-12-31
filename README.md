@@ -40,7 +40,7 @@ Which code is the product, and which is evidence: [CORE.md](CORE.md).
 | Who | What | Whose permission |
 |---|---|---|
 | Anyone | `npx firebreak-check <pool>`: would the lock refuse this pool's prices now? Read-only, on real mainnet data | Nobody's |
-| Anyone, always on | The lender alarm: [the page](https://firebreak-stellar.vercel.app/#/alarm), or the `watch` command [built from this repo](packages/cli/README.md#lender-alarm) (not on npm yet). [examples/lender-alarm.yml](examples/lender-alarm.yml) runs it on GitHub Actions in your own repository. It only warns | Nobody's |
+| Anyone, always on | The lender alarm: [the page](https://firebreak-stellar.vercel.app/#/alarm), or `npx firebreak-check watch <pool>` ([how](packages/cli/README.md#lender-alarm)). [examples/lender-alarm.yml](examples/lender-alarm.yml) runs it on GitHub Actions in your own repository. It only warns | Nobody's |
 | Any wallet or app | [Checks the price before it sends a user's loan](https://firebreak-stellar.vercel.app/#/app) | Only the app's own |
 | A pool's owner | [The lock](https://firebreak-stellar.vercel.app/#/rob) | The owner's |
 

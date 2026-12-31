@@ -29,12 +29,11 @@ It ends with `0` when it answered, whether the answer is "let through" or "refus
 
 ## Lender alarm
 
-Not on npm yet: from a clone, in `packages/cli`:
-
 ```sh
-npm install && npm run build
-node dist/cli.mjs watch FixedV2.1 --address G... --webhook https://your.own/url
+npx firebreak-check watch FixedV2.1 --address G... --webhook https://your.own/url
 ```
+
+From a clone instead: `npm install && npm run build` in `packages/cli`, then `node dist/cli.mjs watch …`.
 
 It reads the pool every 15 seconds (`--every`), prints a line for each new price round, and prints `ALERT` when the rule would refuse one of the pool's prices, once until the refusal changes. With `--address` it shows what that address has supplied to the pool and its dollar value at the pool's own prices. With `--webhook` it POSTs each alert as short JSON to your URL; nothing is sent anywhere else. `--once --json` reads once, for scheduled jobs: [examples/lender-alarm.yml](https://github.com/Dakshhhhh-ops/firebreak/blob/main/examples/lender-alarm.yml) runs it on GitHub Actions in your own repository and opens an issue there. It only warns.
 
