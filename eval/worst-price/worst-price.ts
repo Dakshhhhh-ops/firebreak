@@ -9,7 +9,7 @@ import { decide, type DecideCfg, type Round } from "../../packages/web/src/lib/d
 
 const text = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8"), json = (f: string) => JSON.parse(text(f)), lines = (f: string) => text(f).trim().split("\n").map((l) => JSON.parse(l));
 /** Rounds in a window, the newest one included. A round is five minutes. */
-export const WINDOWS: Record<string, number> = { "15": 4, "30": 7, "60": 13, "95": 20 };
+const WINDOWS: Record<string, number> = { "15": 4, "30": 7, "60": 13, "95": 20 };
 /** So many of the 19 earlier rounds must be there, or the lock can't judge and refuses. The first runs, on 28 December, counted with 9. */
 export const MIN_HISTORY = 18;
 const RATE = 10n ** 12n, FACTOR = 10n ** 7n, up = (a: bigint, b: bigint) => (a + b - 1n) / b;

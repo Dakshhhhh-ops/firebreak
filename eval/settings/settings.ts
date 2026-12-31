@@ -57,7 +57,7 @@ function realLoans(rule: Rule, plain: boolean) {
 
 const stored = cases.checked.filter((c) => c.prices === "real").map((c) => c.id), quietPrices = cases.checked.flatMap((c) => { const p = pricesOf(c.id); return p ? [p] : []; });
 /** What a mark says at one limit. The distance from the middle price is the same at every limit, so the slow part runs once for each length. */
-export const closedAt = (limit_pct: number) => (v: Verdict) => (v.reason === "Ok" || v.reason === "Deviation" ? v.dev_bps > limit_pct * 100 : null);
+const closedAt = (limit_pct: number) => (v: Verdict) => (v.reason === "Ok" || v.reason === "Deviation" ? v.dev_bps > limit_pct * 100 : null);
 
 export interface Row { limit_pct: number; earlier: number; february_refused: number; february_refused_with_second_source: number; cases_refused: number; quiet_marks_judged: number; quiet_marks_closed: number; quiet_closed_pct: number; quiet_cases_without_any: number; quiet_cases: number; loans: ReturnType<typeof realLoans>; loans_with_second_source: ReturnType<typeof realLoans> }
 export function table(limits = LIMITS, lengths = LENGTHS): Row[] {
