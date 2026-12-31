@@ -10,6 +10,7 @@ import { asPair, HELD, NINE, type Lock, NOT_COVERED, type Pair, sides, worstStor
 import { type Tally, useTally } from "../lib/attacklog";
 import { dateTime, int, xlm } from "../lib/format";
 import { live, REPO } from "../lib/numbers";
+import { listeners } from "../lib/store";
 import {
   five,
   type Lie,
@@ -79,17 +80,11 @@ interface Visit {
 }
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
 let visit: Visit = { lie: "all", run: null, since: 0, tries: [] };
-const watching = new Set<() => void>();
+const watching = listeners();
 const set = (news: Partial<Visit>) => {
   visit = { ...visit, ...news };
   going("rob", isBusy(visit));
-  watching.forEach((f) => f());
-};
-const subscribe = (f: () => void) => {
-  watching.add(f);
-  return () => {
-    watching.delete(f);
-  };
+  watching.notify();
 };
 const running = ({ run }: Visit) => !!run && run.stage !== "over",
   isBusy = (v: Visit) => !!v.playing || !!v.firing || running(v);
@@ -189,7 +184,7 @@ const LONG = 75;
 
 export function Rob({ arg = "" }: { arg?: string }) {
   const v = useSyncExternalStore(
-      subscribe,
+      watching.subscribe,
       () => visit,
       () => visit,
     ),
@@ -347,7 +342,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
 /** The start page's one button: the sudden lie at both pools, every step a transaction, and what each pool paid. Shares its run with this page. */
 export function Theft() {
   const v = useSyncExternalStore(
-      subscribe,
+      watching.subscribe,
       () => visit,
       () => visit,
     ),

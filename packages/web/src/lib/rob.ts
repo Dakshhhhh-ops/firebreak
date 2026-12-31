@@ -16,6 +16,7 @@ import {
 } from "./chain";
 import { hex, sleep } from "./helpers";
 import { inside, type Inside } from "./inside";
+import { local, safeGet, safeSet, session } from "./store";
 import { know, kindOf, Refused } from "./errors";
 import { answerOf, type Lock, NOT_COVERED, type Pair, sides, type Verdict, verdict } from "./door";
 
@@ -114,22 +115,11 @@ export const markOf = (ours: boolean, bytes: Uint8Array) => `rob ${ours ? "us " 
 /** Ours: an automated browser, or one that has once opened the site with "?us" in the address. */
 export function isOurs(automated: boolean, search: string, store: Pick<Storage, "getItem" | "setItem"> | undefined) {
   const asked = new URLSearchParams(search).has("us");
-  try {
-    if (asked) store?.setItem("firebreak.us", "1");
-    return automated || asked || store?.getItem("firebreak.us") === "1";
-  } catch {
-    return automated || asked;
-  }
+  if (asked) safeSet("firebreak.us", "1", store);
+  return automated || asked || safeGet("firebreak.us", store) === "1";
 }
-const storage = () => {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
-};
 const MARK = markOf(
-  isOurs(globalThis.navigator?.webdriver === true, globalThis.location?.search ?? "", storage()),
+  isOurs(globalThis.navigator?.webdriver === true, globalThis.location?.search ?? "", local()),
   crypto.getRandomValues(new Uint8Array(5)),
 );
 /** The visitor's keys, kept for this tab, so the wall of thieves can mark their rows "you" also after a reload. */
@@ -142,19 +132,9 @@ export function yours(store: Pick<Storage, "getItem"> | undefined = session()): 
   }
 }
 export function remember(keys: string[], store: Pick<Storage, "getItem" | "setItem"> | undefined = session()) {
-  try {
-    store?.setItem(YOURS, JSON.stringify([...new Set([...yours(store), ...keys])]));
-  } catch {
-    // shortcut: no storage (private mode), so no "you" mark after a reload; the receipt still shows the keys.
-  }
+  // shortcut: no storage (private mode), so no "you" mark after a reload; the receipt still shows the keys.
+  safeSet(YOURS, JSON.stringify([...new Set([...yours(store), ...keys])]), store);
 }
-const session = () => {
-  try {
-    return globalThis.sessionStorage;
-  } catch {
-    return undefined;
-  }
-};
 /** Two things at the same time. Gives up only when both are over, because a key can't send a second transaction before its first has landed. */
 async function both<T>(job: (i: 0 | 1) => Promise<T>): Promise<[T, T]> {
   const jobs = [job(0), job(1)] as [Promise<T>, Promise<T>];

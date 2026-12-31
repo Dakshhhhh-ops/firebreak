@@ -4,6 +4,7 @@ import { xdr } from "@stellar/stellar-sdk";
 import statusJson from "../generated/status.json";
 import { addr } from "../../../census/src/chain";
 import { testnetChain } from "./proof";
+import { safeGet, safeSet } from "./store";
 
 export interface Parts {
   crons: Record<string, string[]>;
@@ -108,7 +109,7 @@ export async function lastRuns(
   const key = "firebreak.status.runs";
   let kept: { runs: Record<string, Run | null>; at: number } | null = null;
   try {
-    kept = JSON.parse(store?.getItem(key) ?? "null");
+    kept = JSON.parse(safeGet(key, store) ?? "null");
     if (kept && now - kept.at < KEEP) return kept;
   } catch {} // A cache that can't be read is asked again.
   const ask = async (url: string) => {
@@ -140,9 +141,7 @@ export async function lastRuns(
     throw e;
   }
   const got = { runs, at: now };
-  try {
-    store?.setItem(key, JSON.stringify(got));
-  } catch {} // A browser that keeps nothing asks GitHub again next time.
+  safeSet(key, JSON.stringify(got), store); // A browser that keeps nothing asks GitHub again next time.
   return got;
 }
 
