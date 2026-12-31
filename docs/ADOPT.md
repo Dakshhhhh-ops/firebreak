@@ -23,7 +23,7 @@ The default build is lock v3, the current version; `--wasm <file>` puts in anoth
 
 | | |
 |---|---|
-| Uploading the code of both contracts, once | 76 XLM. All pools share the code, so only the first one pays. Have 90 XLM ready |
+| Uploading the code of both contracts, once | 76 XLM by our earlier estimate; 96.73 XLM simulated on mainnet on 31 December 2026 (`node scripts/mainnet-prepare.ts --source <your account>` prints it for today). All pools share the code, so only the first one pays. Have 110 XLM ready |
 | Uploading lock v3's code, as mainnet quoted it | 48.19 XLM |
 | Storing it, every year | 230 XLM |
 | Your settings, every year | 2.5 XLM |
