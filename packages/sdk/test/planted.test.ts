@@ -1,7 +1,7 @@
 // Tests for the mistakes that Stryker planted and that no other test noticed: eval/planted-bugs/README.md
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Account, Address, Keypair, Operation, SorobanDataBuilder, contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Account, Address, Keypair, Operation, SorobanDataBuilder, contract, nativeToScVal, xdr, type Transaction } from '@stellar/stellar-sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadEvidence } from '../../../scripts/evidence.ts';
 import {
@@ -29,9 +29,9 @@ const chainWith = (answers: object, passphrase?: string) => {
 };
 
 /** Runs with a clock of its own: waiting takes no time, but the seconds are counted. */
-async function timed<T>(run: () => Promise<T>): Promise<{ value?: T; error?: any; seconds: number }> {
+async function timed<T>(run: () => Promise<T>): Promise<{ value?: T; error?: Error; seconds: number }> {
   vi.useFakeTimers({ now: 1_000_000_000_000 });
-  let out: { value?: T; error?: any } | undefined;
+  let out: { value?: T; error?: Error } | undefined;
   run().then((value) => { out = { value }; }, (error) => { out = { error }; });
   for (let i = 0; i < 3_000 && !out; i++) await vi.advanceTimersToNextTimerAsync();
   const seconds = (Date.now() - 1_000_000_000_000) / 1000;
@@ -65,10 +65,10 @@ describe('calls by name', () => {
 
   it('sends the name and the arguments, and translates the answer', async () => {
     vi.spyOn(contract.Client, 'from').mockResolvedValue({ spec: guardianSpec } as never);
-    const simulate = vi.fn(answered(7).simulateTransaction);
+    const simulate = vi.fn(async (_tx: Transaction) => answered(7).simulateTransaction());
     const chain = chainWith({ simulateTransaction: simulate });
     expect(await chain.view(GUARDIAN, 'hold_id', { pool: POOL })).toBe(7);
-    const tx = (simulate.mock.calls as any)[0][0];
+    const tx = simulate.mock.calls[0][0];
     expect(tx.sequence).toBe('1');
     const wanted = Operation.invokeContractFunction({ contract: GUARDIAN, function: 'hold_id', args: [new Address(POOL).toScVal()] });
     expect(tx.operations).toEqual([Operation.fromXDRObject(wanted)]);
@@ -77,7 +77,7 @@ describe('calls by name', () => {
 
   it('says which call failed and with which code of the contract', async () => {
     vi.spyOn(contract.Client, 'from').mockResolvedValue({ spec: guardianSpec } as never);
-    const refuses = (error: string) => chainWith({ simulateTransaction: async () => ({ error }) }).view<any>(GUARDIAN, 'hold_id', { pool: POOL }).catch((e) => e);
+    const refuses = (error: string) => chainWith({ simulateTransaction: async () => ({ error }) }).view<never>(GUARDIAN, 'hold_id', { pool: POOL }).catch((e: SimulationError) => e);
     const error = await refuses('HostError: Error(Contract, #1206)');
     expect(error).toBeInstanceOf(SimulationError);
     expect([error.message, error.code]).toEqual(['hold_id: HostError: Error(Contract, #1206)', 1206]);
@@ -169,7 +169,7 @@ describe('sending', () => {
     const late = node(Infinity);
     const r = await timed(() => late.chain.submit(signed(start + 40)));
     expect(r.error).toBeInstanceOf(LostTransaction);
-    expect(r.error.message).toBe('ab expired without being applied; the node\'s last answer was PENDING ""');
+    expect(r.error?.message).toBe('ab expired without being applied; the node\'s last answer was PENDING ""');
     // At 40 the time is not over yet. At 60 it is: nothing is sent any more, but it looks once more.
     expect([late.sent, r.seconds]).toEqual([[0, 20, 40], 80]);
 
@@ -178,14 +178,14 @@ describe('sending', () => {
 
     const old = node(Infinity);
     const o = await timed(() => old.chain.submit(signed(start - 1)));
-    expect([o.error.message, old.sent]).toEqual(['ab expired without being applied; the node\'s last answer was ', []]);
+    expect([o.error?.message, old.sent]).toEqual(['ab expired without being applied; the node\'s last answer was ', []]);
   });
 
   it('waits five minutes for one without a limit, and as long as it takes for one with a limit', async () => {
     const never = node(Infinity);
     const r = await timed(() => never.chain.submit(signed()));
     expect(r.error).not.toBeInstanceOf(LostTransaction);
-    expect(r.error.message).toBe('ab: not seen after 300 s, and it has no time limit; the node\'s last answer was PENDING ""');
+    expect(r.error?.message).toBe('ab: not seen after 300 s, and it has no time limit; the node\'s last answer was PENDING ""');
     expect(r.seconds).toBe(320);
     expect((await timed(() => node(500).chain.submit(signed(start + 1_000)))).seconds).toBe(500);
   });
@@ -301,7 +301,7 @@ it('finds the error among the events, and none where there is none', () => {
     json.event.body.v0.topics = topics.map((t) => t.toJson());
     return (xdr.DiagnosticEvent as any).fromJson(json).toXDR('base64');
   };
-  const failed = JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8')).scenario.steps.find((s: any) => !s.tx.ok).tx.hash;
+  const failed = JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8')).scenario.steps.find((s: { tx: { ok: boolean } }) => !s.tx.ok).tx.hash;
   const symbol = (s: string) => xdr.ScVal.scvSymbol(s);
   const error = xdr.ScVal.scvError(xdr.ScError.sceContract(6));
   expect(onChainError([event()])).toBeNull();

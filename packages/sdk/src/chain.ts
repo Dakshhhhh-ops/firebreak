@@ -181,6 +181,7 @@ export class Chain {
       // the second answer can come from a node that is behind the first
       if (raw.status !== 'NOT_FOUND' && parsed.status !== 'NOT_FOUND') {
         const value = parsed.status === 'SUCCESS' && 'returnValue' in parsed && parsed.returnValue ? scValToNative(parsed.returnValue as xdr.ScVal) : undefined;
+        // Kept as the node sent it, extra fields included: the node sends createdAt as a string, though the SDK types it as a number.
         return { hash, ok: raw.status === 'SUCCESS', ledger: raw.ledger!, value, raw: raw as unknown as RawTx };
       }
       await sleep(1000);
