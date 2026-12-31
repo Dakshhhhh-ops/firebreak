@@ -172,7 +172,7 @@ const evidenceName = (href: string) =>
     ? "The run"
     : href.includes("/tx/")
       ? "The transaction"
-      : href.includes("github.com")
+      : new URL(href).hostname === "github.com"
         ? "The workflow"
         : "On stellar.expert";
 
