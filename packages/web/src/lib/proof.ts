@@ -278,17 +278,18 @@ async function accountEntry(
   const r = (await c.t.rpc(c.rpcUrl, "getLedgerEntries", { keys: [key] })) as { entries?: { xdr: string }[] },
     e = r.entries?.[0];
   if (!e) return null;
-  const { thresholds, signers } = (xdr.LedgerEntryData.fromXDR(e.xdr, "base64") as any).account,
-    [own, , med] = thresholds.value as Uint8Array;
+  const d = xdr.LedgerEntryData.fromXDR(e.xdr, "base64");
+  if (d.type !== "account") throw new Error(`The ledger gave ${d.type} for an account.`);
+  const { thresholds, signers } = d.account,
+    [own, , med] = thresholds.value;
   return {
     signers: [
       { key: id, weight: own },
-      ...signers
-        .filter((x: { key: { type: string } }) => x.key.type === "signerKeyTypeEd25519")
-        .map((x: { key: { ed25519: { value: Uint8Array } }; weight: number }) => ({
-          key: StrKey.encodeEd25519PublicKey(x.key.ed25519.value as Buffer),
-          weight: x.weight,
-        })),
+      ...signers.flatMap((x) =>
+        x.key.type === "signerKeyTypeEd25519"
+          ? [{ key: StrKey.encodeEd25519PublicKey(x.key.ed25519.value as Buffer), weight: x.weight }]
+          : [],
+      ),
     ],
     thresholds: { med_threshold: med },
   };
