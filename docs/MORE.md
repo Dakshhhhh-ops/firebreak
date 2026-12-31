@@ -38,7 +38,7 @@ Every price source lied to two equal test pools in the same second. The pool tha
 
 **Doesn't Reflector cap jumps now?** Since 22 December 2026 its code moves a price by at most 2% for each minute of the feed's timeframe, 10% a round on its 5-minute feeds ([the commit](https://github.com/reflector-network/reflector-node/commit/cb138a3)); we don't know if every feed has it. A false price that climbs at that pace was still paid at a pool without the lock after 10 to 20 minutes. The lock with an honest second price refused all 69 rounds; if both sources climb together it pays too, up to its hourly ceiling ([the test](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together)).
 
-**The same false price, stored N times:** the YieldBlox pool's setup paid at N=2, lock v3 at N=20 when both sources lie, and never with one honest source ([the table](../JUDGE.md#the-same-false-price-stored-n-times)).
+**The same false price, stored N times:** the YieldBlox pool's setup paid at N=2, lock v3 at N=20 when both sources lie, and never with one honest source ([the table](JUDGE-MORE.md#the-same-false-price-stored-n-times)).
 
 Check it yourself: `npm run proof` asks the chain for every transaction and contract on this page. The deployed lock is [this code, byte for byte](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253). Check who built it, without trusting us: `gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak`. GitHub's signature says this exact file was built from commit [`7f3cb44`](https://github.com/Dakshhhhh-ops/firebreak/commit/7f3cb44863ea8cb26b3a190495a55ab2a51f4490) by our [same-code workflow](../.github/workflows/same-code.yml), and [the chain runs this exact file](https://api.stellar.expert/explorer/testnet/contract/CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z). The earlier lock can't be checked this way by an explorer, because its file has no `source_repo` entry. Live counts: `node scripts/worst-price-log.ts count`, `node scripts/attack-log.ts count`, `bash scripts/verify.sh`, `node scripts/planted-bugs/count.ts check`.
 
@@ -64,7 +64,7 @@ How it works on one page: [DOOR.md](DOOR.md#how-it-works-line-by-line) · Honest
 | **Made for the demo** | The test pools, their tokens and money, both price sources in the main proof, and every attacker: all ours, on the test network |
 | **Missing** | Outside users ([none](FIRST-MARKET.md#users)), an audit, a deployment on the main network, a yes from any pool's owners |
 
-[All limits on the site](https://firebreak-stellar.vercel.app/#/limits) · [Every limit](DOOR.md#limits) · [How to beat it](HOW-TO-BEAT-FIREBREAK.md) · **[Judge guide](../JUDGE.md)**
+[The README's list, word for word](#limits-from-the-readme) · [All limits on the site](https://firebreak-stellar.vercel.app/#/limits) · [Every limit](DOOR.md#limits) · [How to beat it](HOW-TO-BEAT-FIREBREAK.md) · **[Judge guide](../JUDGE.md)**
 
 ## What is new
 
@@ -199,3 +199,59 @@ No `make` on Windows? Each target is these plain commands, copied from the [Make
 `make test-contracts`, `make test-js`, `make lock` and the `compare` targets are longer: copy them from the [Makefile](../Makefile) as they stand, in Git Bash.
 
 [Which rule is in which file](README.md#where-everything-is) · [All pages](README.md) · [Earlier versions](README.md#earlier-versions) · [Every claim with its source](../CLAIMS.md) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](../vendor) and eval/
+
+## From the README
+
+These parts were on the front page, word for word, before it was cut to one screen.
+
+How it works, the run with a real price feed, who pays, and Reflector's cap: [docs/MORE.md](#from-the-front-page).
+
+Where it loses, and the hard questions: [JUDGE.md](JUDGE-MORE.md#hard-questions).
+
+[![Try to steal from it](img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
+### How to run, from the README
+
+On real prices from Stellar's main network, read-only:
+
+```sh
+node eval/mainnet-replay/replay.ts
+```
+
+No key, no install, about a minute, Node 22.18+. No environment variables either. In the browser: [try to rob the test pool](https://firebreak-stellar.vercel.app/#/rob). The lock's price check, from npm: `npx firebreak-check XLM`. Building, tests and everything else: [AGENTS.md](../AGENTS.md).
+
+**On the test network:** lock v3 `CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z` ([on stellar.expert](https://stellar.expert/explorer/testnet/contract/CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z)), and [its pool](https://stellar.expert/explorer/testnet/contract/CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D).
+
+The replay: The lock's loan rule refuses all three loans of the 22 February 2026 attack, and since then it refused an honest price at 11 of 88,958 rounds (0.012%) of the feed that the two Blend pools that lend today read. [The replay](MAINNET-REPLAY.md)
+
+Those two pools hold $105,250,645 of deposits at ledger 66250524, at Reflector's prices, read-only. [The data](../packages/census/dollars/dollars-2026-12-29.json); rebuild the sum offline with `cd packages/census && npm install && npm run verify`.
+
+Lock v3's exact code (`5b65c0b3`) also ran on a copy of mainnet state at ledger 66250751, read-only, nothing sent: honest loans and withdrawals passed; a false-price loan, and a withdrawal only a false price covers, were refused ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334)).
+
+**Live checks, each read by a job, not typed by us:**
+
+- [![replays real mainnet prices, read-only](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDakshhhhh-ops%2Ffirebreak%2Fmainnet-replay-log%2Fbadge.json)](https://github.com/Dakshhhhh-ops/firebreak/tree/mainnet-replay-log) the loan rule on new main-network prices, read-only, every few hours
+- [![robot keeps attacking the lock](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) the public attack log: our robot keeps attacking the test pool with the lock
+- [![thefts paid when every source suddenly lies](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/worst-price-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log) thefts paid while every price source suddenly lies, at our test pools
+- [![deployed lock matches its code](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/proof-live/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/proof-live) the deployed lock matches its source code, and a robot tries to rob it from the site
+- [![counts the tests on main](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDakshhhhh-ops%2Ffirebreak%2Ftest-count%2Fbadge.json)](https://github.com/Dakshhhhh-ops/firebreak/tree/test-count) the tests of `make test`, counted from the test programs by [`scripts/test-count.sh`](../scripts/test-count.sh) on every push to main
+- [![plants bugs, tests catch them](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/planted-bugs.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/planted-bugs.yml) bugs we plant on purpose, which our tests must catch
+- [![checks every recorded transaction](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/record.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/record.yml) every recorded transaction checked against the network by `scripts/verify.sh`
+- [![lines of contract code tested](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/coverage.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/coverage.yml) which lines of the contracts the tests reach; red when the lock's lines fall under the floor
+
+GitHub starts scheduled runs when it can, sometimes hours late, so a badge can lag behind: [every workflow](https://github.com/Dakshhhhh-ops/firebreak/actions).
+### Liquidations, from the README
+
+A liquidator repays a failing loan and takes its collateral. Liquidators who repay and finish in one request go through, at any price, also while the lock refuses loans. A liquidator who keeps the debt goes through the lock. In a crash it passes only when every second source is fresh and agrees, and its debt must be covered at the worst recent prices. A false price can still start a liquidation, as at every Blend pool; that is the pool's own call. [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7) · [in full](#liquidations)
+### Limits, from the README
+
+- **By default one owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig, or a delay contract.** No call changes the owner.
+- **With [`contracts/owner-delay`](../contracts/owner-delay/src/lib.rs) as the owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay**, and installing waits too. Its newest version also owns the policy engine and is its guardian, so the price rules wait too; a queued call expires after a grace the deployer picks (a week by default; nothing stops a deployer from picking a very long one), and a change of the delay's own admin waits too. On testnet, `node scripts/install-lock.ts --owner-delay <seconds>` installs it that way.
+- **Tested on testnet** with a fresh lock v3 that belongs to a 2-of-3 multisig account, and with a delay contract whose admin is a 2-of-3 multisig account: one signature failed, two passed, a call run before the delay failed, and one run after its grace failed ([every transaction](../CLAIMS.md), rows on the owner). The delay is 300 s here, a test value, and a minute in the newest run; a real pool would pick hours or days.
+- **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. With every price in the window false, lock v3 [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30). Then only the hourly ceiling is left.
+- **At the two pools that lend today the lock checks new loans only:** their admin can only set the status, so it goes in through [the switch](SWITCH.md), and collateral can still leave at a false price ([ADOPT](ADOPT.md)).
+- **In a crash, a liquidator who keeps the debt waits until the second sources agree** ([`confirmed`](../contracts/firebreak-door/src/lib.rs)). A Chainlink second source counts as missing there, so a pool whose second source is Chainlink keeps such a liquidator waiting: `confirmed` reads Chainlink as no second source, so the answer stays `Abnormal` until the price settles. Loans are not affected, the loan check reads Chainlink. Today `confirmed` reads only [second sources](SOURCES.md) that answer like Stellar's standard price feeds, such as RedStone's.
+- **The replay covers the loan rule,** the same in both locks, not v3's liquidation change. The rule was made after February was public, so February is not unseen data.
+- **The sample vault's ten-minute rule refuses everybody with EURC,** on a copy of the main network's real feeds: RedStone writes EURC only after it moves by a tenth of a percent, or after half a day. The lock's own [EURC policy](SOURCES.md) is made for that source, and refused none of the real requests we replayed.
+- **Unaudited, test network only. 0 outside users.** In the proof above both price sources are ours, our two test feeds on testnet; the read-only runs on real mainnet data read Reflector and RedStone.
+
+**[More](#more):** every limit, what is new, more proof, how to run it, the switch and the emergency stop. · [Add it to your protocol](INTEGRATE.md) · [Judge guide](../JUDGE.md)
