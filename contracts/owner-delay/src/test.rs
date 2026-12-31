@@ -253,12 +253,6 @@ struct P {
     delay: OwnerDelayClient<'static>,
 }
 
-fn on_pool() -> P {
-    let t = installed();
-    t.w.e.mock_all_auths();
-    t
-}
-
 /// The lock installed through queue, delay and run, with real signatures: only the pool's admin's offer and the queue are signed.
 fn installed() -> P {
     let t = offered();
@@ -323,9 +317,30 @@ impl P {
             }])
             .queue(&c)
     }
-    /// Queues `c`, checks that it cannot run before the delay, waits and runs it.
+    /// `freeze(s)` signed by `who` and nobody else.
+    fn freeze_as(
+        &self,
+        who: &Address,
+        s: u32,
+    ) -> Result<Result<(), soroban_sdk::ConversionError>, Result<Error, soroban_sdk::InvokeError>>
+    {
+        let invoke = MockAuthInvoke {
+            contract: &self.delay.address,
+            fn_name: "freeze",
+            args: (s,).into_val(&self.w.e),
+            sub_invokes: &[],
+        };
+        self.delay
+            .mock_auths(&[MockAuth {
+                address: who,
+                invoke: &invoke,
+            }])
+            .try_freeze(&s)
+    }
+    /// Queues `c` with the admin's signature, checks that it cannot run before the delay, waits and runs it unsigned.
     fn after_the_delay(&self, c: Call) {
-        let id = self.delay.queue(&c);
+        let id = self.signed_queue(c);
+        self.w.e.set_auths(&[]);
         assert_eq!(self.delay.try_run(&id), Err(Ok(Error::TooEarly)));
         self.w.e.ledger().with_mut(|l| l.timestamp += DELAY - 1);
         assert_eq!(self.delay.try_run(&id), Err(Ok(Error::TooEarly)));
@@ -381,15 +396,16 @@ fn give_back_runs_after_the_delay_on_an_installed_lock() {
 
 #[test]
 fn freeze_runs_at_once() {
-    let t = on_pool();
+    let t = installed();
     let e = &t.w.e;
-    e.set_auths(&[]); // only the admin: with no signature, freeze is refused
+    // Only the admin: with no signature, or with anyone else's, freeze is refused.
     assert!(t.delay.try_freeze(&4).is_err());
+    assert!(t.freeze_as(&Address::generate(e), 4).is_err());
+    assert!(t.freeze_as(&t.w.admin, 4).is_err()); // the pool's admin is not the delay's admin
     assert_eq!(t.w.status(), 1);
-    e.mock_all_auths();
-    t.delay.freeze(&2);
+    assert_eq!(t.freeze_as(&t.admin, 2), Ok(Ok(())));
     assert_eq!(t.w.status(), 2);
-    t.delay.freeze(&4);
+    assert_eq!(t.freeze_as(&t.admin, 4), Ok(Ok(())));
     let mine = e.events().all().filter_by_contract(&t.delay.address);
     let event = Freeze {
         pool_status: 4,
@@ -401,31 +417,53 @@ fn freeze_runs_at_once() {
 
 #[test]
 fn freeze_never_lowers_the_status() {
-    let t = on_pool();
+    let t = installed();
     let no = Err(Ok(Error::NotStricter));
     // From active (1): only 2 and 4, never a status that stops nothing or that update_status lifts.
     for s in [0u32, 1, 3, 5, 6, 7] {
-        assert_eq!(t.delay.try_freeze(&s), no, "{s}");
+        assert_eq!(t.freeze_as(&t.admin, s), no, "{s}");
     }
-    t.delay.freeze(&4);
+    assert_eq!(t.freeze_as(&t.admin, 4), Ok(Ok(())));
     for s in [0u32, 1, 2, 3, 4, 5, 6] {
-        assert_eq!(t.delay.try_freeze(&s), no, "{s}");
+        assert_eq!(t.freeze_as(&t.admin, s), no, "{s}");
     }
     assert_eq!(t.w.status(), 4);
 }
 
 #[test]
 fn lifting_a_freeze_waits_the_delay() {
-    let t = on_pool();
-    t.delay.freeze(&4);
-    t.after_the_delay(call(&t.w.e, "set_status", (0u32,)));
+    let t = installed();
+    let (e, lift) = (&t.w.e, call(&t.w.e, "set_status", (0u32,)));
+    assert_eq!(t.freeze_as(&t.admin, 4), Ok(Ok(())));
+    // Nobody but the admin can queue the lift: not unsigned, not the pool's admin, not a stranger.
+    e.set_auths(&[]);
+    assert!(t.delay.try_queue(&lift).is_err());
+    for who in [t.w.admin.clone(), Address::generate(e)] {
+        let invoke = MockAuthInvoke {
+            contract: &t.delay.address,
+            fn_name: "queue",
+            args: (lift.clone(),).into_val(e),
+            sub_invokes: &[],
+        };
+        let refused = t
+            .delay
+            .mock_auths(&[MockAuth {
+                address: &who,
+                invoke: &invoke,
+            }])
+            .try_queue(&lift);
+        assert!(refused.is_err());
+    }
+    assert_eq!(t.delay.next(), 1); // only the install was ever queued
+    assert_eq!(t.w.status(), 4);
+    t.after_the_delay(lift);
     assert_eq!(t.w.status(), 0);
 }
 
 /// Every owner call of the lock but `set_rule` (tested above, on a lock with a policy engine) through queue, delay and run.
 #[test]
 fn every_owner_call_waits_the_delay_and_then_runs() {
-    let t = on_pool();
+    let t = installed();
     let (e, pool, xlm) = (&t.w.e, &t.w.pool, &t.w.xlm);
     let cfg = pool.get_config();
     let normal = t.lock.normal() * 2;
@@ -465,22 +503,38 @@ fn every_owner_call_waits_the_delay_and_then_runs() {
     let to = Address::generate(e);
     t.after_the_delay(call(e, "give_back", (to.clone(),)));
     assert!(!t.lock.installed());
-    pool.accept_admin(); // the role is on offer to `to`, who takes it
+    // The role is on offer to `to`, who takes it with its own signature.
+    let invoke = MockAuthInvoke {
+        contract: &pool.address,
+        fn_name: "accept_admin",
+        args: ().into_val(e),
+        sub_invokes: &[],
+    };
+    pool.mock_auths(&[MockAuth {
+        address: &to,
+        invoke: &invoke,
+    }])
+    .accept_admin();
     assert_eq!(pool.get_admin(), to);
 }
 
 /// From each status that stops something, freeze with one that stops no more is refused, and the status stays.
 #[test]
 fn freeze_never_loosens_from_any_status() {
-    let t = on_pool();
-    let to_status = |s: u32| match s {
-        5 => {
-            t.lock.set_status(&3);
-            t.w.backstop.set_queued(&60); // the pool's own update_status sets 5
-            assert_eq!(t.w.pool.update_status(), 5);
-            t.w.backstop.set_queued(&0);
+    let t = installed();
+    // Fixture only: the owner's signature is mocked to set each starting status, then turned off.
+    let to_status = |s: u32| {
+        t.w.e.mock_all_auths();
+        match s {
+            5 => {
+                t.lock.set_status(&3);
+                t.w.backstop.set_queued(&60); // the pool's own update_status sets 5
+                assert_eq!(t.w.pool.update_status(), 5);
+                t.w.backstop.set_queued(&0);
+            }
+            _ => t.lock.set_status(&s),
         }
-        _ => t.lock.set_status(&s), // the owner's signature is allowed here
+        t.w.e.set_auths(&[]);
     };
     for was in [3u32, 2, 5, 4] {
         to_status(0);
@@ -490,7 +544,7 @@ fn freeze_never_loosens_from_any_status() {
                 continue;
             }
             assert_eq!(
-                t.delay.try_freeze(&s),
+                t.freeze_as(&t.admin, s),
                 Err(Ok(Error::NotStricter)),
                 "{was} to {s}"
             );
