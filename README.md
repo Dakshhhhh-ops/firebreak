@@ -6,7 +6,7 @@
 
 **Who installs it:** first, a team about to open a pool on Blend's code, because the whole lock fits there and a pool keeps its price feed for good ([why that pool first](docs/FIRST-MARKET.md)).
 
-**What anyone can use on the main network today, read-only, no owner needed:** the lock's price check on any Blend v2 pool's real prices, as `npx firebreak-check FixedV2.1`, as the MCP server `npx -y firebreak-mcp`, or [on our page](https://firebreak-stellar.vercel.app/#/price).
+**What anyone can use on the main network today, read-only, no owner needed:** the lock's price check on a Blend pool's real prices, as `npx firebreak-check` with the pool's address, as the MCP server `npx -y firebreak-mcp`, or [on our page](https://firebreak-stellar.vercel.app/#/price).
 
 **Why not just use more price sources?** A pool that is already open can never change its feed. And a feed that takes the price two of three sources agree on follows them when two lie together, with no limit on the loss; the lock's hourly ceiling still sets one ([the comparison](docs/WHY-NOT-A-FEED.md)).
 
