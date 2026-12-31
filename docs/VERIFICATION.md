@@ -68,7 +68,7 @@ These results cover the incident journal, watcher, Resilience Lab, market eviden
 | Library for apps | 24 | Type check passed |
 | Total | 1,087 | Zero test failures |
 
-Of the Rust tests, 91 are the lock's and 71 the switch's. The lock with the worst-price rule runs those 91 and 26 more, 117 in all. The table leaves these 26 out. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 91 are the lock's and 71 the switch's. The lock with the worst-price rule ran those 91 and 26 more, 117 in all, on these dates. The table leaves these 26 out. Lock v3's count today is 135 passing lock tests, in [CLAIMS.md](../CLAIMS.md#the-lock). The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 

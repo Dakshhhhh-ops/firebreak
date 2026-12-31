@@ -12,7 +12,11 @@ Built the same way for `node scripts/door.ts deploy`: `firebreak_door.wasm` (the
 
 Built the same way for `node scripts/switch.ts deploy`: `firebreak_switch.wasm`, which stands between the lock and a pool whose admin can only set the status (**not audited, on testnet only**). Its hash is in `deployments/testnet-switch.json`.
 
-`firebreak_door_worst_price.wasm` is **the current lock**, with the worst-price rule (the default build of `contracts/firebreak-door`, **not audited, on testnet only**). `node scripts/new-pool.ts` and `node scripts/pool-test.ts` put it in. GitHub built this file from the source and [signed it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296940194). SHA-256 `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`.
+`firebreak_door_v3.wasm` is **the current lock, v3**, with the worst-price rule (the default build of `contracts/firebreak-door`, built on Linux, **not audited, on testnet only**). GitHub built it again byte for byte and signed it ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253); `gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak`). `install-lock.ts` puts it in by default. Its record is `deployments/testnet-lock-v3.json`. SHA-256 `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142`.
+
+`firebreak_door_worst_price.wasm` is the earlier lock of 28 December 2026, with the worst-price rule, still running its pools and log (**not audited, on testnet only**). `node scripts/new-pool.ts` and `node scripts/pool-test.ts` put it in. GitHub built this file from the source and [signed it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296940194). SHA-256 `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`.
+
+`firebreak_feed.wasm` is the memory feed from `contracts/firebreak-feed`: a price feed without an owner that answers "no price" when our check refuses the price (**not audited, on testnet only**). Its record is `deployments/testnet-memory-feed.json`. SHA-256 `37c01d1c89a37b25cd0745c1846c84166de319f16e59c3002ff5f0044251a366`.
 
 Built the same way for `node scripts/new-pool.ts --with-feed`: `guarded_feed.wasm`, our own **test version** of a price feed that gives a price only if two of its sources agree (`contracts/fixtures/guarded-feed`, **not audited, on testnet only**). [GitHub builds it again](../../.github/workflows/evidence-same-code.yml) from the source and compares the bytes. SHA-256 `b45610b9e0c72f0850ee83693bb0a4c04c8fd80497bdcd50cee02fb2cbfb7f82`.
 

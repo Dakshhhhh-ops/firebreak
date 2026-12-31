@@ -30,7 +30,7 @@ Expected: the three loans of 22 February 2026 are `refused` (USTRY 106.74 agains
 | `packages` | TypeScript helpers (`sdk`), `adapter`, `census`, the website (`web`) |
 | `scripts`, `deployments` | What we run on the test network, and its records. Deployed files and hashes: `deployments/wasm` |
 | `eval` | Results, each with its data and command |
-| `examples`, `experiments` | An app that borrows through the lock; earlier ideas, tested but not deployed |
+| `examples` | An app that borrows through the lock |
 
 Which rule is in which file: [docs/README.md](docs/README.md#where-everything-is). How to run every test: [CONTRIBUTING.md](CONTRIBUTING.md). Every build of the lock: [CHANGELOG.md](CHANGELOG.md).
 
