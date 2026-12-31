@@ -1,6 +1,6 @@
 {
   "name": "firebreak-check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Would Firebreak's lock refuse a Stellar mainnet price now, and why? Read-only, nothing signed",
   "type": "module",
   "license": "MIT",

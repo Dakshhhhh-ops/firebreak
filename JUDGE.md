@@ -2,7 +2,7 @@
 
 **What it is:** a lock for a Blend lending pool. The lock is a contract that the pool's admin is set to. It checks the prices before it passes a request on to the pool. When someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.
 
-The top of [README.md](README.md) (for a pool's owner, five ways in, what we tested) is not repeated here.
+The top of [README.md](README.md) (for a pool's owner, four ways in, what we tested) is not repeated here.
 
 <!-- read:start (scripts/proof-table.ts) -->
 **The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1247 files:**

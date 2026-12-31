@@ -10,14 +10,13 @@ Which code is the product, and which is evidence: [CORE.md](CORE.md).
 > - **What you give up:** apps and liquidator bots must send loans, and fills that keep the debt, to the lock. When the feed is late, the lock refuses every request that needs a price, so borrowing pauses: on real mainnet data, read-only, 0.19% of the time, longest 35.7 minutes ([the replay](docs/MAINNET-REPLAY.md)). Deposits and repayments still go straight to the pool ([which calls need the lock](docs/DOOR.md#how-it-works)).
 > - **The setup we recommend:** a multisig as the owner, behind the owner delay, with a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
 
-**Who installs this first:** A team opening a new pool on Blend's code ([why](docs/ADOPT.md#who-installs-this-first-and-why)). The lender alarm needs nobody's permission: [the page](https://firebreak-stellar.vercel.app/#/alarm), or the `watch` command run from a clone ([the table](#who-can-use-it-and-whose-permission-it-needs)).
+**Who installs this first:** A team opening a new pool on Blend's code ([why](docs/ADOPT.md#who-installs-this-first-and-why)). Anyone can check or watch a pool without asking ([the table](#who-can-use-it-and-whose-permission-it-needs)).
 
-**For judges, five ways in** (Stellar's test network, pretend money, no wallet):
+**For judges, four ways in** (Stellar's test network, pretend money, no wallet):
 
 - **Press one button:** ["Watch it stop a theft"](https://firebreak-stellar.vercel.app/#/overview), the site's first page.
 - **Run one command:** in a clone, `npm ci --prefix packages/sdk` once, then `node demo.ts` (Node 22.18+). It takes about 74 s on testnet and ends "$98.57 taken without the lock, $0 with it" ([the last run](deployments/testnet-demo-run.json)).
 - **Check every claim:** `node scripts/verify-claims.ts` reads each one back from the network and ends `N/N PASS`. Or press "Check all" on [the proof page](https://firebreak-stellar.vercel.app/#/proof).
-- **What is real and what is ours:** [the short list](#what-is-real-and-what-is-ours).
 - **The film:** ▶ [watch it on YouTube](https://youtu.be/k7PmEADaBLE).
 
 | What we tested | What happened | Source |
@@ -45,8 +44,6 @@ Which code is the product, and which is evidence: [CORE.md](CORE.md).
 | Any wallet or app | [Checks the price before it sends a user's loan](https://firebreak-stellar.vercel.app/#/app) | Only the app's own |
 | A pool's owner | [The lock](https://firebreak-stellar.vercel.app/#/rob) | The owner's |
 
-Start alone today: check or watch any pool. Apps can protect their users without asking anyone. Pools get the full lock.
-
 <!-- top:start (scripts/proof-table.ts) -->
 Every price source lied to two equal test pools in the same second: the pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841), the pool with lock v3 [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e). [Every transaction of that run](CLAIMS.md#the-lock).
 <!-- top:end -->
@@ -71,7 +68,7 @@ The four that matter most to a buyer:
 - **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. Then only the hourly ceiling is left.
 - **At the two pools that lend today it goes in through [the switch](docs/SWITCH.md) and checks new loans only.** Collateral can still leave at a false price.
 - **Apps and liquidator bots must call the lock and read `Refused`.** A refused request succeeds and lends nothing. The SDK's `lockDone` throws `RefusedError` on it ([the pattern](examples/borrow-through-the-door.ts)).
-- **Whoever owns the lock can switch it off.** `install-lock.ts` refuses a real run without `--owner-delay`, so changes wait the delay; with one key behind the delay, that key is still the owner. Use a multisig ([what the owner can do](JUDGE.md#what-the-locks-owner-can-do)).
+- **Whoever owns the lock can switch it off.** `install-lock.ts` refuses a real run without `--owner-delay`, so changes wait the delay; with one key behind the delay, that key is still the owner. Use a multisig ([what the owner can do](JUDGE.md#what-the-locks-owner-can-do)). That rule is checked in `install-lock.ts`, not in the contract: an owner who calls the contract directly can still make one key the owner with no delay.
 
 [Every other limit](docs/MORE.md#every-other-limit), and the hard questions: [JUDGE-MORE.md](docs/JUDGE-MORE.md#hard-questions).
 
