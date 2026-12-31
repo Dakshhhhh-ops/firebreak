@@ -181,7 +181,7 @@ The statement says where the bytes come from. It doesn't say that the code is go
 
 ## Review of the 173 outstanding findings
 
-**These findings are about code that is on the test network, 32 of them about the lock itself.** They come from five outside tools that looked for known kinds of mistakes on 28 December 2026. None is about the optional protections that were never deployed: those came into the repository after this scan and have left it again.
+The 214 above are counted on today's code; the 173 here were counted on 28 December 2026, when we reviewed them. **These findings are about code that is on the test network, 32 of them about the lock itself.** They come from five outside tools that looked for known kinds of mistakes on 28 December 2026. None is about the optional protections that were never deployed: those came into the repository after this scan and have left it again.
 
 | Where the 173 are | Findings |
 |---|---:|
