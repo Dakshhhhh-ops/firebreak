@@ -20,4 +20,6 @@ Built the same way for `node scripts/any-app.ts`: `sample_vault.wasm`, a sample 
 
 Built the same way for `node scripts/reflector-testnet.ts`: `reflector_name.wasm`, ours, which asks Reflector's test-network feed for XLM by its short name and passes the answer on (`contracts/fixtures/reflector-name`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `3067a4b01bcc045fb4f1de027a625b8a4befcbd8d47f1f3ff7dbbed4c28378b0`.
 
-Built the same way for `node scripts/owner-delay.ts`: `firebreak_owner_delay.wasm`, an owner for lock v3 that makes its changes wait (`contracts/owner-delay`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `e6b2aea7baaed7fc9074b4026066db566ed33c978b0daf9b7a9cbb7b5f7b17ed`.
+`firebreak_owner_delay_v3.wasm`, version 3 of the owner for lock v3 that makes its changes wait, with the policy engine and expiry (`contracts/owner-delay` as it is now, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `5e2d4c619a75222168a4ee42daa832e29e8ad7377cdd3e5cd1101db8c877019e`.
+
+`firebreak_owner_delay.wasm` is version 2, built from `contracts/owner-delay` at commit `c7c5123`, for `node scripts/owner-delay.ts` and the records made with it; the workflow no longer builds it. SHA-256 `e6b2aea7baaed7fc9074b4026066db566ed33c978b0daf9b7a9cbb7b5f7b17ed`.

@@ -280,7 +280,7 @@
       "ok": false,
       "call": "set_policy",
       "on": "CB2LYGSW6VORUDOKNCPHLO3AWUBKCCN7SHXPDBFXFCPUDTP5I3UDSJQZ",
-      "error": "auth invalid_action",
+      "error": "auth invalidAction",
       "note": "the pool's admin calls set_policy on the engine directly"
     },
     "queue_set_policy_1_of_3": {

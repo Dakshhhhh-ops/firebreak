@@ -1,7 +1,7 @@
 # Judge guide
 
 <!-- read:start (scripts/proof-table.ts) -->
-**What to read, 6 of the repo's 1215 files:**
+**What to read, 6 of the repo's 1218 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -10,7 +10,7 @@
 5. [eval/mainnet-replay/replay.ts](eval/mainnet-replay/replay.ts): the replay on real mainnet prices, read-only
 6. [docs/ADOPT.md](docs/ADOPT.md): what a pool's owner does and pays, and what breaks for each caller
 
-The rest: the website (276 files), the evidence (270 files in eval/, and 1365 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 49 GitHub workflows that check it again.
+The rest: the website (276 files), the evidence (270 files in eval/, and 1394 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 49 GitHub workflows that check it again.
 <!-- read:end -->
 
 ## Start here
