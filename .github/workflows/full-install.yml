@@ -6,7 +6,7 @@ name: full-install
 on:
   workflow_dispatch:
   push:
-    branches: [wave1]
+    branches: [release-31dec]
 permissions:
   contents: read
 jobs:
