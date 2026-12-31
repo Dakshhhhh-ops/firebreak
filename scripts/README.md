@@ -29,6 +29,8 @@ On Stellar's test network, with new wallets and no key of ours.
 | Script | What it checks |
 |---|---|
 | [verify.sh](verify.sh) | Every contract, file and transaction we recorded, against the network. The checks are in [verify.ts](verify.ts) and [verify/](verify) |
+| [claims-summary.ts](claims-summary.ts) | The last line of verify-claims.ts and its exit code: a check that GitHub's hourly limit kept from running is skipped, not failed |
+| [claims-summary.test.ts](claims-summary.test.ts) | Checks that a skip keeps the count whole and exits 0, and that a fail exits 1 |
 | [verify-claims.ts](verify-claims.ts) | Every transaction and contract that README, JUDGE and CLAIMS name, read again from the network and held against the records. No key, no install. `--offline` reads the testnet transactions from deployments/evidence instead |
 | [evidence.test.ts](evidence.test.ts) | Every testnet transaction the pages and records name is saved in deployments/evidence, its envelope hashes to it, and its saved result is what they say. Offline |
 | [same-pool-code.ts](same-pool-code.ts) | Reads our test-network pool's code hash and the `pool_hash` that Blend's main-network pool factory v2 keeps, and says whether they are the same. Read-only, no key |

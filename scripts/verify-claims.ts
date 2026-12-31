@@ -9,6 +9,7 @@
 // build attestation of that code from this repository. Prints every check and N/N PASS; exits 1 on any miss.
 // With --offline the network is not asked: every testnet transaction is read from its saved copy, whose envelope must hash to it,
 // so the proof outlives a testnet reset. Contracts and mainnet transactions are left out then.
+import { summary, type Result } from './claims-summary.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -249,7 +250,7 @@ for (const dir of ['deployments/wasm', ...readdirSync(join(ROOT, 'vendor'), { wi
   for (const f of readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.wasm'))) files.set(sha(readFileSync(join(ROOT, dir, f))).toString('hex'), `${dir}/${f}`);
 
 // ---- The checks ----
-const results: { ok: boolean; text: string }[] = [];
+const results: Result[] = [];
 function say(ok: boolean, text: string) { results.push({ ok, text }); console.log(`${ok ? 'PASS' : 'FAIL'} ${text}`); }
 
 async function checkTx(c: Claim): Promise<void> {
@@ -326,7 +327,11 @@ async function checkAttestation(c: Claim, wasm: string): Promise<void> {
   const token = process.env.GITHUB_TOKEN, headers: Record<string, string> = { accept: 'application/vnd.github+json', ...(token && { authorization: `Bearer ${token}` }) };
   const r = await get(`https://api.github.com/repos/${REPO}/attestations/sha256:${wasm}`, { headers });
   const reset = r.headers.get('x-ratelimit-remaining') === '0' && Number(r.headers.get('x-ratelimit-reset'));
-  if (!r.ok && reset) return say(false, `${head}: GitHub answered ${r.status}: its hourly limit for requests from your address without GITHUB_TOKEN is used up. Run again after ${new Date(reset * 1000).toISOString().slice(11, 16)} UTC, or with GITHUB_TOKEN set`);
+  if (!r.ok && reset) {
+    const skip = `GitHub's hourly limit; run with GITHUB_TOKEN or after ${new Date(reset * 1000).toISOString().slice(11, 16)} UTC to include it`;
+    results.push({ ok: false, skip, text: head });
+    return console.log(`SKIP ${head}: GitHub answered ${r.status}, ${skip}`);
+  }
   if (!r.ok) return say(false, `${head}: GitHub answered ${r.status}`);
   const { attestations = [] } = (await r.json()) as { attestations?: { bundle?: { dsseEnvelope?: { payload: string } } }[] };
   const statements = attestations.flatMap((a) => (a.bundle?.dsseEnvelope ? [JSON.parse(Buffer.from(a.bundle.dsseEnvelope.payload, 'base64').toString()) as { subject: { digest: { sha256: string } }[]; predicate?: { buildDefinition?: { externalParameters?: { workflow?: { repository?: string } } } } }] : []));
@@ -339,6 +344,6 @@ if (offline) console.log(`offline: ${claims.size - queue.length} contracts and m
 await Promise.all(Array.from({ length: 12 }, async () => {
   for (let c = queue.shift(); c; c = queue.shift()) await (c.kind === 'tx' ? checkTx(c) : checkContract(c)).catch((e: Error) => say(false, `${c!.kind} ${c!.key.slice(0, 8)}… (${c!.where}): ${e.message}`));
 }));
-const pass = results.filter((r) => r.ok).length;
-console.log(`\n${pass}/${results.length} PASS, ${((Date.now() - started) / 1000).toFixed(1)} s. Claims from ${DOCS.join(', ')}; expectations from deployments/*.json`);
-process.exitCode = pass === results.length ? 0 : 1;
+const { line, code } = summary(results, (Date.now() - started) / 1000, `Claims from ${DOCS.join(', ')}; expectations from deployments/*.json`);
+console.log(`\n${line}`);
+process.exitCode = code;
