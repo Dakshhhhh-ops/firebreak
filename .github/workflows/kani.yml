@@ -33,19 +33,26 @@ jobs:
           find "$PWD" -type f \( -name cvc5 -o -name bitwuzla \) -printf '%h\n' | tee -a "$GITHUB_PATH"
       - name: The files that are proven
         run: sha256sum contracts/firebreak-core/src/{decide,math}.rs contracts/firebreak-door/src/lib.rs | tee -a "$GITHUB_STEP_SUMMARY"
-      # The covered proof was stopped twice on main near 17 and 21 minutes, likely out of memory: 24 GB of swap, and memory each minute.
+      # The covered proof can fill the runner's 16 GB and stop the runner with no log: 24 GB of swap, a memory cap, and memory each minute.
       - name: Swap, and a memory log
         run: |
           sudo swapoff -a
           sudo fallocate -l 24G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
           free -m
-          nohup sh -c 'while sleep 60; do echo "$(date -u +%H:%M) $(free -m | sed -n 2p)" >> "$RUNNER_TEMP/memory.log"; done' > /dev/null 2>&1 &
+          # The proof runs in its own memory group, so running out of memory ends the proof, not the runner.
+          echo +memory | sudo tee /sys/fs/cgroup/cgroup.subtree_control
+          sudo mkdir /sys/fs/cgroup/proof
+          echo 13G | sudo tee /sys/fs/cgroup/proof/memory.max
+          echo 20G | sudo tee /sys/fs/cgroup/proof/memory.swap.max
+          nohup sh -c 'while sleep 60; do echo "$(date -u +%H:%M) $(free -m | sed -n 2p) proof=$(($(cat /sys/fs/cgroup/proof/memory.current)>>20))M oom=$(grep -w oom_kill /sys/fs/cgroup/proof/memory.events | cut -d" " -f2)" >> "$RUNNER_TEMP/memory.log"; done' > /dev/null 2>&1 &
       - name: Prove
         uses: model-checking/kani-github-action@f838096619a707b0f6b2118cf435eaccfa33e51f # v1.1
         with:
           kani-version: 0.69.0
-          command: bash crates/firebreak-proofs/prove.sh
+          command: bash -c 'echo $$ | sudo tee /sys/fs/cgroup/proof/cgroup.procs && exec bash crates/firebreak-proofs/prove.sh "$@"' prove
           args: ${{ matrix.proof }}
       - name: Memory during the proof
         if: always()
-        run: tail -n 60 "$RUNNER_TEMP/memory.log" | tee -a "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          tail -n 60 "$RUNNER_TEMP/memory.log" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "proof peak $(($(cat /sys/fs/cgroup/proof/memory.peak)>>20))M, $(grep -w oom_kill /sys/fs/cgroup/proof/memory.events)" | tee -a "$GITHUB_STEP_SUMMARY" || true
