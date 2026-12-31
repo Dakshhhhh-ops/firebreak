@@ -26,7 +26,7 @@ export interface PriceFile {
   /** What really left the pool, where it differs from the loans. */
   taken?: Taken[];
 }
-export const pricesOf = (id: string): PriceFile => json(`prices/${id}.json`);
+export const savedPrices = (id: string): PriceFile => json(`prices/${id}.json`);
 
 const sum = <T>(xs: T[], f: (x: T) => number) => Math.round(xs.reduce((n, x) => n + f(x), 0));
 const loss = new Map(cases.checked.map((c) => [c.list_index, c])), amount = (e: Entry) => loss.get(e.list_index)?.loss_usd ?? e.amount_usd ?? 0, back = (e: Entry) => loss.get(e.list_index)?.returned_usd ?? e.returned_usd;
@@ -59,7 +59,7 @@ export function loansOf(id: string, rule = decide, older: (at: number) => string
       return { at: l.at, tx: l.tx, size: (p.amount / 1e7) * (p.asset === "XLM" ? feb.xlm : 1), refused: v.reason !== "Ok", reason: v.reason, before: Number(v.median), read: Number(v.current) };
     });
   }
-  const p = pricesOf(id), rounds = p.rounds;
+  const p = savedPrices(id), rounds = p.rounds;
   if (rounds) {
     const at = (t: number) => rounds.filter((r) => r.ts <= t).at(-1)?.price ?? null;
     // Hedera's two loans are in USDC and WHBAR; the report has $6.6 and $2.4 million.
@@ -81,7 +81,7 @@ const usd = (p: PriceFile, l: { pool: string; amount: string }) => { const s = p
 
 /** What a ceiling of 5% an hour, as the door counts it, would have held back. Only where we could read what the lenders had. */
 export function held(id: string) {
-  const p = pricesOf(id);
+  const p = savedPrices(id);
   if (!p.supply_before) return null;
   const list: Ask[] = ((p.taken ?? p.loans) as (Taken & { ts?: number })[]).filter((l) => !own(id, l.pool)).map((l) => ({ at: l.ts ?? p.loans.find((x) => x.tx === l.tx)!.ts, ledger: 0, loan: true, repaying: false, pool: id, tx: l.tx, parts: [{ asset: l.pool, amount: Number(l.amount), supply: 0 }] }));
   const start = Object.fromEntries(Object.entries(p.supply_before).map(([a, s]) => [`${id} ${a}`, Number(s.supply)])), worth = (xs: Ask[]) => sum(xs, (x) => usd(p, { pool: x.parts[0].asset, amount: String(x.parts[0].amount) }));

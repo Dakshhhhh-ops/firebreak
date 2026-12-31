@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { decide, type RefPrice, type Verdict } from "../../packages/web/src/lib/decide.ts";
-import { cases, loansOf } from "../attacks-elsewhere/count.ts";
+import { cases, loansOf, savedPrices } from "../attacks-elsewhere/count.ts";
 import { pricesOf, quiet as saved, summary, verdicts } from "../attacks-elsewhere/quiet.ts";
 import { judge, loadFeed, type Request, together } from "../real-loans/recompute.ts";
 
@@ -30,10 +30,10 @@ export const ruleWith = (limit_pct: number, earlier: number): Rule => (now, row,
 
 /** The prices of a case at the 20th to the last mark before a moment, from everything saved for it. Throws if one is missing. */
 export function olderOf(id: string, earlier: number) {
-  const p = JSON.parse(readFileSync(here(`../attacks-elsewhere/prices/${id}.json`), "utf8")), quiet = saved[id];
-  const marks = [...quiet.prices.map((price: string | null, i: number) => ({ ts: quiet.from + STEP * i, price })), ...(p.rounds ? [] : p.loans.flatMap((l: any) => l.marks))].filter((m) => m.price).sort((a, b) => a.ts - b.ts);
+  const p = savedPrices(id), quiet = saved[id];
+  const marks = [...quiet.prices.map((price: string | null, i: number) => ({ ts: quiet.from + STEP * i, price })), ...(p.rounds ? [] : p.loans.flatMap((l) => l.marks))].filter((m): m is { ts: number; price: string } => !!m.price).sort((a, b) => a.ts - b.ts);
   return (at: number): string[] => Array.from({ length: Math.max(0, earlier - 19) }, (_, k) => {
-    const t = at - STEP * (20 + k), change = p.rounds?.findLast((r: any) => r.ts <= t), mark = change ?? marks.findLast((m) => m.ts <= t && m.ts > t - STEP);
+    const t = at - STEP * (20 + k), change = p.rounds?.findLast((r) => r.ts <= t), mark = change ?? marks.findLast((m) => m.ts <= t && m.ts > t - STEP);
     if (!mark) throw new Error(`${id}: no price saved for ${t}`);
     return mark.price;
   });
