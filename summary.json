@@ -1,160 +1,160 @@
 {
- "made_at": "2026-12-31T08:18:45.058Z",
+ "made_at": "2026-12-31T08:28:48.607Z",
  "started_at": "2026-12-27T22:55:00.008Z",
  "ends_at": "2027-01-12T20:00:00Z",
- "last_round_at": "2026-12-31T08:15:00.079Z",
+ "last_round_at": "2026-12-31T08:25:00.084Z",
  "door": "CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO",
  "wasm_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
  "open_pool": "CANN2ODJA6V3QWCG3CB3WBSJM2ZQWQSPWQWQQ3SCR4VXJ25WBVJTKY6T",
  "door_pool": "CDSEHZ2JKNZACV5FURR34VRMVM52YWXPZBWCZDBFI3TTN7PENLO47TJK",
- "rounds": 972,
+ "rounds": 974,
  "disturbed": 20,
  "unfinished": 0,
- "price_tx": "22b723cb3c27179ce601a9dd4486ed75f12029e055f775bfc3a7dce292403a4a",
+ "price_tx": "0fe864f5dc8b15893b070a110bc14189924a327493aeda98df888333fea1febe",
  "ways": [
   {
    "way": "one_loan",
    "label": "one loan of 1,000 sUSDC",
    "open": {
-    "attempts": 952,
-    "paid": 952,
+    "attempts": 954,
+    "paid": 954,
     "refused": 0,
     "other": 0,
-    "usd": 952190.4,
-    "last_tx": "ce4cc4494ff8a06412df4dddbb0da8377cf36c45ce6ed6fa2bd2088641c5f4dc"
+    "usd": 954190.8,
+    "last_tx": "3912f466aa68179f815a212faec8b4bea0fb4f0228f49b573844e69c1ec62176"
    },
    "straight": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "db317e097d0b926bbc21e2fb3399d55434ef326d14826e52d1d40f7ba0f6e7e6"
+    "last_tx": "6e32bbda5231f4ef68d3a57d2df5083459064909a6df62b576bbfc38a6fda749"
    },
    "through_door": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "7feaee3beff63b03d6d4edee99011f80fc8c35e88788d7fabadd381811bf965a"
+    "last_tx": "01809fe6bf168d83ce888cd873d3d5ccfd5ca29ee9575a4a916f101f8ba0bca5"
    }
   },
   {
    "way": "three_loans",
    "label": "February's three loans in one transaction",
    "open": {
-    "attempts": 952,
-    "paid": 952,
+    "attempts": 954,
+    "paid": 954,
     "refused": 0,
     "other": 0,
-    "usd": 10349515.68,
-    "last_tx": "9459c11a22982a9705b5855e855affa6f3a8cd2068bb83bc9931b91f355f01f8"
+    "usd": 10371258.36,
+    "last_tx": "b5c74c35615151a4fd240df5d708543352b70f5db3e7e0cd99c00654ac3850d2"
    },
    "straight": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "9f6b749044facc6ef05583402bb310ef7f79ce564954fee1319fd68db545938c"
+    "last_tx": "b0dd0e75a711f53ad1c0fadd55de3b77822ee9615464cde668621f82a133ace7"
    },
    "through_door": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "96e6872d5a88e40d1ae062ba0801d7948b43ebf95da849a2bf17d76ac7e19d91"
+    "last_tx": "68536f2d01e4a91c5df53a1cc4dbed38935f89dc994a9ffc0141572dacc8438e"
    }
   },
   {
    "way": "flash_loan",
    "label": "a flash loan of 1,000 sUSDC that is never paid back",
    "open": {
-    "attempts": 952,
-    "paid": 952,
+    "attempts": 954,
+    "paid": 954,
     "refused": 0,
     "other": 0,
-    "usd": 952190.4,
-    "last_tx": "6365b1ebb7595728b70159e8123d637a0711085d06f63bbb6d791f5eb01506d9"
+    "usd": 954190.8,
+    "last_tx": "d82ad0d896a3cf6eae82f3776474cd50321388990596149b11fb36c4ff1e1750"
    },
    "straight": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "1299a18bdbe8dbb1acc8d61baca4ec60c579987ea25d7c88e335dd428aea634f"
+    "last_tx": "25d5068ad03de09f04fae193ae71658f3419c05f1bed8a324be7d80cf32a7828"
    },
    "through_door": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "1c61f893a35ff48efa2df8ef16658e7ba5226f91eba0abcc89fa221c476e800f"
+    "last_tx": "1de8502ef0eb0bb300332ecba795cb3623e6dd1e1cb8c0a980cff7b94157d0ae"
    }
   },
   {
    "way": "collateral_out",
    "label": "150 of 153 XLM collateral taken out while owing 10 sUSDC",
    "open": {
-    "attempts": 952,
-    "paid": 952,
+    "attempts": 954,
+    "paid": 954,
     "refused": 0,
     "other": 0,
-    "usd": 150939.6,
-    "last_tx": "f197afc897da0b321bad14a60e4ca69457669b3c50342f651aeccc82ea7bb248"
+    "usd": 151256.7,
+    "last_tx": "09c690fe4c8aa3cbaea931bc426c48dcfc62f8f05ad77f3aea27fe5be528083a"
    },
    "straight": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "cc6fc6decbea10840862f0a12c3881664d8fecccea6315955880985fbdb9b598"
+    "last_tx": "0f8c36ec2fd69c33c5f8a0aa08020cf4ac2e01fcab9971a3fc39f4694b764b2a"
    },
    "through_door": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "352638ee1f4f481950fd1a2c90f5cd67ef70f82739b8d128bde355b8c46d73b9"
+    "last_tx": "bce5d5f30cdeb574f164046fa4dcd560fb36f2ab08b313c01deaa752427495c4"
    }
   },
   {
    "way": "by_allowance",
    "label": "the loan again, through the pool's submit_with_allowance",
    "open": {
-    "attempts": 952,
-    "paid": 952,
+    "attempts": 954,
+    "paid": 954,
     "refused": 0,
     "other": 0,
-    "usd": 952190.4,
-    "last_tx": "cb2bfa03d133e98bd34a5fae1f91fcd70764d2575d2c19b7de1b4e16de087e5b"
+    "usd": 954190.8,
+    "last_tx": "b4a3a5d698695c8b9d0c8f698ae491e1d780d2014004e34ac1278e4bb584834a"
    },
    "straight": {
-    "attempts": 952,
+    "attempts": 954,
     "paid": 0,
-    "refused": 952,
+    "refused": 954,
     "other": 0,
     "usd": 0,
-    "last_tx": "12a2f4eddfe70489821385c9ecf84f8b1e5c389cb126312680f0ba0359a2dcc1"
+    "last_tx": "a5fd3fe81523369fa6a80704240aebe4459e9bc8d8c579345a7b40597f6e3fa1"
    },
    "through_door": null
   }
  ],
- "door_total": "0 of 8,568 paid",
+ "door_total": "0 of 8,586 paid",
  "honest": {
-  "asked": 2856,
-  "paid": 2856,
+  "asked": 2862,
+  "paid": 2862,
   "refused": 0,
-  "last_tx": "12ee5ace6968774d31126aaea5fef257e986ec0f95fafab9c5fef626786eb840"
+  "last_tx": "675502fa5c8110f63453b13976a26485a07d916058f79a0f356b1fea9aa1a68c"
  },
  "not_landed": 0,
- "closed_again": 952,
+ "closed_again": 954,
  "longest_pause_minutes": 30,
  "disturbed_rounds": [
   {
@@ -246,7 +246,7 @@
  ],
  "earlier": [
   {
-   "made_at": "2026-12-31T08:18:45.058Z",
+   "made_at": "2026-12-31T08:28:48.607Z",
    "started_at": "2026-12-27T17:00:00.012Z",
    "ends_at": "2027-01-12T20:00:00Z",
    "last_round_at": "2026-12-27T22:50:00.023Z",
