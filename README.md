@@ -2,10 +2,11 @@
 
 Every few hours a job reads the newest rounds of Reflector's feed that Fixed v2.1 and BLNT Fixed read, from Stellar's public servers, and judges every round since 21 February 2026 again with the lock's rule ([eval/mainnet-replay/replay.ts](https://github.com/Dakshhhhh-ops/firebreak/blob/main/eval/mainnet-replay/replay.ts) `--fetch`). No key, nothing is sent, and the pools don't use the lock. A false refusal is an honest round that the rule refused.
 
-Last read 2026-12-30T22:46:18Z: 89432 rounds up to 2026-12-30 22:45:00 UTC, false refusals 11 (on 4 days), YieldBlox's February loans refused: 3 of 3.
+Last read 2026-12-31T01:23:07Z: 89463 rounds up to 2026-12-31 01:20:00 UTC, false refusals 11 (on 4 days), YieldBlox's February loans refused: 3 of 3.
 
 | Run (UTC) | Result | Newest round | Rounds | False refusals | Why |
 |---|---|---|---|---|---|
+| [2026-12-31 01:23](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52878111365) | read | 2026-12-31 01:20:00 UTC | 89463 | 11 |  |
 | [2026-12-30 22:46](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52855813253) | read | 2026-12-30 22:45:00 UTC | 89432 | 11 |  |
 | [2026-12-30 19:56](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52828298234) | read | 2026-12-30 19:55:00 UTC | 89398 | 11 |  |
 | [2026-12-30 17:16](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52800402313) | read | 2026-12-30 17:15:00 UTC | 89366 | 11 |  |
