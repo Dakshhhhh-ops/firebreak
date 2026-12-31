@@ -1,0 +1,7 @@
+# Pictures in the README, and how each was made
+
+All three were captured on 1 Jan 2027 between 03:31 and 03:35 IST, read-only: no button that sends a transaction was pressed, nothing was signed.
+
+- `proof-check.gif`: the live site's proof page, https://firebreak-stellar.vercel.app/#/proof, checking its claims against Stellar's public servers as it opens, ending on "25 confirmed, 0 failed, 0 couldn't be checked." Recorded with Playwright (Chromium, 1000×700, dark mode), the first 6 s of "Loading…" cut, played 1.5× faster, turned into a GIF with ffmpeg (palettegen/paletteuse) at 800 px wide.
+- `lab-verified-build.png`: Stellar Lab's contract page for lock v3, `CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z`, on the test network (the Lab link in [CLAIMS.md](../../CLAIMS.md)), showing "Verified Build", "Unverified Source Code" and Lab's note that it "confirms build provenance, not source code correctness or safety". Playwright screenshot at 1280×800, cropped; the script stopped if any of those words or the contract ID were missing.
+- `check-cli.gif`: the real output of `npx --yes firebreak-check@0.2.0 XLM` (mainnet read only), run at 03:34 IST and saved with the time of each line. A Playwright page types the command and prints those saved lines at their real spacing; only the ~15 s npm download wait was cut to 1.5 s. The ledger time in the output is the tool's own UTC text.
