@@ -142,7 +142,7 @@ export async function lastRuns(
   const got = { runs, at: now };
   try {
     store?.setItem(key, JSON.stringify(got));
-  } catch {}
+  } catch {} // A browser that keeps nothing asks GitHub again next time.
   return got;
 }
 

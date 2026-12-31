@@ -77,7 +77,7 @@ const runLoans = async () =>
 let turn: Promise<unknown> = Promise.resolve();
 function ask<T>(message: unknown): Promise<T> {
   const mine = turn.then(() => send<T>(message));
-  turn = mine.catch(() => {});
+  turn = mine.catch(() => {}); // A failed question is answered to its own caller; the next one still runs.
   return mine;
 }
 function send<T>(message: unknown): Promise<T> {
