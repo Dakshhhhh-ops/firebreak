@@ -158,6 +158,14 @@
       "says": "The trade that set February's price",
       "ok": true,
       "kind": "exists"
+    },
+    {
+      "hash": "75c4f5dbd24e1eacbcee8f21dcb29b2014ea97b32a2f2e2a377ec444c101d166",
+      "network": "testnet",
+      "claim": "CLAIMS.md:469",
+      "says": "lock v3 refuses the same request (`contract #8`)",
+      "ok": false,
+      "error": "contract #8"
     }
   ]
 }
