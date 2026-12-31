@@ -1,7 +1,7 @@
 name: keep-v3-loop
 # keep-v3-fresh.yml keeps lock v3's two test feeds fresh, but GitHub starts scheduled runs far less often than asked:
 # 15 runs in 20 hours on 30 December 2026, with one gap of 533 minutes. This job runs the same step every 4 minutes
-# for almost 6 hours once it starts, so a single start a night is enough. Same script, no key, a new wallet each time.
+# for almost 6 hours once it starts, and its last step starts the next run, because the schedule above may not fire at all. Same script, no key, a new wallet each time.
 on:
   schedule:
     - cron: "17 */2 * * *"
@@ -15,6 +15,9 @@ jobs:
   loop:
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    permissions:
+      contents: read
+      actions: write # only to start the next run
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -31,3 +34,9 @@ jobs:
             node scripts/keep-v3-fresh.ts || echo "::warning::round at $(date -u +%H:%M) failed"
             sleep 240
           done
+      # One run hands over to the next; the concurrency group keeps it to one at a time. It stops by itself after 31 January 2027.
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%Y%m%d)" -le 20270131 ]; then gh workflow run keep-v3-loop.yml --ref main -R "$GITHUB_REPOSITORY"; fi
