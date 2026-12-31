@@ -324,7 +324,7 @@
       "ok": false,
       "call": "queue",
       "on": "CBNO7L6VB3IVDM4TPAULLXJLMVC2XWPS7UOOIHOC4CIMS3HOIITE5FFE",
-      "error": "auth invalid_action",
+      "error": "auth invalidAction",
       "note": "old_admin signs for itself with two of its three signers"
     },
     "queue_set_policy_new_admin": {
