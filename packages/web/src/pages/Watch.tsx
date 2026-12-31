@@ -79,7 +79,8 @@ export function WatchView({
             <p>
               Every five-minute round from {e.from} to {e.until_round}, judged again by{" "}
               <a href={`${REPO}/blob/main/eval/mainnet-replay/replay.ts`}>eval/mainnet-replay/replay.ts</a> each time{" "}
-              <a href={`${REPO}/blob/main/.github/workflows/evidence-mainnet-replay-log.yml`}>its scheduled job</a> runs.
+              <a href={`${REPO}/blob/main/.github/workflows/evidence-mainnet-replay-log.yml`}>its scheduled job</a>{" "}
+              runs.
             </p>
             <Table label="Rounds per asset" stack>
               <thead>
