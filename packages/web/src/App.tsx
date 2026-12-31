@@ -1,4 +1,5 @@
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { experimentPages } from "./experiments/routes";
 import { stillGoing } from "./lib/done";
 import { moreOn, stopsOn } from "./lib/tour";
 import { TourBar } from "./pages/Run";
@@ -139,18 +140,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
         })),
       ),
     },
-    risk: {
-      name: "Risk",
-      title: "Market risk",
-      experiment: true,
-      Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))),
-    },
-    resilience: {
-      name: "Resilience Lab",
-      title: "Resilience Lab",
-      experiment: true,
-      Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))),
-    },
+    ...experimentPages,
   };
 const stops = stopsOn(Object.keys(pages)),
   more = moreOn(Object.keys(pages));
