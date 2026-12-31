@@ -1,7 +1,17 @@
 {
- "runs": 69,
- "passed": 65,
+ "runs": 70,
+ "passed": 66,
  "newest": [
+  {
+   "at": "2026-12-31T05:25:41.356Z",
+   "ok": true,
+   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "seconds": 30.4,
+   "open": "5fd56e043feebf253738d771048b01c980e0a06254d3a90afe4f915b39581b85",
+   "locked": "4bf87d840b68948b2d047d54417381b0a4c5041603a8d81f3741ec064c520afe",
+   "site": "index-BVnumBxL.js",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52908369372"
+  },
   {
    "at": "2026-12-31T04:25:32.123Z",
    "ok": true,
@@ -21,27 +31,17 @@
    "locked": "9048fd58c3935b163b1d1e1f540161ab806288a6a73d45d65fb098c0c07f064b",
    "site": "index-Dqp24c7e.js",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52893604608"
-  },
-  {
-   "at": "2026-12-31T02:24:54.066Z",
-   "ok": true,
-   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "seconds": 28.6,
-   "open": "29cf6cb0bcf2b6ebca070f8478f6c5b51fae21cc04ec73e9c6e74d1d6cb407e6",
-   "locked": "013d57c4b90eba4a57d72ea765d8839f322692fb706600f416e0b04d4d0e01fd",
-   "site": "index-Dqp24c7e.js",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52886004533"
   }
  ],
  "last_passed": {
-  "at": "2026-12-31T04:25:32.123Z",
+  "at": "2026-12-31T05:25:41.356Z",
   "ok": true,
   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-  "seconds": 31,
-  "open": "1fa1f33275b3ac283122a38c55a06459873a1b4ce72632f15a6210c8e66282e4",
-  "locked": "dc9ecacca21f3380ef009034b084137591ae1e4b2df34987fdc3eeed802ad522",
-  "site": "index-Dqp24c7e.js",
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52901057075"
+  "seconds": 30.4,
+  "open": "5fd56e043feebf253738d771048b01c980e0a06254d3a90afe4f915b39581b85",
+  "locked": "4bf87d840b68948b2d047d54417381b0a4c5041603a8d81f3741ec064c520afe",
+  "site": "index-BVnumBxL.js",
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52908369372"
  },
  "last_fault": null
 }
