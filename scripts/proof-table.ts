@@ -369,7 +369,7 @@ function facts(): string[] {
     ...((f: { hours: number; rounds: { possible: number; live: number }; prices: { live: { judged: number } }; alarms: unknown[] }) => [`${f.hours} hours on live prices: ${f.rounds.live.toLocaleString('en-US')} of ${f.rounds.possible.toLocaleString('en-US')} rounds, ${f.prices.live.judged.toLocaleString('en-US')} prices judged, ${f.alarms.length} alarms`])(json('eval/forward/result.json')),
     // The mainnet replay, eval/mainnet-replay/results.json: node eval/mainnet-replay/replay.ts
     'an honest price at 11 of 88,958 rounds (0.012%)',
-    ...((n: { hours: number; share_pct: number }) => [`no fresh round for ${n.hours} hours, ${n.share_pct}% of the time`])(json('eval/mainnet-replay/results.json').every_day.no_fresh_price),
+    ...((n: { hours: number; share_pct: number; longest_minutes: number }) => [`no fresh round for ${n.hours} hours, ${n.share_pct}% of the time`, `${n.share_pct}% of the time, longest ${n.longest_minutes} minutes`])(json('eval/mainnet-replay/results.json').every_day.no_fresh_price),
     // The earlier lock's code on a copy of mainnet state: .github/workflows/mainnet-copy.yml, run 52501220335 prints the ledger.
     'ledger 66249727', '3e0ff529',
     // Lock v3's code on a copy of mainnet state, beside the earlier lock: the same workflow, run 52515280334 prints the ledger.
@@ -409,11 +409,11 @@ function facts(): string[] {
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */
-const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top|build|read):start[^]*?\1:end -->/g, '');
+const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top|build|read|scope):start[^]*?\1:end -->/g, '');
 function wrongNumbers(pages: string): string[] {
   // Names, links and the numbers of steps are not claims about a number.
   let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||^\d\. |v2\.1/gm, ' ');
-  const claims = read('CLAIMS.md'), problems: string[] = [];
+  const claims = read('CLAIMS.md') + read('docs/archive/EARLIER-LOCKS.md'), problems: string[] = [];
   // The longest one first, so that a short one can't bite a piece out of it.
   for (const fact of facts().sort((a, b) => b.length - a.length)) {
     if (!text.includes(fact)) problems.push(`no page says "${fact}", which is what its source says now`);
@@ -492,13 +492,30 @@ const readBlock = () => {
     `The rest: the website (${under('packages/web/')} files), the evidence (${under('eval/')} files in eval/, and ${copies} saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and ${under('.github/workflows/')} GitHub workflows that check it again.`,
   ];
 };
+/** The product's contracts for an auditor: source lines outside the tests, counted like `wc -l`, and the sha256 of each deployed file, which its testnet record must name. */
+const scopeBlock = () => {
+  const lines = (dir: string) => readdirSync(`${dir}/src`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.rs') && !/^test/.test(f)).reduce((n, f) => n + (read(`${dir}/src/${f}`).match(/\n/g) ?? []).length, 0);
+  const wasm = (file: string, record: string) => {
+    const hash = createHash('sha256').update(readFileSync(`deployments/wasm/${file}`)).digest('hex');
+    if (!read(`deployments/${record}`).includes(hash)) throw new Error(`deployments/${record} does not name ${file}, sha256 ${hash}`);
+    return `\`${hash}\` ([${file}](deployments/wasm/${file}), [record](deployments/${record}))`;
+  };
+  const row = (dir: string, what: string, code: string) => `| [${dir.split('/')[1]}](${dir}/src/lib.rs) | ${what} | ${lines(dir)} | ${code} |`;
+  return [
+    '| Contract | What it is | Source lines, tests left out | Deployed file on testnet, sha256 |', '|---|---|---|---|',
+    row('contracts/firebreak-door', 'The lock, v3', wasm('firebreak_door_v3.wasm', 'testnet-lock-v3.json')),
+    row('contracts/firebreak-policy', 'The policy engine, which the lock asks whether a price is normal', wasm('firebreak_policy.wasm', 'testnet-lock-v3.json')),
+    row('contracts/firebreak-core', 'A library inside both: the price rule and its math', 'built into the two above'),
+    row('contracts/owner-delay', 'Optional: the owner that makes changes wait, version 4', wasm('firebreak_owner_delay_v4.wasm', 'testnet-owner-delay-v4.json')),
+  ];
+};
 /** docs/MORE.md holds the blocks that left the README: their links start from docs/. */
 const inDocs = (lines: string[]) => lines.map((l) => l.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, to: string) => `](${posix.relative('docs', to)})`));
 const readme = read('README.md'), attack = attackBlocks(door);
 const files: Record<string, string> = {
   'README.md': fill(readme, 'top', shortTop()),
   'docs/MORE.md': fill(fill(fill(fill(read('docs/MORE.md'), 'top', inDocs(topBlock())), 'numbers', inDocs(numbersBlock())), 'build', inDocs(buildBlock())), 'pair', inDocs(pairBlock(true))),
-  'JUDGE.md': fill(fill(read('JUDGE.md'), 'top', topBlock()), 'read', readBlock()),
+  'JUDGE.md': fill(fill(fill(read('JUDGE.md'), 'top', topBlock()), 'read', readBlock()), 'scope', scopeBlock()),
   'docs/JUDGE-MORE.md': fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)),
   'eval/numbers.json': `${JSON.stringify(numbers(), null, 2)}\n`,
   ...Object.fromEntries(still().map((n, i) => [`docs/img/number-${i + 1}.svg`, numberPicture(n)])),

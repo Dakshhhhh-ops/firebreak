@@ -1,4 +1,4 @@
-// Every transaction and contract that README.md, JUDGE.md and CLAIMS.md name, read again from the network:
+// Every transaction and contract that README.md, JUDGE.md, CLAIMS.md and its archive docs/archive/EARLIER-LOCKS.md name, read again from the network:
 //   node scripts/verify-claims.ts
 // No key, no install, Node 22.18 or newer: it uses Node's own fetch and crypto, and reads the network's binary format (XDR) itself.
 // What each claim should come to is taken from the records in deployments/*.json, never from the pages. A claim that no record
@@ -15,7 +15,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
-const DOCS = ['README.md', 'JUDGE.md', 'CLAIMS.md'];
+const DOCS = ['README.md', 'JUDGE.md', 'CLAIMS.md', 'docs/archive/EARLIER-LOCKS.md'];
 const NET = {
   testnet: { horizon: 'https://horizon-testnet.stellar.org', rpc: 'https://soroban-testnet.stellar.org', passphrase: 'Test SDF Network ; September 2015' },
   mainnet: { horizon: 'https://horizon.stellar.org', rpc: 'https://mainnet.sorobanrpc.com', passphrase: 'Public Global Stellar Network ; September 2015' },
