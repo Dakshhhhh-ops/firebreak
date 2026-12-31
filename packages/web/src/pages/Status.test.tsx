@@ -57,7 +57,7 @@ test("a workflow's row: its schedule from its file, its last run, its link", () 
   expect(workflowRow(ci, null, [], NOW)).toMatchObject({ light: "amber", href: null });
 });
 
-test("one read of main's runs, one more only for a workflow not in it, kept ten minutes; GitHub's limit is told apart", async () => {
+test("one read of main's runs, one more only for a workflow not in it, kept ten minutes; GitHub's limit is told apart, and then the saved answer is shown", async () => {
   const kept = new Map<string, string>(),
     store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
   const asked: string[] = [];
@@ -89,6 +89,8 @@ test("one read of main's runs, one more only for a workflow not in it, kept ten 
   const e = await lastRuns(limited, null, NOW).catch((x) => x);
   expect(e).toBeInstanceOf(RateLimited);
   expect(e).toMatchObject({ reset: 1798713600 });
+  // Over the limit, the last answer this browser saved comes back, however old.
+  expect((await lastRuns(limited, store, NOW + 60 * MIN)).at).toBe(NOW + 11 * MIN);
 });
 
 test("the board: one row per part, the summary counts only green, every row links its evidence", () => {

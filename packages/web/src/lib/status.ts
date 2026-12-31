@@ -102,12 +102,13 @@ const API = `https://api.github.com/repos/${REPO}/actions`;
  */
 export async function lastRuns(
   get: typeof fetch = fetch,
-  store: Pick<Storage, "getItem" | "setItem"> | null = globalThis.sessionStorage ?? null,
+  store: Pick<Storage, "getItem" | "setItem"> | null = globalThis.localStorage ?? null,
   now = Date.now(),
 ): Promise<{ runs: Record<string, Run | null>; at: number }> {
   const key = "firebreak.status.runs";
+  let kept: { runs: Record<string, Run | null>; at: number } | null = null;
   try {
-    const kept = JSON.parse(store?.getItem(key) ?? "null") as { runs: Record<string, Run | null>; at: number } | null;
+    kept = JSON.parse(store?.getItem(key) ?? "null");
     if (kept && now - kept.at < KEEP) return kept;
   } catch {} // A cache that can't be read is asked again.
   const ask = async (url: string) => {
@@ -120,17 +121,23 @@ export async function lastRuns(
     if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
     return ((await r.json()) as { workflow_runs: Run[] }).workflow_runs;
   };
-  const main = await ask(`${API}/runs?branch=main&status=completed&per_page=100`);
   const runs: Record<string, Run | null> = {};
-  for (const w of WORKFLOWS) {
-    const found = main.find((r) => r.path === `.github/workflows/${w.file}`);
-    // A run on main counts for every workflow; one started from another branch only for those never run on main.
-    runs[w.file] =
-      found ??
-      (
-        await ask(`${API}/workflows/${w.file}/runs?per_page=1&status=completed${w.anyBranch ? "" : "&branch=main"}`)
-      )[0] ??
-      null;
+  try {
+    const main = await ask(`${API}/runs?branch=main&status=completed&per_page=100`);
+    for (const w of WORKFLOWS) {
+      const found = main.find((r) => r.path === `.github/workflows/${w.file}`);
+      // A run on main counts for every workflow; one started from another branch only for those never run on main.
+      runs[w.file] =
+        found ??
+        (
+          await ask(`${API}/workflows/${w.file}/runs?per_page=1&status=completed${w.anyBranch ? "" : "&branch=main"}`)
+        )[0] ??
+        null;
+    }
+  } catch (e) {
+    // Over GitHub's hourly limit, the last answer this browser saved is shown, with its age.
+    if (e instanceof RateLimited && kept) return kept;
+    throw e;
   }
   const got = { runs, at: now };
   try {
