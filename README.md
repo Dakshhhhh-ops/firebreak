@@ -2,21 +2,21 @@
 
 The same attack on two equal pools about every five minutes, one of them with the price door. The rules were written before the first round: [docs/ATTACK-LOG.md](https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/ATTACK-LOG.md). The log ends on 2027-01-12 20:00 UTC.
 
-**944 rounds** from 2026-12-27 22:55 to 2026-12-31 05:55 UTC, 20 of them disturbed. 0 more never finished. Door `CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO`, code `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`.
+**946 rounds** from 2026-12-27 22:55 to 2026-12-31 06:05 UTC, 20 of them disturbed. 0 more never finished. Door `CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO`, code `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`.
 
 | Attack at the bad price | Pool without the door | Pool with the door, straight past it | Through the door |
 |---|---|---|---|
-| one loan of 1,000 sUSDC | paid 924 of 924 | paid 0 of 924 | paid 0 of 924 |
-| February's three loans in one transaction | paid 924 of 924 | paid 0 of 924 | paid 0 of 924 |
-| a flash loan of 1,000 sUSDC that is never paid back | paid 924 of 924 | paid 0 of 924 | paid 0 of 924 |
-| 150 of 153 XLM collateral taken out while owing 10 sUSDC | paid 924 of 924 | paid 0 of 924 | paid 0 of 924 |
-| the loan again, through the pool's submit_with_allowance | paid 924 of 924 | paid 0 of 924 | the door has no such function |
+| one loan of 1,000 sUSDC | paid 926 of 926 | paid 0 of 926 | paid 0 of 926 |
+| February's three loans in one transaction | paid 926 of 926 | paid 0 of 926 | paid 0 of 926 |
+| a flash loan of 1,000 sUSDC that is never paid back | paid 926 of 926 | paid 0 of 926 | paid 0 of 926 |
+| 150 of 153 XLM collateral taken out while owing 10 sUSDC | paid 926 of 926 | paid 0 of 926 | paid 0 of 926 |
+| the loan again, through the pool's submit_with_allowance | paid 926 of 926 | paid 0 of 926 | the door has no such function |
 
-The pool without the door paid out 12,964,173 USD, the pool with the door 0 USD.
+The pool without the door paid out 12,992,234 USD, the pool with the door 0 USD.
 
-Normal loans through the door: 2,772 asked, 2,772 paid, 0 refused.
+Normal loans through the door: 2,778 asked, 2,778 paid, 0 refused.
 
-The door was closed again after 924 of 944 rounds: the pool's minimum collateral was back at the largest number there is. 0 attacks never reached a ledger after the bad price and are not counted above. The longest pause between two rounds was 30 minutes.
+The door was closed again after 926 of 946 rounds: the pool's minimum collateral was back at the largest number there is. 0 attacks never reached a ledger after the bad price and are not counted above. The longest pause between two rounds was 30 minutes.
 
 - Test network, invented prices, our own pools, a contract nobody has audited.
 - There are two pairs of pools from the same script, with the same door code: the log attacks only its own (deployments/testnet-attack.json), because a round rewrites the prices and would spoil the attack of a visitor on the other (deployments/testnet-door.json).
