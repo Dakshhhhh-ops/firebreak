@@ -238,7 +238,7 @@ export async function standIns(helper: Wallet, publisher: Wallet, pools = 1) {
 }
 
 /** Asks the network which code runs at this address. Nothing goes on with a lock that isn't the one above. */
-export async function checkLock(door: string): Promise<void> {
+async function checkLock(door: string): Promise<void> {
   const there = await patiently(async () => { const hash = await chain.wasmHash(door); if (!hash) throw new Error('no answer'); return hash; }, 5).catch(() => null);
   if (there !== LOCK.sha256) throw new Error(`the lock could not be confirmed. The network ${there ? `has the code ${there}` : 'gave no code'} for ${door}, and it should be ${LOCK.sha256}`);
 }

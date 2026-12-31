@@ -65,7 +65,7 @@ export const positionOf = (w: World, side: Side, who: string): Position => w.poo
 export const supplied = (r: Reserve) => (r.b_supply * r.b_rate) / E12;
 export const borrowed = (r: Reserve) => up(r.d_supply, r.d_rate, E12);
 /** The share of the deposits that is lent out, 7 decimals. */
-export function utilization(r: Reserve): bigint {
+function utilization(r: Reserve): bigint {
   const [out, all] = [borrowed(r), supplied(r)];
   return out === 0n ? 0n : out >= all ? E7 : up(out, E7, all);
 }

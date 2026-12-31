@@ -24,7 +24,7 @@ export const encode = (v: V): unknown[] => {
   if (k === 18) return ['address', o.s];
   throw new Error(`no text for a value of kind ${k}, tag ${typeof v === 'bigint' ? tagOf(v) : o.t}`);
 };
-export const PEOPLE = ['0owner', '0lender', '0thief', '0debtor', '0buyer', '0second', '0third', '0fourth', ID.open, ID.locked, ID.receiver, ID.lock];
+const PEOPLE = ['0owner', '0lender', '0thief', '0debtor', '0buyer', '0second', '0third', '0fourth', ID.open, ID.locked, ID.receiver, ID.lock];
 const amount = (v: V | undefined) => (v === undefined ? 0n : BigInt(keyOf(v).split(':')[1]));
 
 class Recorder extends Host {

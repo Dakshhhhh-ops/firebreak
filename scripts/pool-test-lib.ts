@@ -346,7 +346,7 @@ export interface Run {
 }
 const link = (tx: string) => `https://stellar.expert/explorer/testnet/tx/${tx}`;
 /** Where the four cases come from, at the version that we read. */
-export const GUIDE = 'https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md#3-pool-oracle';
+const GUIDE = 'https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md#3-pool-oracle';
 const DOCS = 'https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs';
 
 const linked = (words: string, a: Answer) => (a.tx ? `[${words}](${link(a.tx)})` : `${words} (dry run)`);
