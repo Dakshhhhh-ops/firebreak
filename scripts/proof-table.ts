@@ -360,7 +360,7 @@ function facts(): string[] {
     ])(r.assets_by_setup))(json('eval/census/result.json')),
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
-    'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '"0 failed"', 
+    'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', "at most 2% for each minute of the feed's timeframe, 10% a round on its 5-minute feeds", 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '"0 failed"', 
     '22 calls: 15 by the owner, 1 by whoever pays the insurance, 6 that anyone may send', '22. Anyone: update_status',
     // The night run, ci 52296674900, adds up its jobs' files: node scripts/worst-price-night.ts all 14 <folder>
     '14 jobs made 22,417,075 random calls on 3,698 seeds', '63,660 debts', 'worst-price-night.ts all 14',

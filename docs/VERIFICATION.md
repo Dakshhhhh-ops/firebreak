@@ -24,7 +24,7 @@ The [README](MORE.md#more-proof) names some results. These are all of them, with
 
 **Would it have stopped February?** In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds and [lends again five minutes later](../eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
 
-YieldBlox read Reflector's feed. Since 22 December 2026, by its public code, a price [moves by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together), and the lock with an honest second price refused all 69 rounds. We don't know if every feed has that limit.
+YieldBlox read Reflector's feed. Since 22 December 2026, by its public code, a price [moves by at most 2% for each minute of the feed's timeframe, 10% a round on its 5-minute feeds](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together), and the lock with an honest second price refused all 69 rounds. We don't know if every feed has that limit.
 
 **What the hourly ceiling costs honest people.** It looks at no price. At 5% of what lenders had, it would have refused 45 of 264 real requests. Anybody can use it up, and then new loans wait an hour or two. [More](DOOR.md#what-a-ceiling-costs-honest-people).
 
