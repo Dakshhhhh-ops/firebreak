@@ -39,4 +39,26 @@ It reads the pool every 15 seconds (`--every`), prints a line for each new price
 
 **What it isn't:** a guard. The price can change between this answer and your payment. The rule misses some attacks and gives false alarms. Unaudited, not advice. Node 22 or newer.
 
+## From the source
+
+```sh
+cd packages/web && npm ci && npm run data   # once: the frozen rule's numbers, which the checks import
+cd ../cli && npm install --no-package-lock
+npm test            # offline, on recorded mainnet answers in packages/web/test
+npm run typecheck
+npm run build       # dist/cli.mjs, one file with nothing to install
+```
+
+| File           | Its job                                                                               |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `src/check.ts` | One asset or pool: runs the site's `/api/price` or `/api/verdict` code, the codes     |
+| `src/alarm.ts` | The lender alarm's logic, shared with the site's `#/alarm` page                       |
+| `src/watch.ts` | The `watch` command: its options, the loop, the webhook                               |
+| `src/main.ts`  | The arguments, the help and the exit codes                                            |
+| `build.mjs`    | Bundles an entry into one file and lists the licences inside; `firebreak-mcp` uses it |
+
+It imports `packages/web/src` and `packages/census/src` by path, so the command and the site run the same code and can't give different answers. The build puts that code inside `dist/cli.mjs`.
+
+`packages/web/src/cli` is a smaller command, `firebreak-price`, that the site serves as a file. It checks assets only and ends with `1` on a refusal, so a script can stop before it pays. This one ends with `0` on any answer and also reads pools.
+
 The MCP server [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) gives the same answers to an AI client. [Code](https://github.com/Dakshhhhh-ops/firebreak/tree/main/packages/cli) · MIT

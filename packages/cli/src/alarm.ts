@@ -3,9 +3,7 @@
 import { Chain, MAINNET_RPC_BACKUP } from "../../census/src/chain";
 import { holdingsOf, poolNow, positionKey, readPositions } from "../../census/src/account";
 import type { Transport } from "../../census/src/transport";
-import { codeOf, REFUSALS } from "./check";
-
-type Body = Record<string, any>;
+import { codeOf, type PoolAnswer, REFUSALS } from "./check";
 
 /** One reading of a pool: which prices the rule would refuse, and when the newest price round was made. */
 export interface Round {
@@ -20,16 +18,16 @@ export interface Round {
 }
 
 /** From a 200 answer of /api/verdict. An asset the pool counts as exactly 1 has no price, so no lock checks it. */
-export function roundOf(body: Body): Round {
-  const checked = (body.assets as Body[]).filter((a) => a.reason !== "no_feed");
-  const feeds = checked.filter((a) => a.feed?.time);
-  const newest = feeds.length ? feeds.reduce((a, b) => (b.feed.time > a.feed.time ? b : a)) : null;
+export function roundOf(body: PoolAnswer): Round {
+  const checked = body.assets.filter((a) => a.reason !== "no_feed");
+  const feeds = checked.flatMap((a) => (a.feed?.time ? [a.feed] : []));
+  const newest = feeds.length ? feeds.reduce((a, b) => (b.time! > a.time! ? b : a)) : null;
   return {
     pool: body.pool,
     name: body.name ?? null,
     ledger: body.ledger,
-    round: newest?.feed.time ?? null,
-    age_seconds: newest?.feed.age_seconds ?? null,
+    round: newest?.time ?? null,
+    age_seconds: newest?.age_seconds ?? null,
     refused: checked
       .filter((a) => a.verdict !== "ok")
       .map((a) => {

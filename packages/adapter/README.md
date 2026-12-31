@@ -17,6 +17,15 @@ It talks only to the app's RPC server and holds no key.
 
 **Tried on the test network:** Blend's app [passed all 19 steps](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52263800144) ([log](blend-ui/run.json)): an honest loan [paid](https://stellar.expert/explorer/testnet/tx/ba0b08cecc8efc23a93785847fdf9cb9d437ca0aebb8bf13c42cba75a87f0edd), one at a false price refused before signing. So did [a script](example.ts), after one stop: we had expected a minimum with 7 decimals, and it has 14. Hostile locks, and the lock with the worst-price rule, we tried only in [tests](test/adapter.test.ts), not in Blend's app.
 
+## Test
+
+```sh
+cd packages/adapter && npm ci
+npm test    # the types, then test/*.test.ts offline: recorded test network answers, and made-up hostile pools and locks
+```
+
+`src/index.ts` is the whole library. `test/adapter.test.ts` runs it against [`test/testnet.json`](test/testnet.json) and against locks that ask for more rights than a request needs. `test/planted.test.ts` holds the tests for the mistakes that Stryker planted and that no other test noticed ([the run](../../eval/planted-bugs/README.md)). [`example.ts`](example.ts) and [`blend-ui/run.ts`](blend-ui/run.ts) run on the test network itself, so they are not part of `npm test`.
+
 ## What it can't do
 
 - Show how much may still leave the pool this hour.

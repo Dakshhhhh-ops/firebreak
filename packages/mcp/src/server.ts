@@ -49,7 +49,9 @@ export const TOOLS = [
   },
 ];
 
-type Json = Record<string, any>;
+type Json = Record<string, unknown>;
+/** A message, its params or a tool's arguments as an object: whatever a client sent, so anything else counts as empty. */
+const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
 const text = (t: string, isError = false, structuredContent?: Json) => ({
   content: [{ type: "text", text: t }],
   ...(structuredContent && { structuredContent }),
@@ -84,15 +86,14 @@ async function call(name: string, args: Json, o: Opts) {
     const r = await check((pool ?? asset)!, o);
     if (pool && r.kind !== "pool" && r.refuses !== null)
       return text(`${pool} is not a Blend v2 pool: no Blend v2 pool factory says it made it.`, true);
-    if (!pool || r.refuses === null || !asset)
+    // r.kind is "pool" here whenever pool is given; the check only tells the compiler.
+    if (!pool || r.refuses === null || r.kind !== "pool" || !asset)
       return text(r.line, r.refuses === null, { refuses: r.refuses, code: r.code, ...r.answer });
     // One asset of the pool, by its name or its address.
-    const a = (r.answer.assets as Json[]).find(
-      (x) => x.asset === asset || String(x.symbol).toLowerCase() === asset.toLowerCase(),
-    );
+    const a = r.answer.assets.find((x) => x.asset === asset || String(x.symbol).toLowerCase() === asset.toLowerCase());
     if (!a)
       return text(
-        `${r.answer.name ?? pool} has no asset ${asset}. It has ${(r.answer.assets as Json[]).map((x) => x.symbol).join(", ")}.`,
+        `${r.answer.name ?? pool} has no asset ${asset}. It has ${r.answer.assets.map((x) => x.symbol).join(", ")}.`,
         true,
       );
     const line = r.line
@@ -114,16 +115,17 @@ async function call(name: string, args: Json, o: Opts) {
 }
 
 /** One JSON-RPC message in, its answer out, or null for a notification. */
-export async function handle(msg: Json, o: Opts = {}): Promise<Json | null> {
-  const { id, method, params = {} } = msg ?? {};
+export async function handle(msg: unknown, o: Opts = {}): Promise<Json | null> {
+  const { jsonrpc, id, method } = obj(msg),
+    params = obj(obj(msg).params);
   const reply = (result: Json) => ({ jsonrpc: "2.0", id, result });
   const fail = (code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
-  if (msg?.jsonrpc !== "2.0" || typeof method !== "string") return fail(-32600, "Not a JSON-RPC 2.0 request.");
+  if (jsonrpc !== "2.0" || typeof method !== "string") return fail(-32600, "Not a JSON-RPC 2.0 request.");
   if (id === undefined) return null;
   switch (method) {
     case "initialize":
       return reply({
-        protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
+        protocolVersion: PROTOCOLS.find((v) => v === params.protocolVersion) ?? PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "firebreak-mcp", title: "Firebreak price check", version: VERSION },
         instructions: `Ask whether Firebreak's lock would refuse a price on Stellar's main network now. ${NOTICE}`,
@@ -134,12 +136,10 @@ export async function handle(msg: Json, o: Opts = {}): Promise<Json | null> {
       return reply({ tools: TOOLS });
     case "tools/call":
       try {
-        return reply(await call(params.name, params.arguments ?? {}, o));
+        return reply(await call(String(params.name), obj(params.arguments), o));
       } catch (e) {
         if (e instanceof Invalid)
-          return params.name && TOOLS.some((t) => t.name === params.name)
-            ? reply(text(e.message, true))
-            : fail(-32602, e.message);
+          return TOOLS.some((t) => t.name === params.name) ? reply(text(e.message, true)) : fail(-32602, e.message);
         return reply(text(`Nothing was judged: ${(e as Error)?.message ?? e}`, true));
       }
     default:
@@ -159,7 +159,7 @@ export function serve(input: NodeJS.ReadableStream, output: NodeJS.WritableStrea
       const line = buffered.slice(0, at).trim();
       buffered = buffered.slice(at + 1);
       if (!line) continue;
-      let msg: Json;
+      let msg: unknown;
       try {
         msg = JSON.parse(line);
       } catch {
