@@ -60,12 +60,12 @@ interface Rates { at: number; b_rate: bigint; d_rate: bigint }
 function pools() {
   const factors: Record<string, { c_factor: bigint; l_factor: bigint }> = {}, rates: Record<string, Rates[]> = {}, deposits: Record<string, number> = {}, written: Record<string, Rates> = {};
   for (const [pool, file] of Object.entries(FILES)) {
-    const reserves = Object.values(POOLS).find((p) => p.name === pool)!.reserves, copy = json(`../rehearsal/${file}.json`).entries.map((e: any) => ({ b: Buffer.from(e.xdr, "base64") })).filter((e: any) => e.b.length < 2000), of = (kind: string) => copy.filter((e: any) => e.b.includes(kind)).map((e: any) => e.b as Buffer);
+    const reserves = Object.values(POOLS).find((p) => p.name === pool)!.reserves, copy = json(`../rehearsal/${file}.json`).entries.map((e: { xdr: string }) => Buffer.from(e.xdr, "base64")).filter((b: Buffer) => b.length < 2000), of = (kind: string): Buffer[] => copy.filter((b: Buffer) => b.includes(kind));
     const index = new Map<string, number>(), key = (b: Buffer) => b.subarray(b.indexOf("Res"), b.indexOf("Res") + 60).toString("latin1").replace(/^Res(Config|Data)\0*/, "").slice(0, 44);
     for (const b of of("ResConfig")) if (b.includes("c_factor")) { const i = Number(field(b, "index")); index.set(key(b), i); factors[`${pool} ${reserves[i]}`] = { c_factor: field(b, "c_factor"), l_factor: field(b, "l_factor") }; }
     for (const b of of("ResData")) if (b.includes("d_rate")) { const k = `${pool} ${reserves[index.get(key(b))!]}`, b_rate = field(b, "b_rate"); deposits[k] = Number((field(b, "b_supply") * b_rate) / RATE); rates[k] = [{ at: Number(field(b, "last_time")), b_rate, d_rate: field(b, "d_rate") }]; }
   }
-  for (const l of lines("../rehearsal/loans.jsonl")) for (const side of ["before", "after"]) for (const [asset, r] of Object.entries<any>(l[side].reserves)) {
+  for (const l of lines("../rehearsal/loans.jsonl")) for (const side of ["before", "after"]) for (const [asset, r] of Object.entries<{ last_time: number; b_rate: string; d_rate: string }>(l[side].reserves)) {
     const pool = Object.keys(FILES).find((p) => FILES[p] === l.pool)!, x = { at: Number(r.last_time), b_rate: BigInt(r.b_rate), d_rate: BigInt(r.d_rate) };
     (rates[`${pool} ${asset}`] ??= []).push(x);
     if (side === "after") written[`${l.tx} ${asset}`] = x;
@@ -79,7 +79,7 @@ function pools() {
 export function realLoans(own = 0) {
   const { factors, rates, deposits, written } = pools(), feeds = { dex: loadFeed("dex"), exchanges: loadFeed("exchanges") };
   const all: Request[] = lines("../real-loans/requests.jsonl"), requests = all.filter((r) => r.pool in FILES), byTx = new Map(requests.map((r) => [`${r.tx} ${r.pool}`, r]));
-  const rehearsed = json("../rehearsal/results.json"), stopped = new Set<string>(Object.values(FILES).flatMap((f) => rehearsed[f].closed_status_2.refused.map((x: any) => x.tx)));
+  const rehearsed = json("../rehearsal/results.json"), stopped = new Set<string>(Object.values(FILES).flatMap((f) => rehearsed[f].closed_status_2.refused.map((x: { tx: string }) => x.tx)));
   const capped = new Set(ceiling(asks(requests, "door"), 0.05, { clock: true, start: deposits }).refused.map((x) => x.ask.tx));
   const judged = lines("positions.jsonl").map((p) => {
     const r = byTx.get(`${p.tx} ${p.pool}`)!;
@@ -135,14 +135,14 @@ function pricesBefore(id: string) {
 }
 /** What the rule would have lent at each of the three loans, if every source had lied and each earlier loan had taken the most it could. In per cent of what was borrowed. */
 export function february() {
-  const ONE = 10n ** 14n, steps = json("../../fixtures/yieldblox-2026-02/requests.json"), loans = pricesBefore("yieldblox-2026-02");
+  const ONE = 10n ** 14n, steps: { tx: string; kind: string; ledger: number; asset: string; amount: string }[] = json("../../fixtures/yieldblox-2026-02/requests.json"), loans = pricesBefore("yieldblox-2026-02");
   const xlm = lines("../../fixtures/recorded-ledgers/yieldblox-2026-02-22.jsonl").filter((r) => r.kind === "price" && r.symbol === "XLM").sort((a, b) => b.ts - a.ts);
   const run = (n: number, factors: Record<string, bigint>) => {
     const debts: Record<string, bigint> = {};
     let lent = 0, real = 0;
     const each = loans.map((l) => {
-      const step = steps.find((s: any) => s.tx === l.tx), row = windowOf<{ ts: number; raw: string }>(xlm.filter((r) => r.closed_at < l.at), n).map((r) => BigInt(r.raw)), high: Record<string, bigint> = { USDC: ONE, XLM: max(row) };
-      const collateral = steps.filter((s: any) => s.kind === "supply_collateral" && s.ledger < step.ledger).reduce((sum: bigint, s: any) => sum + BigInt(s.amount), 0n);
+      const step = steps.find((s) => s.tx === l.tx)!, row = windowOf<{ ts: number; raw: string }>(xlm.filter((r) => r.closed_at < l.at), n).map((r) => BigInt(r.raw)), high: Record<string, bigint> = { USDC: ONE, XLM: max(row) };
+      const collateral = steps.filter((s) => s.kind === "supply_collateral" && s.ledger < step.ledger).reduce((sum, s) => sum + BigInt(s.amount), 0n);
       const { covers, owes } = sides({ collateral: { USTRY: String(collateral) }, debts: Object.fromEntries(Object.entries(debts).map(([a, d]) => [a, String(d)])) }, (a) => ({ b_rate: RATE, d_rate: RATE, c_factor: factors[a], l_factor: factors[a], low: min(windowOf(l.row, n).map((r) => r.price)), high: high[a] ?? 0n }));
       const enough = [l.row, xlm.filter((r) => r.closed_at < l.at)].every((rounds) => windowOf<{ ts: number }>(rounds, 20).length > MIN_HISTORY);
       const most = !enough ? 0n : ((covers - owes) * factors[step.asset]) / FACTOR / high[step.asset], usd = step.asset === "XLM" ? Number(row[0]) / 1e14 : 1;
@@ -208,7 +208,7 @@ function months() {
   for (const [, , ts, x, u, e] of zipped("fixed-external-early")) { add("XLM", ts, x); add("USDC", ts, u); add("EURC", ts, e); }
   for (const [, , ts, x, u] of zipped("etherfuse-reflector-external")) { add("XLM", ts, x); add("USDC", ts, u); }
   for (const [ts, , , e] of zipped("reference-cex")) add("EURC", ts, e);
-  const assets: any[] = json("../../crates/backfill/data/assets.json"), rows = [...zipped("calibration"), ...zipped("holdout")];
+  const assets: ({ name: string; index: number } | null)[] = json("../../crates/backfill/data/assets.json"), rows = [...zipped("calibration"), ...zipped("holdout")];
   for (const symbol of Object.values(POOLS).find((p) => p.name === "YieldBlent")!.reserves) {
     const found = assets.find((a) => a?.name && (a.name === "native" ? "XLM" : a.name.replace(" ", "").split(":")[0]) === symbol);
     if (!found) continue;
