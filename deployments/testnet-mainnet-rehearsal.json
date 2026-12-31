@@ -1,0 +1,446 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "started_at": "2026-12-31T07:53:41.030Z",
+  "command": "node scripts/mainnet-rehearsal.ts --network testnet",
+  "transactions": [
+    {
+      "by": "publisher",
+      "what": "create the price source",
+      "hash": "22d6a226791ddfb5b4e13a8c2860a70bd47f68a2657d95ef0867f17defa67013",
+      "ledger": 6535995,
+      "closed_at": "2026-12-31T07:53:57.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "helper",
+      "what": "issue the test money sUSDC",
+      "hash": "5767f774c5eaec2b9de8a44ca2ebff772556ffb3e86c0966d9cba80459e6ced1",
+      "ledger": 6535995,
+      "closed_at": "2026-12-31T07:53:57.000Z",
+      "ok": true,
+      "call": "CreateContract"
+    },
+    {
+      "by": "helper",
+      "what": "issue the test money sBLND",
+      "hash": "f6917a75f4b5d4f8be754d00533a8952d4f74e262d6fc5b27ca3ca1a7e171b12",
+      "ledger": 6535996,
+      "closed_at": "2026-12-31T07:54:02.000Z",
+      "ok": true,
+      "call": "CreateContract"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the price source may say",
+      "hash": "ca0e5f423ec21f3de1855fddfc1617e3024c439cc7470db16deb23bb86585e41",
+      "ledger": 6535997,
+      "closed_at": "2026-12-31T07:54:07.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCU4WLOGZF453GJ2XTXAQ27B5BKEA4WWJQLYWFKXLSTGTBIPREWUA5NX"
+    },
+    {
+      "by": "helper",
+      "what": "create the exchange pool for the insurance",
+      "hash": "32c546391e1bf6d645b60a62ebf026de4c69fc256439ebc4fcebc8e8ef9b8650",
+      "ledger": 6535997,
+      "closed_at": "2026-12-31T07:54:07.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "publisher",
+      "what": "create the second price source",
+      "hash": "16262909c1cdc4e00edf44e950316774cabbff7f4f25073c7caafa9637760d40",
+      "ledger": 6535998,
+      "closed_at": "2026-12-31T07:54:12.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "helper",
+      "what": "put sBLND and sUSDC in, for 100 shares",
+      "hash": "741adf9d82850ff8219ec3cb3f0e483645b9358fdd5c9a6c14c4931cd0428d30",
+      "ledger": 6535999,
+      "closed_at": "2026-12-31T07:54:17.000Z",
+      "ok": true,
+      "call": "init",
+      "on": "CCAO4IKAAHE3JDKA4Z7RAVFJXFNWVWIVGU72ADIKLPPAHYRVSZJL2LZS"
+    },
+    {
+      "by": "helper",
+      "what": "create Blend's pool factory",
+      "hash": "113d9a9f239772b4860401fbb6a35883d702cbf17608297b7ca07bad09c6b096",
+      "ledger": 6536000,
+      "closed_at": "2026-12-31T07:54:22.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the second price source may say",
+      "hash": "2a6a84237cbe701fbba0e79d5789107174e601186637f9db0d88a8dade027d89",
+      "ledger": 6536000,
+      "closed_at": "2026-12-31T07:54:22.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CB7OIQRBYMBFXLH2WLRGWF7PJPX56SNPVJ7VMIVGRZG4OJ5ASS4QVTWZ"
+    },
+    {
+      "by": "publisher",
+      "what": "create the third price source",
+      "hash": "19a81eb83480bb82a7af41043513cf955aec7f4fba0f74aa74e3ef6ef127d167",
+      "ledger": 6536001,
+      "closed_at": "2026-12-31T07:54:27.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "helper",
+      "what": "create Blend's insurance fund",
+      "hash": "6e0ee3ba98b6d6787ff36bbc072362fa5dc2033ed0c4ff80543ab149082ca1bd",
+      "ledger": 6536001,
+      "closed_at": "2026-12-31T07:54:27.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the third price source may say",
+      "hash": "b22be78b81f17bd4f7011ffd79d488f4154147e77f405f38ed7f0f9bbfeaf63d",
+      "ledger": 6536002,
+      "closed_at": "2026-12-31T07:54:32.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CBGZXWGH5TASIIU245KIV5WSXMUBMJVR2EXQJE3GQMEFMHQFL5OYLGUY"
+    },
+    {
+      "by": "user",
+      "what": "round 1: create-your-policy-engine",
+      "hash": "31ac09c3c177f972fc98c54e4a9e19028a784727aaa367eff144fa652cee05d5",
+      "ledger": 6536005,
+      "closed_at": "2026-12-31T07:54:47.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "user",
+      "what": "round 1: deploy-your-tiny-pool",
+      "hash": "6be9d8a0817a1ce5dad952dbff2926181907af2870fadb9fc685e9642fc40f73",
+      "ledger": 6536006,
+      "closed_at": "2026-12-31T07:54:52.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CC6L3GH3HPMJLNEYTJHBTD5G2URT7E5QARYVI4L2T5B5VEH3QM6RLGES"
+    },
+    {
+      "by": "user",
+      "what": "round 2: queue-set-reserve-for-XLM-on-the-pool",
+      "hash": "372a584a9ae61a401fc2fe08a63da97db2d17cef50a6759776805812570fbf3e",
+      "ledger": 6536010,
+      "closed_at": "2026-12-31T07:55:12.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU"
+    },
+    {
+      "by": "user",
+      "what": "round 2: queue-set-reserve-for-USDC-on-the-pool",
+      "hash": "3b6c13b38cdee0b194f6a4dff1aa42cd2a6ed662dde297a932618972022ba8e4",
+      "ledger": 6536011,
+      "closed_at": "2026-12-31T07:55:17.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU"
+    },
+    {
+      "by": "user",
+      "what": "round 2: create-the-lock",
+      "hash": "d0c2230ec0ae8c9aac8192cb18a9d4b3a12f0c9a151e443574b57aafd990b4ab",
+      "ledger": 6536012,
+      "closed_at": "2026-12-31T07:55:22.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "user",
+      "what": "round 2: set-policy-for-XLM-on-the-policy-engine",
+      "hash": "7bc4b99b92fa4278d5b25ca6948b3e374ff7ded3928560f4fe0033cd9351391f",
+      "ledger": 6536013,
+      "closed_at": "2026-12-31T07:55:27.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD6IXIFM5XECEPOSXGAE76WDSY6HHPW6GAMTSDMZFOA6CTBW2CKGYXT2"
+    },
+    {
+      "by": "user",
+      "what": "round 3: set-reserve-for-XLM-on-the-pool",
+      "hash": "a25546698c1de43411db64a14dd309bb3ea47039fc206902a3853fb4e15e0c05",
+      "ledger": 6536017,
+      "closed_at": "2026-12-31T07:55:47.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU"
+    },
+    {
+      "by": "user",
+      "what": "round 3: set-rule-for-XLM-on-the-lock",
+      "hash": "cc3985a7f093b8cce3fe9d07e4bbb76c668ecd696fdb5fd161b295da141271ee",
+      "ledger": 6536018,
+      "closed_at": "2026-12-31T07:55:52.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CBWJDLCJ7XU2SWT5X25RRIAKU7PJQ5DUTMVY2VXMOUOHIVWBCMLJIHXS"
+    },
+    {
+      "by": "user",
+      "what": "round 3: set-policy-for-USDC-on-the-policy-engine",
+      "hash": "a8be0176732c9dbf316e931378c4f4238232eb7ff1c555523baf1ec8ab3f1089",
+      "ledger": 6536019,
+      "closed_at": "2026-12-31T07:55:57.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD6IXIFM5XECEPOSXGAE76WDSY6HHPW6GAMTSDMZFOA6CTBW2CKGYXT2"
+    },
+    {
+      "by": "user",
+      "what": "round 4: set-reserve-for-USDC-on-the-pool",
+      "hash": "c2d265e168d2b66289fa5b92e3c801ebb1e1a297b962cc90ab19301b642ca7b4",
+      "ledger": 6536023,
+      "closed_at": "2026-12-31T07:56:17.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU"
+    },
+    {
+      "by": "user",
+      "what": "round 4: set-rule-for-USDC-on-the-lock",
+      "hash": "24f156b93040580d4ee08e5311ee66774d61c0140e29c4700ac8a825d390c8cb",
+      "ledger": 6536024,
+      "closed_at": "2026-12-31T07:56:22.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CBWJDLCJ7XU2SWT5X25RRIAKU7PJQ5DUTMVY2VXMOUOHIVWBCMLJIHXS"
+    },
+    {
+      "by": "user",
+      "what": "round 5: propose-admin-on-the-pool",
+      "hash": "3ea424c42b0514263fa149fe58e02dfad89561b0d5f4a92124898d6bf004c855",
+      "ledger": 6536028,
+      "closed_at": "2026-12-31T07:56:42.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU"
+    },
+    {
+      "by": "user",
+      "what": "round 6: install-on-the-lock",
+      "hash": "8ae7cf9e2b56cf913c0f443ff7104212f02213832cf4b36ad717e24646f952e7",
+      "ledger": 6536032,
+      "closed_at": "2026-12-31T07:57:02.000Z",
+      "ok": true,
+      "call": "install",
+      "on": "CBWJDLCJ7XU2SWT5X25RRIAKU7PJQ5DUTMVY2VXMOUOHIVWBCMLJIHXS"
+    },
+    {
+      "by": "helper",
+      "what": "deposit 100 exchange-pool shares on the backstop for the pool",
+      "hash": "f28f73929425140a8f9d2c273dd3395b66e672cb9baf26592ee919a4a6eab2d5",
+      "ledger": 6536037,
+      "closed_at": "2026-12-31T07:57:27.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CD2WNVOKFAMOBVZPXLCMRW4CX2RN6WPR6IYG6EVFECOTKV7UQSIBB675"
+    },
+    {
+      "by": "user",
+      "what": "set_status 3 on the lock: Setup ends",
+      "hash": "b96677b46c8631765195e350a87e2b5726305d1eb9d30a3a4a8ba4a16a7c98a8",
+      "ledger": 6536038,
+      "closed_at": "2026-12-31T07:57:32.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CBWJDLCJ7XU2SWT5X25RRIAKU7PJQ5DUTMVY2VXMOUOHIVWBCMLJIHXS"
+    },
+    {
+      "by": "helper",
+      "what": "update_status on the pool: Blend sees the backstop",
+      "hash": "2d148687c53ba8843b0656bed87b060bc195ccd18ad51e16b59aa2900af11240",
+      "ledger": 6536039,
+      "closed_at": "2026-12-31T07:57:37.000Z",
+      "ok": true,
+      "call": "update_status",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU"
+    },
+    {
+      "by": "helper",
+      "what": "lend 10,000 sUSDC to the pool",
+      "hash": "bf2aeb298d11735fbc48ec6c4f443bc9b2feaf65c477b5a10cfbcca89878d194",
+      "ledger": 6536040,
+      "closed_at": "2026-12-31T07:57:42.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU"
+    },
+    {
+      "by": "borrower",
+      "what": "get ready to receive sUSDC",
+      "hash": "5631ce4b6863b2782b2c47c139d6a4062ba106f29eaee9fae59be28fa2b57e1b",
+      "ledger": 6536042,
+      "closed_at": "2026-12-31T07:57:52.000Z",
+      "ok": true,
+      "call": "changeTrust"
+    },
+    {
+      "by": "borrower",
+      "what": "write normal prices into the price source",
+      "hash": "7e30044a25792db35b286b6dc37b87802716c09ca49c301d51157b28ea9a5949",
+      "ledger": 6536043,
+      "closed_at": "2026-12-31T07:57:57.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCU4WLOGZF453GJ2XTXAQ27B5BKEA4WWJQLYWFKXLSTGTBIPREWUA5NX"
+    },
+    {
+      "by": "borrower",
+      "what": "write normal prices into the second one",
+      "hash": "139923e41f102e34c58d9fd554ecccb920ffb6ece19bfd00ecce557762b47579",
+      "ledger": 6536044,
+      "closed_at": "2026-12-31T07:58:02.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CB7OIQRBYMBFXLH2WLRGWF7PJPX56SNPVJ7VMIVGRZG4OJ5ASS4QVTWZ"
+    },
+    {
+      "by": "borrower",
+      "what": "write normal prices into the third one",
+      "hash": "24039759928c4d8f47208d5f8be1d277b375587489d577ac36cae39fcb6894ab",
+      "ledger": 6536045,
+      "closed_at": "2026-12-31T07:58:07.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBGZXWGH5TASIIU245KIV5WSXMUBMJVR2EXQJE3GQMEFMHQFL5OYLGUY"
+    },
+    {
+      "by": "borrower",
+      "what": "ask the pool for 10 sUSDC with 153 XLM, past the lock",
+      "hash": "ad8e06eed1d1798c604e4e0c2919ab91d0a25c0bd8494033b2d48b61efb526c7",
+      "ledger": 6536047,
+      "closed_at": "2026-12-31T07:58:17.000Z",
+      "ok": false,
+      "call": "submit",
+      "on": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU",
+      "error": "contract #1224"
+    },
+    {
+      "by": "borrower",
+      "what": "ask the lock for 10 sUSDC with 153 XLM",
+      "hash": "462932ed3c8eec1858d0659d5d5e34c65633ce3df41ca8ff9a03c2088fca4589",
+      "ledger": 6536048,
+      "closed_at": "2026-12-31T07:58:22.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CBWJDLCJ7XU2SWT5X25RRIAKU7PJQ5DUTMVY2VXMOUOHIVWBCMLJIHXS"
+    }
+  ],
+  "user": "GD7IHNHK5HJEKKTYNHISWFDSTQH6AO3NHZ7FPTIZJ453SSS4PYLS6S7O",
+  "contracts": {
+    "pool_factory": "CC6L3GH3HPMJLNEYTJHBTD5G2URT7E5QARYVI4L2T5B5VEH3QM6RLGES",
+    "insurance_fund": "CD2WNVOKFAMOBVZPXLCMRW4CX2RN6WPR6IYG6EVFECOTKV7UQSIBB675",
+    "price_source": "CCU4WLOGZF453GJ2XTXAQ27B5BKEA4WWJQLYWFKXLSTGTBIPREWUA5NX",
+    "second_price_source": "CB7OIQRBYMBFXLH2WLRGWF7PJPX56SNPVJ7VMIVGRZG4OJ5ASS4QVTWZ",
+    "third_price_source": "CBGZXWGH5TASIIU245KIV5WSXMUBMJVR2EXQJE3GQMEFMHQFL5OYLGUY",
+    "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "usdc": "CAPKRPHVUNNVXOTDUTXOZIA2N7GX3TZOXN7EOEO6MF4A6X5NDG6XZ7JM",
+    "pool": "CDBLHTS6TKTJBGU62C4OY7RLHWJPEVLLVIYQYFDH3T7QZEUM6RV7JOPU",
+    "lock": "CBWJDLCJ7XU2SWT5X25RRIAKU7PJQ5DUTMVY2VXMOUOHIVWBCMLJIHXS",
+    "engine": "CD6IXIFM5XECEPOSXGAE76WDSY6HHPW6GAMTSDMZFOA6CTBW2CKGYXT2"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "written": [
+        "1-create-your-policy-engine.xdr",
+        "2-deploy-your-tiny-pool.xdr"
+      ]
+    },
+    {
+      "round": 2,
+      "written": [
+        "1-queue-set-reserve-for-XLM-on-the-pool.xdr",
+        "2-queue-set-reserve-for-USDC-on-the-pool.xdr",
+        "3-create-the-lock.xdr",
+        "4-set-policy-for-XLM-on-the-policy-engine.xdr"
+      ]
+    },
+    {
+      "round": 3,
+      "written": [
+        "1-set-reserve-for-XLM-on-the-pool.xdr",
+        "2-set-rule-for-XLM-on-the-lock.xdr",
+        "3-set-policy-for-USDC-on-the-policy-engine.xdr"
+      ]
+    },
+    {
+      "round": 4,
+      "written": [
+        "1-set-reserve-for-USDC-on-the-pool.xdr",
+        "2-set-rule-for-USDC-on-the-lock.xdr"
+      ]
+    },
+    {
+      "round": 5,
+      "written": [
+        "1-propose-admin-on-the-pool.xdr"
+      ]
+    },
+    {
+      "round": 6,
+      "written": [
+        "1-install-on-the-lock.xdr"
+      ]
+    }
+  ],
+  "read_back": {
+    "pool_admin_is_lock": true,
+    "lock_pool_is_pool": true,
+    "lock_installed": true,
+    "engine_assets": [
+      "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "CAPKRPHVUNNVXOTDUTXOZIA2N7GX3TZOXN7EOEO6MF4A6X5NDG6XZ7JM"
+    ],
+    "engine_has_policies": true,
+    "min_collateral": "170141183460469231731687303715884105727",
+    "min_collateral_is_closed": true,
+    "status_after_install": "Setup"
+  },
+  "loans": {
+    "status": "Active",
+    "past_the_lock": {
+      "hash": "ad8e06eed1d1798c604e4e0c2919ab91d0a25c0bd8494033b2d48b61efb526c7",
+      "answer": "contract #1224",
+      "expected": "contract #1224"
+    },
+    "through_the_lock": {
+      "hash": "462932ed3c8eec1858d0659d5d5e34c65633ce3df41ca8ff9a03c2088fca4589",
+      "answer": "Done",
+      "expected": "Done"
+    },
+    "borrower_susdc": "100000000"
+  },
+  "finished_at": "2026-12-31T07:58:23.231Z",
+  "earlier_runs": [
+    {
+      "what": "first run: set_policy for USDC was simulated in the same round as set_policy for XLM, before that one landed, and failed on the ledger (budget exceeded). Since then calls that add to the same list go one asset a round",
+      "failed_tx": "c25570e4bc157c9469c9387411e026332a1f69dd85a906e42f12eed9f04a4758",
+      "pool": null
+    },
+    {
+      "what": "second run: the preparer did not see the landed propose_admin (it read the pool's temporary PropAdmin entry wrongly) and wrote it again; the rehearsal stopped before sending it. All its transactions were ok",
+      "propose_admin_tx": "3f88eb980600c07bb91f0251fffb12bb386eb140b514e3a13fc854006964b0bb",
+      "pool": "CCYVRPW2K3QKPM7FQWTSBMCHMKLU5BQXMU4BREWZYPM4KJPUHXWAVJND"
+    }
+  ]
+}
