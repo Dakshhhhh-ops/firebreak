@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { checkAccount, positionKey } from "../../census/src/account";
 import { MAINNET_RPC_BACKUP } from "../../census/src/chain";
 import { type Recording, replayTransport, type Transport } from "../../census/src/transport";
-import { alertOf, isAlert, readSupply } from "../src/alarm";
+import { alertOf, isAlert, readSupply, supplyLine } from "../src/alarm";
 import { run } from "../src/main";
 import { jumped } from "./recorded";
 
@@ -134,4 +134,27 @@ test("isAlert and alertOf on one reading", async () => {
   expect(isAlert(r, r)).toBe(false);
   expect(isAlert(r, { ...r, refused: [] })).toBe(false);
   expect(alertOf(r, null).text).toMatch(/A warning only: nothing was stopped/);
+});
+
+test("an asset is not a pool: watch says so and ends with 2", async () => {
+  const prices = recorded("price-recorded.json") as { rec: Recording; time: number };
+  const out: string[] = [];
+  const o = { transport: replayTransport(prices.rec), clock: () => prices.time, sleep: async () => {} };
+  expect(await run(["watch", "XLM"], (l) => out.push(l), o)).toBe(2);
+  expect(out).toEqual(["XLM: not a Blend pool the rule can read."]);
+});
+
+test("supplyLine: nothing, one token, several tokens, and a token with no price", () => {
+  const at = { address: LENDER, ledger: 7 };
+  expect(supplyLine({ ...at, tokens: [], usd: 0 })).toBe(`${LENDER} has supplied nothing to this pool (ledger 7).`);
+  expect(supplyLine({ ...at, tokens: [{ symbol: "USDC", amount: 1234.5, usd: 1234.5 }], usd: 1234.5 })).toBe(
+    `${LENDER} has supplied 1,234.5 USDC here, worth $1,234.50 at the pool's own price (ledger 7).`,
+  );
+  const two = [
+    { symbol: "USDC", amount: 10, usd: 10 },
+    { symbol: "XYZ", amount: 3, usd: null },
+  ];
+  expect(supplyLine({ ...at, tokens: two, usd: 10 })).toBe(
+    `${LENDER} has supplied 10 USDC ($10.00), 3 XYZ (no price now) here, $10.00 in all at the pool's own prices (ledger 7).`,
+  );
 });

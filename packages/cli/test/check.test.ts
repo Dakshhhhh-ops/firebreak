@@ -4,7 +4,7 @@ import { Address, xdr } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
 import { type Recording, replayTransport, type Transport } from "../../census/src/transport";
 import { jumped } from "./recorded";
-import { check, explain, LOCK_V3, lockTtl } from "../src/check";
+import { check, codeOf, explain, LOCK_V3, lockTtl } from "../src/check";
 import { run } from "../src/main";
 
 const recorded = (f: string) => JSON.parse(readFileSync(new URL(`../../web/test/${f}`, import.meta.url), "utf8"));
@@ -75,6 +75,8 @@ test("every refusal code is explained, and so is every reason word", () => {
   expect(explain("7304")).toMatch(/^7304 NoSecondSource: /);
   expect(explain("Stale")).toMatch(/^7303 CannotJudge: /);
   expect(explain(1)).toBeNull();
+  // A reason word the table doesn't know can't be judged, so it is never read as a pass.
+  expect(codeOf("a_new_reason")).toBe(7303);
 });
 
 test("the test network's lock v3: the earlier of its instance and its code, as a date, or nothing if unreadable", async () => {

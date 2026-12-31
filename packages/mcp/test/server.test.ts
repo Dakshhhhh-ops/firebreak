@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { expect, test } from "vitest";
 import { type Recording, replayTransport } from "../../census/src/transport";
+import { jumped } from "../../cli/test/recorded";
 import { handle, serve, TOOLS } from "../src/server";
 
 const pool = JSON.parse(
@@ -106,4 +107,18 @@ test("params that are null or not an object are answered, not a crash", async ()
   });
   expect(args!.result.isError).toBe(true);
   expect(await ask(null)).toMatchObject({ error: { code: -32600 } });
+});
+
+test("would_lock_refuse with one asset of a pool: the refused one gets its code, the others pass", async () => {
+  const o = { transport: jumped(), clock: () => closed + 5 };
+  const xlm = (await callTool("would_lock_refuse", { pool: "FixedV2.1", asset: "XLM" }, o)).result;
+  expect(xlm.content[0].text).toMatch(/^FixedV2\.1, XLM: refused, 7302 Abnormal\./);
+  expect(xlm.structuredContent).toMatchObject({ refuses: true, code: 7302, symbol: "XLM" });
+  const usdc = (await callTool("would_lock_refuse", { pool: "FixedV2.1", asset: "USDC" }, o)).result;
+  expect(usdc.structuredContent).toMatchObject({ refuses: false, code: null });
+  const asset = (await callTool("check_price", { asset: "FixedV2.1" }, o)).result;
+  expect([asset.isError, asset.content[0].text]).toEqual([
+    true,
+    "FixedV2.1 is a pool, not an asset. Use would_lock_refuse with pool.",
+  ]);
 });
