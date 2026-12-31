@@ -4,13 +4,14 @@ use super::*;
 use firebreak_door::{Door, DoorClient};
 use firebreak_fixtures::World;
 use firebreak_policy::{
-    Asset as Name, Policy, PolicyEngine, PolicyEngineClient, RefCfg, RefSource,
+    Asset as Name, Mode, Policy, PolicyEngine, PolicyEngineClient, RefCfg, RefSource,
 };
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger, MockAuth, MockAuthInvoke};
 use soroban_sdk::xdr::{Limited, Limits, ReadXdr, ScSpecEntry};
 use soroban_sdk::{vec, Event as _};
 
 const DELAY: u64 = 300;
+const GRACE: u64 = 600;
 const CAP: i128 = 1_000;
 
 /// A price feed that only says how many decimals it has, which is all `set_rule` asks.
@@ -27,12 +28,16 @@ impl Feed {
 struct T {
     e: Env,
     admin: Address,
+    pool: Address,
     asset: Address,
+    policy: Policy,
     lock: DoorClient<'static>,
+    engine: PolicyEngineClient<'static>,
     delay: OwnerDelayClient<'static>,
 }
 
-/// A fresh lock v3 owned by the delay contract, with a policy for one asset in its engine.
+/// A fresh lock v3 owned by the delay contract, with a policy for one asset in its engine,
+/// whose DAO and guardian are the delay contract too.
 fn setup() -> T {
     let e = Env::default();
     e.mock_all_auths();
@@ -41,7 +46,9 @@ fn setup() -> T {
         Address::generate(&e),
         Address::generate(&e),
     );
-    let engine = e.register(PolicyEngine, (Address::generate(&e), Address::generate(&e)));
+    // The lock's owner and the engine's DAO is the delay contract, made after them at a known address.
+    let delay_id = Address::generate(&e);
+    let engine = e.register(PolicyEngine, (&delay_id, &delay_id));
     let second = RefCfg {
         source: RefSource::Sep40(Address::generate(&e), Name::Stellar(asset.clone())),
         max_age: 600,
@@ -61,17 +68,23 @@ fn setup() -> T {
         normal_rounds: 6,
         band_bps: 750,
     };
+    // Fixture only, signed by the mock: the first policy, before the delay contract exists.
     PolicyEngineClient::new(&e, &engine).set_policy(&pool, &asset, &policy);
-    // The lock's owner is the delay contract, made before it at a known address.
-    let delay_id = Address::generate(&e);
     let lock = e.register(Door, (&delay_id, &pool, &engine));
-    e.register_at(&delay_id, OwnerDelay, (&admin, &lock, DELAY));
+    e.register_at(
+        &delay_id,
+        OwnerDelay,
+        (&admin, &lock, &engine, DELAY, GRACE),
+    );
     e.set_auths(&[]); // from here on every signature is real
     T {
         lock: DoorClient::new(&e, &lock),
+        engine: PolicyEngineClient::new(&e, &engine),
         delay: OwnerDelayClient::new(&e, &delay_id),
         admin,
+        pool,
         asset,
+        policy,
         e,
     }
 }
@@ -100,12 +113,38 @@ impl T {
     fn wait(&self, seconds: u64) {
         self.e.ledger().with_mut(|l| l.timestamp += seconds);
     }
+    /// The engine's set_policy for the asset, with a band of `band_bps`.
+    fn set_policy(&self, band_bps: u32) -> Call {
+        let policy = Policy {
+            band_bps,
+            ..self.policy.clone()
+        };
+        engine_call(
+            &self.e,
+            "set_policy",
+            (self.pool.clone(), self.asset.clone(), policy),
+        )
+    }
+    fn band(&self) -> u32 {
+        self.engine
+            .policy(&self.pool, &self.asset)
+            .unwrap()
+            .band_bps
+    }
 }
 
 fn call(e: &Env, name: &str, args: impl IntoVal<Env, Vec<Val>>) -> Call {
     Call {
+        target: Target::Lock,
         name: Symbol::new(e, name),
         args: args.into_val(e),
+    }
+}
+
+fn engine_call(e: &Env, name: &str, args: impl IntoVal<Env, Vec<Val>>) -> Call {
+    Call {
+        target: Target::Engine,
+        ..call(e, name, args)
     }
 }
 
@@ -205,10 +244,14 @@ fn queue_cancel_and_run_each_leave_an_event() {
     let call = t.set_rule();
     let id = t.signed_queue(&t.admin, &call).unwrap();
     let runs_at = t.e.ledger().timestamp() + DELAY;
-    assert_eq!(
-        mine(&t),
-        [QueueCall { id, call, runs_at }.to_xdr(&t.e, &t.delay.address)]
-    );
+    let expires_at = runs_at + GRACE;
+    let queued = QueueCall {
+        id,
+        call,
+        runs_at,
+        expires_at,
+    };
+    assert_eq!(mine(&t), [queued.to_xdr(&t.e, &t.delay.address)]);
     t.wait(DELAY);
     t.delay.run(&id);
     assert_eq!(mine(&t), [RunCall { id }.to_xdr(&t.e, &t.delay.address)]);
@@ -223,7 +266,160 @@ fn queue_cancel_and_run_each_leave_an_event() {
 fn a_delay_of_0_is_refused() {
     let e = Env::default();
     let (admin, lock) = (Address::generate(&e), Address::generate(&e));
-    e.register(OwnerDelay, (&admin, &lock, 0u64));
+    e.register(OwnerDelay, (&admin, &lock, &lock, 0u64, GRACE));
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #10)")]
+fn a_grace_of_0_is_refused() {
+    let e = Env::default();
+    let (admin, lock) = (Address::generate(&e), Address::generate(&e));
+    e.register(OwnerDelay, (&admin, &lock, &lock, DELAY, 0u64));
+}
+
+#[test]
+fn a_call_runs_only_inside_its_window() {
+    let t = setup();
+    let first = t.signed_queue(&t.admin, &t.set_rule()).unwrap();
+    let second = t.signed_queue(&t.admin, &t.set_policy(745)).unwrap();
+    let q = t.delay.get(&first).unwrap();
+    assert_eq!(q.expires_at, q.runs_at + GRACE);
+    // The last second of the window still runs.
+    t.wait(DELAY + GRACE);
+    t.delay.run(&first);
+    assert_eq!(t.lock.rule(&t.asset).unwrap().cap, CAP);
+    // One second later the other call, queued at the same time, is stale.
+    t.wait(1);
+    assert_eq!(t.delay.try_run(&second), Err(Ok(Error::Expired)));
+    assert_eq!(t.band(), 750);
+    t.wait(30 * 86_400);
+    assert_eq!(t.delay.try_run(&second), Err(Ok(Error::Expired)));
+    // It can only be cancelled, by the admin.
+    let invoke = MockAuthInvoke {
+        contract: &t.delay.address,
+        fn_name: "cancel",
+        args: (second,).into_val(&t.e),
+        sub_invokes: &[],
+    };
+    let auth = [MockAuth {
+        address: &t.admin,
+        invoke: &invoke,
+    }];
+    assert_eq!(t.delay.mock_auths(&auth).try_cancel(&second), Ok(Ok(())));
+    assert_eq!(t.delay.try_run(&second), Err(Ok(Error::NotQueued)));
+}
+
+#[test]
+fn a_stale_give_back_is_refused() {
+    let t = setup();
+    let id = t
+        .signed_queue(&t.admin, &call(&t.e, "give_back", (t.admin.clone(),)))
+        .unwrap();
+    t.wait(DELAY + GRACE + 1);
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::Expired)));
+    assert!(t.delay.get(&id).is_some());
+}
+
+#[test]
+fn engine_set_policy_runs_only_after_the_delay() {
+    let t = setup();
+    assert_eq!(t.band(), 750);
+    let id = t.signed_queue(&t.admin, &t.set_policy(745)).unwrap();
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+    t.wait(DELAY - 1);
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+    assert_eq!(t.band(), 750);
+    t.wait(1);
+    t.delay.run(&id); // nobody signs: the engine takes its DAO's own call as authorized
+    assert_eq!(t.band(), 745);
+    // The engine's other DAO calls go the same way.
+    let (pool, asset) = (t.pool.clone(), t.asset.clone());
+    let id = t
+        .signed_queue(
+            &t.admin,
+            &engine_call(
+                &t.e,
+                "set_mode",
+                (pool.clone(), asset.clone(), Mode::Shadow),
+            ),
+        )
+        .unwrap();
+    t.wait(DELAY);
+    t.delay.run(&id);
+    let resolve = engine_call(&t.e, "resolve", (pool.clone(), asset.clone()));
+    let id = t.signed_queue(&t.admin, &resolve).unwrap();
+    t.wait(DELAY);
+    assert!(t.delay.try_run(&id).is_err()); // no open incident: the engine was called, and refused
+    let id = t
+        .signed_queue(&t.admin, &engine_call(&t.e, "remove_policy", (pool, asset)))
+        .unwrap();
+    t.wait(DELAY);
+    t.delay.run(&id);
+    assert!(t.engine.policy(&t.pool, &t.asset).is_none());
+}
+
+#[test]
+fn the_admin_cannot_call_the_engine_directly() {
+    let t = setup();
+    assert_eq!(t.engine.dao(), t.delay.address);
+    assert_eq!(t.engine.guardian(), t.delay.address);
+    let policy = Policy {
+        band_bps: 745,
+        ..t.policy.clone()
+    };
+    let (pool, asset) = (t.pool.clone(), t.asset.clone());
+    let invoke = MockAuthInvoke {
+        contract: &t.engine.address,
+        fn_name: "set_policy",
+        args: (pool.clone(), asset.clone(), policy.clone()).into_val(&t.e),
+        sub_invokes: &[],
+    };
+    let auth = [MockAuth {
+        address: &t.admin,
+        invoke: &invoke,
+    }];
+    assert!(t
+        .engine
+        .mock_auths(&auth)
+        .try_set_policy(&pool, &asset, &policy)
+        .is_err());
+    assert!(t.engine.try_set_policy(&pool, &asset, &policy).is_err()); // unsigned
+    assert!(t.engine.try_remove_policy(&pool, &asset).is_err());
+    assert_eq!(t.band(), 750);
+}
+
+#[test]
+fn a_stranger_cannot_queue_for_the_engine() {
+    let t = setup();
+    let other = Address::generate(&t.e);
+    assert!(t.signed_queue(&other, &t.set_policy(745)).is_err());
+    assert!(t.delay.try_queue(&t.set_policy(745)).is_err()); // unsigned
+    assert_eq!(t.delay.next(), 0);
+}
+
+#[test]
+fn only_the_engine_s_dao_functions_can_be_queued_for_it() {
+    let t = setup();
+    t.e.mock_all_auths();
+    let no = Err(Ok(Error::NotAnOwnerCall));
+    let (pool, asset) = (t.pool.clone(), t.asset.clone());
+    for name in [
+        "trigger", "recover", "check", "set_rule", "install", "upgrade",
+    ] {
+        let c = engine_call(&t.e, name, (pool.clone(), asset.clone()));
+        assert_eq!(t.delay.try_queue(&c), no, "{name}");
+    }
+    let c = engine_call(&t.e, "set_policy", (pool.clone(), asset.clone()));
+    assert_eq!(t.delay.try_queue(&c), no);
+    // The engine's functions are not the lock's, nor the lock's the engine's.
+    let mut on_lock = t.set_policy(745);
+    on_lock.target = Target::Lock;
+    assert_eq!(t.delay.try_queue(&on_lock), no);
+    let mut on_engine = t.set_rule();
+    on_engine.target = Target::Engine;
+    assert_eq!(t.delay.try_queue(&on_engine), no);
+    assert_eq!(t.delay.next(), 0);
+    assert_eq!(t.delay.queue(&t.set_policy(745)), 0);
 }
 
 #[test]
@@ -274,8 +470,13 @@ fn offered() -> P {
     let w = World::new();
     let e = &w.e;
     let (admin, delay_id) = (Address::generate(e), Address::generate(e));
-    let lock = e.register(Door, (&delay_id, &w.pool.address, &Address::generate(e)));
-    e.register_at(&delay_id, OwnerDelay, (&admin, &lock, DELAY));
+    let engine = Address::generate(e); // install and freeze never ask the engine
+    let lock = e.register(Door, (&delay_id, &w.pool.address, &engine));
+    e.register_at(
+        &delay_id,
+        OwnerDelay,
+        (&admin, &lock, &engine, DELAY, GRACE),
+    );
     e.set_auths(&[]);
     let invoke = MockAuthInvoke {
         contract: &w.pool.address,
@@ -572,7 +773,7 @@ fn freeze_never_loosens_from_any_status() {
 fn the_deployed_code_has_no_way_around_the_delay() {
     let code = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../deployments/wasm/firebreak_owner_delay.wasm"
+        "/../../deployments/wasm/firebreak_owner_delay_v3.wasm"
     ))
     .unwrap();
     let mut fns: std::vec::Vec<std::string::String> = specs(&code)

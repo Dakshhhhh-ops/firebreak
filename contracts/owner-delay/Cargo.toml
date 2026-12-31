@@ -1,6 +1,6 @@
 [package]
 name = "firebreak-owner-delay"
-description = "An owner for lock v3 that makes every owner call wait a fixed number of seconds after it was queued; only a stricter pool status runs at once"
+description = "An owner for lock v3 and its policy engine that makes every owner call wait a fixed number of seconds after it was queued, and refuses it once its grace is over; only a stricter pool status runs at once"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

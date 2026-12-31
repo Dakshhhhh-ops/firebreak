@@ -1,13 +1,14 @@
-//! Firebreak owner delay: an owner for lock v3 that makes its owner's changes wait.
+//! Firebreak owner delay: an owner for lock v3 and its policy engine that makes their owner's changes wait.
 //!
-//! Make this contract the lock's owner and every owner call of the lock, `install`
-//! (taking the pool's admin role) included, goes through here: the admin queues
-//! one, and anybody can run it once `delay` seconds have passed. The admin can
-//! cancel a queued call before then; a queued call does not expire, it waits until
-//! it is run or cancelled. The one call that does not wait is `freeze`: the admin
-//! may make the pool's status stricter at once. Every other change, including any
-//! that lifts a freeze, waits the delay.
-//! Nothing here changes the admin, the lock or the delay. Not audited, on testnet only.
+//! Make this contract the lock's owner and the engine's DAO (and guardian), and every
+//! owner call of the lock, `install` (taking the pool's admin role) included, and every
+//! DAO call of the engine, `set_policy` included, goes through here: the admin queues
+//! one, and anybody can run it once `delay` seconds have passed and for `grace` seconds
+//! after that. Later it is refused: a stale call has to be queued again, and wait again.
+//! The admin can cancel a queued call at any time. The one call that does not wait is
+//! `freeze`: the admin may make the pool's status stricter at once. Every other change,
+//! including any that lifts a freeze, waits the delay.
+//! Nothing here changes the admin, the lock, the engine, the delay or the grace. Not audited, on testnet only.
 #![no_std]
 
 use soroban_sdk::{
@@ -30,10 +31,29 @@ const OWNER_CALLS: [(&str, u32); 9] = [
     ("set_require_all_refs", 1),
 ];
 
-/// A call to the lock that its owner may make: one of `OWNER_CALLS` and its arguments.
+/// The policy engine's DAO functions and how many arguments each takes. Nothing else can be
+/// queued for the engine. Its guardian is only the contract it calls to freeze, never a signer.
+const ENGINE_CALLS: [(&str, u32); 4] = [
+    ("set_policy", 3),
+    ("set_mode", 3),
+    ("remove_policy", 2),
+    ("resolve", 2),
+];
+
+/// Which contract a queued call is made to.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Target {
+    Lock,
+    Engine,
+}
+
+/// A call that the owner may make: to the lock one of `OWNER_CALLS`, to the engine one of
+/// `ENGINE_CALLS`, with its arguments.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Call {
+    pub target: Target,
     pub name: Symbol,
     pub args: Vec<Val>,
 }
@@ -44,6 +64,8 @@ pub struct Queued {
     pub call: Call,
     /// The ledger time from which `run` may make the call.
     pub runs_at: u64,
+    /// The last ledger time at which `run` may make it: `runs_at` plus the grace.
+    pub expires_at: u64,
 }
 
 #[contracterror]
@@ -63,6 +85,10 @@ pub enum Error {
     NotStricter = 7,
     /// The constructor refuses a delay of 0.
     NoDelay = 8,
+    /// The call's grace is over: it was not run in time, and can only be cancelled.
+    Expired = 9,
+    /// The constructor refuses a grace of 0.
+    NoGrace = 10,
 }
 
 /// The admin queued call `id`.
@@ -73,6 +99,7 @@ pub struct QueueCall {
     pub id: u32,
     pub call: Call,
     pub runs_at: u64,
+    pub expires_at: u64,
 }
 
 /// The admin cancelled call `id`.
@@ -104,7 +131,9 @@ pub struct Freeze {
 enum Key {
     Admin,
     Lock,
+    Engine,
     Delay,
+    Grace,
     Next,
     /// One persistent entry for each waiting call.
     Call(u32),
@@ -119,14 +148,28 @@ pub struct OwnerDelay;
 
 #[contractimpl]
 impl OwnerDelay {
-    pub fn __constructor(e: Env, admin: Address, lock: Address, delay: u64) -> Result<(), Error> {
+    /// `grace`: how long a call may still run after its delay. A call that waited longer is stale (what the
+    /// admin meant then may not hold now), so it must be queued again in public; scripts/install-lock.ts takes 7 days.
+    pub fn __constructor(
+        e: Env,
+        admin: Address,
+        lock: Address,
+        engine: Address,
+        delay: u64,
+        grace: u64,
+    ) -> Result<(), Error> {
         if delay == 0 {
             return Err(Error::NoDelay);
+        }
+        if grace == 0 {
+            return Err(Error::NoGrace);
         }
         let s = e.storage().instance();
         s.set(&Key::Admin, &admin);
         s.set(&Key::Lock, &lock);
+        s.set(&Key::Engine, &engine);
         s.set(&Key::Delay, &delay);
+        s.set(&Key::Grace, &grace);
         s.set(&Key::Next, &0u32);
         s.extend_ttl(TTL_MIN, TTL_BUMP);
         Ok(())
@@ -135,7 +178,11 @@ impl OwnerDelay {
     /// The admin only. Returns the call's number.
     pub fn queue(e: Env, call: Call) -> Result<u32, Error> {
         admin(&e)?.require_auth();
-        let known = OWNER_CALLS
+        let allowed: &[(&str, u32)] = match call.target {
+            Target::Lock => &OWNER_CALLS,
+            Target::Engine => &ENGINE_CALLS,
+        };
+        let known = allowed
             .iter()
             .any(|(name, n)| call.name == Symbol::new(&e, name) && call.args.len() == *n);
         if !known {
@@ -144,11 +191,13 @@ impl OwnerDelay {
         let s = e.storage().instance();
         let id: u32 = s.get(&Key::Next).ok_or(Error::NotSet)?;
         let delay: u64 = s.get(&Key::Delay).ok_or(Error::NotSet)?;
+        let grace: u64 = s.get(&Key::Grace).ok_or(Error::NotSet)?;
         let runs_at = e
             .ledger()
             .timestamp()
             .checked_add(delay)
             .ok_or(Error::TooBig)?;
+        let expires_at = runs_at.checked_add(grace).ok_or(Error::TooBig)?;
         let next = id.checked_add(1).ok_or(Error::TooBig)?;
         let k = Key::Call(id);
         let p = e.storage().persistent();
@@ -157,16 +206,22 @@ impl OwnerDelay {
             &Queued {
                 call: call.clone(),
                 runs_at,
+                expires_at,
             },
         );
         p.extend_ttl(&k, TTL_MIN, TTL_BUMP);
         s.set(&Key::Next, &next);
         s.extend_ttl(TTL_MIN, TTL_BUMP);
-        e.events().publish_event(&QueueCall { id, call, runs_at });
+        e.events().publish_event(&QueueCall {
+            id,
+            call,
+            runs_at,
+            expires_at,
+        });
         Ok(id)
     }
 
-    /// The admin only.
+    /// The admin only, also after the call's grace is over.
     pub fn cancel(e: Env, id: u32) -> Result<(), Error> {
         admin(&e)?.require_auth();
         take(&e, id)?;
@@ -174,14 +229,27 @@ impl OwnerDelay {
         Ok(())
     }
 
-    /// Anybody, once the delay has passed. The lock sees this contract, its owner, as the caller.
+    /// Anybody, from `runs_at` to `expires_at`. The lock or the engine sees this contract, its owner, as the caller.
     pub fn run(e: Env, id: u32) -> Result<(), Error> {
-        let Queued { call, runs_at } = Self::get(e.clone(), id).ok_or(Error::NotQueued)?;
-        if e.ledger().timestamp() < runs_at {
+        let Queued {
+            call,
+            runs_at,
+            expires_at,
+        } = Self::get(e.clone(), id).ok_or(Error::NotQueued)?;
+        let now = e.ledger().timestamp();
+        if now < runs_at {
             return Err(Error::TooEarly);
         }
+        if now > expires_at {
+            return Err(Error::Expired);
+        }
         take(&e, id)?;
-        e.invoke_contract::<()>(&lock(&e)?, &call.name, call.args);
+        let to = match call.target {
+            Target::Lock => lock(&e)?,
+            Target::Engine => engine(&e)?,
+        };
+        // Val: the engine's `resolve` returns the incident it closed.
+        e.invoke_contract::<Val>(&to, &call.name, call.args);
         e.events().publish_event(&RunCall { id });
         Ok(())
     }
@@ -225,6 +293,13 @@ fn admin(e: &Env) -> Result<Address, Error> {
 
 fn lock(e: &Env) -> Result<Address, Error> {
     e.storage().instance().get(&Key::Lock).ok_or(Error::NotSet)
+}
+
+fn engine(e: &Env) -> Result<Address, Error> {
+    e.storage()
+        .instance()
+        .get(&Key::Engine)
+        .ok_or(Error::NotSet)
 }
 
 /// How much a Blend v2 pool status stops, from nothing to most. 0 and 1 are active.
