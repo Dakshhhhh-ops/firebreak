@@ -14,8 +14,8 @@ import {
   workflowRow,
   type Light,
 } from "../lib/status";
+import { PageHead } from "../PageHead";
 import { Table } from "../ui";
-import { all as claims } from "./Proof";
 
 export interface Board {
   /** Null while that part is read. */
@@ -173,17 +173,24 @@ const evidenceName = (href: string) =>
 
 export function Status() {
   const b = useBoard();
+  // The claim list loads with the proof page, not with the first page that shows the summary line.
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    void import("./Proof").then((m) => setCount(m.all.length));
+  }, []);
   return (
-    <div className="page-copy status-page">
-      <h1>Working now</h1>
-      <p className="lede">
-        Every part of Firebreak, each with its last result and how old it is. Your browser reads them now: the contracts
-        and accounts from Stellar's test network, the workflows from GitHub. Green: it passed, on time for its schedule.
-        Amber: late, or not known now. Red: the last result failed.
-      </p>
+    <div className="status-page">
+      <PageHead tool="status" context="read live">
+        <h1>Working now</h1>
+        <p className="lede">
+          Every part of Firebreak, each with its last result and how old it is. Your browser reads them now: the
+          contracts and accounts from Stellar's test network, the workflows from GitHub. Green: it passed, on time for
+          its schedule. Amber: late, or not known now. Red: the last result failed.
+        </p>
+      </PageHead>
       <StatusBoard board={b} now={b.now} />
       <p>
-        Every claim on its own: <a href="#/proof">the proof page</a> reads all {claims.length} of them again from the
+        Every claim on its own: <a href="#/proof">the proof page</a> reads all {count ?? ""} of them again from the
         network, with the same list as its "Check all".
       </p>
       <p className="muted">

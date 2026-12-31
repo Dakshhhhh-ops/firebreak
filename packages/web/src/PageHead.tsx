@@ -25,6 +25,7 @@ const tools = {
   earlier: ["Earlier versions", "M4 6v5h5M4.6 11a8 8 0 1 1-.4 4M12 8v5l3 2"],
   archive: ["Archive", "M3 5h18v4H3zM5 9v11h14V9M10 13h4"],
   limits: ["What gets through", "M12 3L2 20h20zM12 10v4m0 3v.1"],
+  status: ["Working now", "M4 12h4l2-5 4 10 2-5h4"],
 };
 
 type HeadProps = { tool: keyof typeof tools; context?: string; children: ReactNode };
