@@ -43,6 +43,18 @@ The default build is lock v3, the current version. `--wasm <file>` installs anot
 
 **Lock v3's bill: about 282 XLM ($32) in the first year and 279 XLM in a later one** ([eval/lock-bill.md](../eval/lock-bill.md), for a pool like Fixed v2.1 with three assets and three contracts). The first year includes uploading the code to mainnet, which only the first pool pays for, and creating the contracts. A new pool needs two contracts, not three, so it pays less ([NEW-POOL.md](NEW-POOL.md#what-it-costs)). Fees change with the network's prices. Sources: [NEW-POOL.md, "What it costs"](NEW-POOL.md#what-it-costs), [the mainnet dry run](MAINNET-DRYRUN.md#the-answers).
 
+## What it costs lenders and borrowers
+
+| Who | What it costs |
+|---|---|
+| Lenders | When every price source lies, what a lie can take in an hour is bounded by the hourly ceiling you set ([which ceiling](NEW-POOL.md#which-ceiling)). A higher ceiling lets more out |
+| Borrowers, honest loans | Of 100 real loans that stayed open at the two pools that lend today, the worst-price rule refused 6 of the 94 that the hourly ceiling let through, and the ceiling refused 6 others ([README.md](../README.md), [CLAIMS.md](../CLAIMS.md#real-loans), [REHEARSAL.md](REHEARSAL.md)) |
+| Borrowers, honest prices | False refusals at 11 of 88,958 rounds (0.012%) ([MAINNET-REPLAY.md](MAINNET-REPLAY.md)) |
+| Borrowers, a late feed | Borrowing pauses 0.19% of the time, longest 35.7 minutes ([MAINNET-REPLAY.md](MAINNET-REPLAY.md), [CLAIMS.md](../CLAIMS.md)) |
+| Callers that must change | Apps and liquidator bots: they send loans, and fills that keep the debt, through the lock. Deposits and repayments do not change ([what breaks for each caller](#what-breaks-for-each-caller-and-the-change)) |
+
+All on real mainnet data, read-only.
+
 ## What changes for whom
 
 | Who | What changes |
@@ -95,6 +107,15 @@ On testnet we also ran the owner in two other ways:
 - **An owner delay, version 4** ([contracts/owner-delay](../contracts/owner-delay/src/lib.rs), [record](../deployments/testnet-owner-delay-v4.json)). This contract owns the lock and is the engine's DAO and guardian. With it, freezing is at once; every other change, including any that lifts a freeze, waits the delay. Its admin was a 2-of-3 multisig. [CLAIMS.md](../CLAIMS.md) lists every transaction. [What the owner keeps](NEW-POOL.md#what-the-owner-keeps), [how to take the lock out](NEW-POOL.md#how-to-take-the-lock-out).
 
 **The delay we recommend: at least 24 hours.** Anyone can see a queued change from the moment it is queued. 24 hours is far longer than a watcher or a liquidator needs to react: in our five testnet runs the stop bot's call landed 5 seconds after the price ([INSTALL.md](INSTALL.md#why-would-four-owners-sign-this)). It also leaves time for a freeze to land, and a freeze needs the admin's signers. When Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came 4 h 9 min and 5 h 19 min later ([the data](../packages/census/demand/demand-2026-12-28.md)). This is guidance for the test network. Our own runs used 60 s and 300 s as test values. `install-lock.ts` has no default delay: pass `--owner-delay 86400`. A real run without it is refused; `--no-owner-protection-test-only` allows it on test pools, with a warning.
+
+## Someone using up the hourly ceiling
+
+This is for an owner behind the owner delay.
+
+- **What happens.** Any borrower can borrow up to the hourly ceiling and repay in the same transaction. The lock counts what left the pool, not what came back, so loans are blocked for one to two hours. It costs the blocker little more than fees, and they must come back about once every two clock hours ([DOOR.md](DOOR.md#using-it-up-on-purpose), [JUDGE-MORE.md](JUDGE-MORE.md), test [`a_blocker_pays_almost_nothing_and_the_owner_can_end_it`](../contracts/firebreak-door/src/test/ceiling.rs)).
+- **Raising the ceiling ends it, but not at once here.** `set_rule` raises the ceiling. When the delay contract is the owner, that raise waits the delay like every other change.
+- **Freezing stops all borrowing at once.** With the delay contract as owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay.
+- **How to size the ceiling.** High enough for the pool's honest borrowing in an hour, so that honest loans rarely meet it. Low enough to bound what a lie can take in an hour. The data on honest hourly borrowing at real pools: [NEW-POOL.md, "Which ceiling"](NEW-POOL.md#which-ceiling), [eval/real-loans, "A limit per hour"](../eval/real-loans/README.md#a-limit-per-hour), and [REHEARSAL.md](REHEARSAL.md) (`node eval/real-loans/recompute.ts` counts it again).
 
 ## Go or no-go: a checklist for the pool's owner
 
