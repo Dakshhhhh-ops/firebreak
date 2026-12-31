@@ -26,7 +26,7 @@ const link = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${has
 
 /** Blend's health of a loan of `debt` sUSDC against `xlm` XLM at `price` dollars, with the example's loan rules. Above 1 it can't be liquidated. */
 export function health(xlm: bigint, price: bigint, debt: bigint, example: Settings = JSON.parse(readFileSync(EXAMPLE, 'utf8'))): number {
-  const r = (s: string) => example.assets.find((a) => a.symbol === s)!.reserve as { c_factor: number; l_factor: number };
+  const r = (s: string) => example.assets.find((a) => a.symbol === s)!.reserve as unknown as { c_factor: number; l_factor: number };
   return (Number(xlm) * (Number(price) / Number(DOLLAR)) * (r('XLM').c_factor / 1e7)) / (Number(debt) / (r('USDC').l_factor / 1e7));
 }
 
