@@ -1,5 +1,7 @@
 # Firebreak
 
+Which code is the product, and which is evidence: [CORE.md](CORE.md).
+
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.**
 
 Who would pay for it: a team opening a new pool on Blend's code, about 282 XLM a year ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)), against one false price on 22 February 2026 that let an attacker borrow $10.87 million from one pool on Stellar ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)). We charge no fee, and no pool runs it yet. A new pool gets the whole lock. At the two pools that lend today it can check new loans only, and collateral can still leave at a false price ([why](docs/ADOPT.md)). The free first step: `npx firebreak-check` with the pool's address, read-only on real mainnet data.
@@ -46,16 +48,13 @@ Those two pools hold $105,250,645 of deposits at ledger 66250524, at Reflector's
 
 Lock v3's exact code (`5b65c0b3`) also ran on a copy of mainnet state at ledger 66250751, read-only, nothing sent: honest loans and withdrawals passed; a false-price loan, and a withdrawal only a false price covers, were refused ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334)).
 
-**Live checks, each read by a job, not typed by us:**
+**Live checks:**
 
-- [![replays real mainnet prices, read-only](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDakshhhhh-ops%2Ffirebreak%2Fmainnet-replay-log%2Fbadge.json)](https://github.com/Dakshhhhh-ops/firebreak/tree/mainnet-replay-log) the loan rule on new main-network prices, read-only, every few hours
-- [![robot keeps attacking the lock](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) the public attack log: our robot keeps attacking the test pool with the lock
-- [![thefts paid when every source suddenly lies](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/worst-price-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log) thefts paid while every price source suddenly lies, at our test pools
-- [![deployed lock matches its code](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/proof-live/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/proof-live) the deployed lock matches its source code, and a robot tries to rob it from the site
-- [![counts the tests on main](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDakshhhhh-ops%2Ffirebreak%2Ftest-count%2Fbadge.json)](https://github.com/Dakshhhhh-ops/firebreak/tree/test-count) the tests of `make test`, counted from the test programs by [`scripts/test-count.sh`](scripts/test-count.sh) on every push to main
-- [![plants bugs, tests catch them](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-planted-bugs.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-planted-bugs.yml) bugs we plant on purpose, which our tests must catch
-- [![checks every recorded transaction](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-record.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-record.yml) every recorded transaction checked against the network by `scripts/verify.sh`
-- [![lines of contract code tested](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-coverage.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-coverage.yml) which lines of the contracts the tests reach; red when the lock's lines fall under the floor
+- [![ci](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/ci.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/ci.yml) the tests
+- [![kani](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/kani.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/kani.yml) the machine-checked proofs
+- [Every part's last result](https://firebreak-stellar.vercel.app/#/status), and how old it is, read live
+
+The jobs' public logs, each a branch: [attack-log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), [worst-price-log](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log), [mainnet-replay-log](https://github.com/Dakshhhhh-ops/firebreak/tree/mainnet-replay-log), [proof-live](https://github.com/Dakshhhhh-ops/firebreak/tree/proof-live), [test-count](https://github.com/Dakshhhhh-ops/firebreak/tree/test-count).
 
 GitHub starts scheduled runs when it can, sometimes hours late, so a badge can lag behind: [every workflow](https://github.com/Dakshhhhh-ops/firebreak/actions).
 
