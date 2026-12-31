@@ -13,9 +13,28 @@
 The rest: the website (281 files), the evidence (270 files in eval/, and 1657 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 50 GitHub workflows that check it again.
 <!-- read:end -->
 
+## Scope for an auditor
+
+The product is these contracts ([CORE.md](CORE.md)); everything else is tests and evidence. Lines and hashes are written by `node scripts/proof-table.ts` from the source files and from `deployments/wasm`.
+
+<!-- scope:start (scripts/proof-table.ts) -->
+| Contract | What it is | Source lines, tests left out | Deployed file on testnet, sha256 |
+|---|---|---|---|
+| [firebreak-door](contracts/firebreak-door/src/lib.rs) | The lock, v3 | 777 | `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142` ([firebreak_door_v3.wasm](deployments/wasm/firebreak_door_v3.wasm), [record](deployments/testnet-lock-v3.json)) |
+| [firebreak-policy](contracts/firebreak-policy/src/lib.rs) | The policy engine, which the lock asks whether a price is normal | 953 | `52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5` ([firebreak_policy.wasm](deployments/wasm/firebreak_policy.wasm), [record](deployments/testnet-lock-v3.json)) |
+| [firebreak-core](contracts/firebreak-core/src/lib.rs) | A library inside both: the price rule and its math | 333 | built into the two above |
+| [owner-delay](contracts/owner-delay/src/lib.rs) | Optional: the owner that makes changes wait, version 4 | 371 | `f2b7bf23f0bdd604769e27f2ca7add06a1a8cad62da40c1fff07323833b87e54` ([firebreak_owner_delay_v4.wasm](deployments/wasm/firebreak_owner_delay_v4.wasm), [record](deployments/testnet-owner-delay-v4.json)) |
+<!-- scope:end -->
+
 ## Start here
 
 - **What it is:** a lock for a Blend lending pool. The lock is a contract that the pool's admin is set to. It checks the prices before it passes a request on to the pool. When someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.
+
+> **For a pool's owner**
+> - **What you get:** the lock refuses loans, and collateral withdrawals by accounts in debt, at a sudden false price (behind [the switch](docs/SWITCH.md), new loans only). Your pool's code stays Blend's.
+> - **What it costs:** about 282 XLM a year and 8 transactions ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)).
+> - **What you give up:** apps and liquidator bots must send loans, and fills that keep the debt, to the lock. When the feed is late, the lock refuses every request that needs a price, so borrowing pauses: on real mainnet data, read-only, 0.19% of the time, longest 35.7 minutes ([the replay](docs/MAINNET-REPLAY.md)). Deposits and repayments still go straight to the pool ([which calls need the lock](docs/DOOR.md#how-it-works)).
+> - **The setup we recommend:** a multisig as the owner, behind the owner delay, with a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
 
 **For judges, five ways in** (Stellar's test network, pretend money, no wallet):
 
@@ -36,7 +55,7 @@ The rest: the website (281 files), the evidence (270 files in eval/, and 1657 sa
 
 - **Re-run the whole install yourself:** in Actions, open [full-install](.github/workflows/full-install.yml) and press Run workflow. A fork works, and it uses fresh test keys only. In about four minutes it opens a new pool from our copy of Blend's factory and code and installs the lock. Then it borrows straight from the pool, which Blend refuses, and borrows through the lock, which ends in Done ([a passed run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52940673203)).
 - **Claims and proofs:** [CLAIMS.md](CLAIMS.md) gives one link that proves each claim. Where it loses: [Limits](README.md#limits).
-- **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet we also run the owner as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json), and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change except a freeze wait ([Limits](README.md#limits)).
+- **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet we also run the owner as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json), and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change except a freeze wait ([Limits](README.md#limits), [every owner call and its test](README.md#risk-what-the-locks-owner-can-do)).
 - **Real:** the transactions on the test network, Blend's code ([the same wasm hashes](docs/BLEND-HASHES.md)), Reflector's testnet feed in [one run](deployments/testnet-independent-check.json), lock v3's deployed file, which was built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and real mainnet prices and loans, read-only.
 - **Ours:** the test price feeds that lie in the theft demos, the test pools and the test money. 0 outside users, no audit, one owner key by default.
 - **Who can use it without anyone's permission:** anyone, with `npx firebreak-check <pool>` or the lender alarm; any app, for its own users. Only the full lock needs the pool owner ([the table](README.md#who-can-use-it-and-whose-permission-it-needs)).
@@ -69,7 +88,7 @@ The rest: the website (281 files), the evidence (270 files in eval/, and 1657 sa
 |---|---|
 | Working product (thirty) | [Rob the test pool](https://firebreak-stellar.vercel.app/#/rob) · `node eval/mainnet-replay/replay.ts` · ["Check all"](https://firebreak-stellar.vercel.app/#/proof) · [v3 on a copy of mainnet state, read-only](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52800406920) |
 | Innovation (twenty-five) | [The lock's code](contracts/firebreak-door/src/lib.rs#L635-L708) · [The same false price, N times](#the-same-false-price-stored-n-times) · [Kani proofs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52850641421) · ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) |
-| Market fit (twenty-five) | [Market fit](docs/JUDGE-MORE.md#market-fit) · [Pool deposits](packages/census/dollars/dollars-2026-12-29.json) · [For a pool's owner](docs/ADOPT.md) · [Add it to your protocol](docs/INTEGRATE.md) · [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
+| Market fit (twenty-five) | [Market fit](docs/JUDGE-MORE.md#market-fit) · [Pool deposits](packages/census/dollars/dollars-2026-12-29.json) · [For a pool's owner](docs/ADOPT.md) · [Who installs it first](docs/ADOPT.md#who-installs-this-first-and-why) · [For liquidator bots](docs/ADOPT.md#for-liquidator-bots) · [Add it to your protocol](docs/INTEGRATE.md) · [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
 | Code quality (twenty) | [Planted bugs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52715820198) · [Coverage](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710) · [Byte-for-byte rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) · [CLAIMS.md](CLAIMS.md) · `node scripts/proof-table.ts --check` |
 
 ## What a pool can do today
