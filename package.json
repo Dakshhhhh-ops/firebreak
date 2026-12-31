@@ -1,4 +1,4 @@
 {
   "private": true,
-  "scripts": { "proof": "node scripts/proof.ts" }
+  "scripts": { "proof": "node scripts/proof.ts", "demo": "node demo.ts" }
 }

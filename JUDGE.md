@@ -10,7 +10,7 @@
 5. [eval/mainnet-replay/replay.ts](eval/mainnet-replay/replay.ts): the replay on real mainnet prices, read-only
 6. [docs/ADOPT.md](docs/ADOPT.md): what a pool's owner does and pays, and what breaks for each caller
 
-The rest: the website (279 files), the evidence (270 files in eval/, and 1511 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 50 GitHub workflows that check it again.
+The rest: the website (279 files), the evidence (270 files in eval/, and 1526 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 50 GitHub workflows that check it again.
 <!-- read:end -->
 
 ## Start here
