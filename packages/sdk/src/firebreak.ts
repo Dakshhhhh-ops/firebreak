@@ -48,3 +48,21 @@ export const readAssets = (c: Chain, engine: string, pool: string) => c.view<str
 export const readHold = (c: Chain, guardian: string, pool: string) => c.view<Hold | undefined>(guardian, 'hold', { pool });
 /** 0 if the engine holds no freeze on the pool. */
 export const readHoldId = (c: Chain, guardian: string, pool: string) => c.view<number>(guardian, 'hold_id', { pool });
+
+/** Why the lock refuses, by the number in its answer. Same order as `Why` in contracts/firebreak-door/src/lib.rs. */
+export const LOCK_WHY = ['', 'NoRule', 'Abnormal', 'CannotJudge', 'NoSecondSource', 'PoolPriceDiffers', 'EngineFailed'] as const;
+/** The lock said `Refused`: its transaction succeeded, and nothing was lent. */
+export class RefusedError extends Error {
+  constructor(readonly asset: string, readonly why: number) {
+    super(`Refused by the lock, nothing was lent: ${LOCK_WHY[why] ?? `reason ${why}`} for ${asset}`);
+  }
+}
+/**
+ * Reads the lock's answer to `submit` or `flash_loan`, the `value` of `Chain.invoke`. The network counts a refusal as a success,
+ * so an app that sends a request through the lock must call this: it throws `RefusedError` on `Refused`, and returns on `Done`.
+ */
+export function lockDone(value: unknown): void {
+  const [outcome, asset, why] = Array.isArray(value) ? value : [];
+  if (outcome === 'Refused') throw new RefusedError(String(asset), Number(why));
+  if (outcome !== 'Done') throw new Error(`not an answer of the lock: ${JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? String(v) : v))}`);
+}
