@@ -23,7 +23,7 @@ That is 249 different findings, because Scout reports 8 places twice: 35 fixed, 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
 - The bot's journal used a version of SQLite with a known hole. **Fixed.**
-- Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **15 of 16 fixed.** One stays, [see below](#npm-audit-findings-that-stay).
+- Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **19 of 20 fixed.** One stays, [see below](#npm-audit-findings-that-stay).
 - Our test runs took one helper in whatever version its author had published last. **Fixed.** Every helper now has one exact version.
 - A pool with a strange name could break a table in our census report. **Fixed.**
 - The lock gives no signal when its owner changes a ceiling, and the switch gives none of its own. **Stays**, because a contract on the network can't be changed. [What to read instead](#what-to-read-when-the-lock-is-silent).

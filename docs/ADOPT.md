@@ -30,7 +30,7 @@ The default build is lock v3, the current version; `--wasm <file>` puts in anoth
 | A borrower, for each loan | 0.0019 XLM more |
 | Our install on a test pool, code already there | 0.21 test XLM for the 8 transactions |
 
-About 235 XLM ($27) in the first year and 233 in a later one, for a new pool. Fees change with the network's prices. Sources: [NEW-POOL.md, "What it costs"](NEW-POOL.md#what-it-costs), [the mainnet dry run](MAINNET-DRYRUN.md#the-answers). A pool that is already open pays more, because it needs a third contract: [the bill](../eval/lock-bill.md).
+About 235 XLM ($27) in the first year and 233 in a later one, for a new pool. A pool like Fixed v2.1, with three assets, pays about 282 in the first year ([the bill](WHO-NEEDS-IT.md)). Fees change with the network's prices. Sources: [NEW-POOL.md, "What it costs"](NEW-POOL.md#what-it-costs), [the mainnet dry run](MAINNET-DRYRUN.md#the-answers). A pool that is already open pays more, because it needs a third contract: [the bill](../eval/lock-bill.md).
 
 ## What changes for whom
 

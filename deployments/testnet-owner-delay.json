@@ -26,7 +26,7 @@
       "id": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
       "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
       "tx": "9f9b94c2281b0993415100d7c9f58efdf8c6bc66d3c10caab9a4c76eb44e3937",
-      "note": "Real Blend v2 pool WASM from the factory in testnet.json. Its admin is the lock with the worst-price rule."
+      "note": "Real Blend v2 pool WASM from the factory in testnet.json. Its admin is another lock with the worst-price rule; the lock this delay owns is not installed on it."
     },
     "engine": {
       "id": "CDNACUOMYTPJRAUOTXVMV6RBNLQGCV53FQKHBRCVC6HHVCB6JJFHO64C",

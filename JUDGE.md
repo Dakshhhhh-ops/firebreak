@@ -39,7 +39,7 @@
 
 ## Hard questions
 
-**Why would a pool's owner install it?** The cost is known before: about 282 XLM a year and 8 transactions. Blend has nothing to accept, because Blend's code stays as it is. And the lock does not count on somebody paying lenders back afterwards.
+**Why would a pool's owner install it?** The cost is known before: for a pool like Fixed v2.1, about 282 XLM a year and 8 transactions; a new pool pays a little less ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)). Blend has nothing to accept, because Blend's code stays as it is. And the lock does not count on somebody paying lenders back afterwards.
 
 **What if the lock is wrong?** On real mainnet data, read-only, it refused an honest price at 11 of 88,958 rounds (0.012%). Liquidators who finish in one request go through at any price. The owner takes the lock out with one call, `give_back`, which asks no price ([how to leave](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
 
