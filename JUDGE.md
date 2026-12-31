@@ -1,7 +1,7 @@
 # Judge guide
 
 <!-- read:start (scripts/proof-table.ts) -->
-**What to read, 6 of the repo's 1227 files:**
+**What to read, 6 of the repo's 1229 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
