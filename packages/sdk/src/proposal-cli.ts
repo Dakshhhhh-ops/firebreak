@@ -7,7 +7,7 @@ import { sha256 } from './chain.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
 const testnet = JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8'));
-const { values: a } = parseArgs({ options: { guardian: { type: 'string' }, out: { type: 'string', default: join(root, 'proposals', 'example-yieldblox-guardian.json') } } });
+const { values: a } = parseArgs({ options: { guardian: { type: 'string' }, out: { type: 'string', default: join(root, 'docs', 'proposals', 'example-yieldblox-guardian.json') } } });
 
 const wasm = (p: string) => readFileSync(join(root, p));
 const governorWasm = wasm('vendor/soroban-governor/governor.wasm');
