@@ -67,6 +67,10 @@ You don't hand over money, loan rules or the price source. Your admin contract c
 - **The small amounts are from testnet.** Mainnet charges a new entry for its first 120 days at once. In the record ours paid for 30. From their sizes we expect a stop to cost about 0.16 XLM there, and all the small amounts together to stay below 1 XLM a year. That is worked out, not measured.
 - **Time.** On testnet a script that had all the keys did rows 1 to 11 in 2 min 25 s, and the way out in 15 s. How long real owners need is unknown. For comparison: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came [4 h 9 min and 5 h 19 min later](../packages/census/demand/demand-2026-12-28.md). We don't know when they began to sign.
 
+## The owner delay of the lock: how long
+
+This page installs the stop. If you install [the lock](ADOPT.md) with an owner delay, we recommend **at least 24 hours**. A queued change is public from the moment it is queued. 24 hours is far longer than a watcher or a liquidator needs to react: in our five testnet runs the stop bot's call landed 5 seconds after the price ([INSTALL.md](#why-would-four-owners-sign-this)). It also leaves time for a freeze to land, and a freeze needs the admin's signers: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came 4 h 9 min and 5 h 19 min later ([the data](../packages/census/demand/demand-2026-12-28.md)). This is guidance for the test network. Our own runs used 60 s and 300 s, as test values. `install-lock.ts` has no default delay: pass `--owner-delay 86400`.
+
 ## How you get out
 
 You can leave at any time, also while the pool is stopped. There is no waiting period, and you don't need us.

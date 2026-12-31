@@ -2,6 +2,8 @@
 
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.**
 
+Who would pay for it: a team opening a new pool on Blend's code, about 282 XLM a year ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)). The free first step: `npx firebreak-check` with the pool's address, read-only on real mainnet data.
+
 **Check it in three minutes, on Stellar's test network, with pretend money and no wallet:**
 
 1. **Watch it refuse:** [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). The pool without the lock pays, the pool with lock v3 refuses, and an honest loan goes through, each with its transaction.
@@ -14,27 +16,15 @@
 
 ▶ [The film](https://youtu.be/k7PmEADaBLE)
 
-One press on our page, on Stellar's test network, 28 Dec 2026, with the earlier lock (the same loan rule as lock v3, the current version). Waiting sped up 8 times.
-
 <!-- top:start (scripts/proof-table.ts) -->
-Every price source lied to two equal test pools in the same second. The pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841); the pool with lock v3, the current version, [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e). The lock refuses in one of two ways. A loan not covered at the worst recent price fails, and nothing moves (error #8, as here). A price that jumped, is too old or has no second source that agrees is refused inside a transaction that succeeds, answers `Refused` (`Abnormal`) and lends nothing.
+Every price source lied to two equal test pools in the same second: the pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841), the pool with lock v3 [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e). [Every transaction of that run](CLAIMS.md#the-lock).
 <!-- top:end -->
 
-**With a real price feed:** a new test pool on Blend's code and lock v3 both read Reflector's real test-network feed. The loan at our false second price was [refused](https://stellar.expert/explorer/testnet/tx/319e4f112d3af6e9f0b81e09f67cc1eb2b2fba0e6adca2816487f9bb7e166a90); honest loans before and after it were paid.
+How it works, the run with a real price feed, who pays, and Reflector's cap: [docs/MORE.md](docs/MORE.md#from-the-front-page).
+
+Where it loses, and the hard questions: [JUDGE.md](JUDGE.md#hard-questions).
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
-
-**How:** the lock becomes the pool's admin and sets one Blend setting, `min_collateral`, so high that Blend itself refuses every loan, and every withdrawal of collateral while in debt, that doesn't come through the lock. For a request whose prices pass, the lock lowers it inside the same transaction and raises it again. Blend's code stays as it is, no bot has to watch, and the pool keeps its price feed ([the code](contracts/firebreak-door/src/lib.rs#L635-L708)).
-
-**Who pays, and what:** the pool's owner, about 282 XLM a year for a pool like Fixed v2.1 ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)), against [what one false price took](docs/DETAILS.md#the-incident-22-feb-2026-utc) from one pool on 22 February 2026. Step one is free: `npx firebreak-check` with the pool's address reads the pool on real mainnet data, read-only.
-
-**Who installs it:** first, a team about to open a pool on Blend's code, because the whole lock fits there and a pool keeps its price feed for good ([why that pool first](docs/FIRST-MARKET.md)).
-
-**What anyone can use on the main network today, read-only, no owner needed:** the lock's price check on a Blend pool's real prices, as `npx firebreak-check` with the pool's address, as the MCP server `npx -y firebreak-mcp`, or [on our page](https://firebreak-stellar.vercel.app/#/price).
-
-**Why not just use more price sources?** A pool that is already open can never change its feed. And a feed that takes the price two of three sources agree on follows them when two lie together, with no limit on the loss; the lock's hourly ceiling still sets one ([the comparison](docs/WHY-NOT-A-FEED.md)).
-
-**Doesn't Reflector cap jumps now?** Since 22 December 2026 its code moves a price by at most 2% for each minute of the feed's timeframe, 10% a round on its 5-minute feeds ([the commit](https://github.com/reflector-network/reflector-node/commit/cb138a3)); we don't know if every feed has it. A false price that climbs at that pace was still paid at a pool without the lock after 10 to 20 minutes. The lock with an honest second price refused all 69 rounds; if both sources climb together it pays too, up to its hourly ceiling ([the test](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together)).
 
 ## How to run
 
@@ -53,8 +43,6 @@ The replay: The lock's loan rule refuses all three loans of the 22 February 2026
 Those two pools hold $105,250,645 of deposits at ledger 66250524, at Reflector's prices, read-only. [The data](packages/census/dollars/dollars-2026-12-29.json); rebuild the sum offline with `cd packages/census && npm install && npm run verify`.
 
 Lock v3's exact code (`5b65c0b3`) also ran on a copy of mainnet state at ledger 66250751, read-only, nothing sent: honest loans and withdrawals passed; a false-price loan, and a withdrawal only a false price covers, were refused ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334)).
-
-**The same false price, stored N times:** the YieldBlox pool's setup paid at N=2, lock v3 at N=20 when both sources lie, and never with one honest source ([the table](JUDGE.md#the-same-false-price-stored-n-times)).
 
 **Live checks, each read by a job, not typed by us:**
 

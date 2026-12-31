@@ -6,11 +6,11 @@
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#151515" />
     <meta name="commit" content="%VITE_COMMIT%" />
-    <meta name="description" content="Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool. Try to steal from two test pools in your browser. Pretend money, no wallet." />
+    <meta name="description" content="Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool. Try to steal from two test pools in your browser. Pretend money, no wallet. Check it: https://firebreak-stellar.vercel.app/#/rob, https://firebreak-stellar.vercel.app/#/proof, or node scripts/verify-claims.ts in https://github.com/Dakshhhhh-ops/firebreak." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://firebreak-stellar.vercel.app/" />
     <meta property="og:title" content="Firebreak: a lock for lending pools on Stellar" />
-    <meta property="og:description" content="Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool. Try to steal from two test pools in your browser. Pretend money, no wallet." />
+    <meta property="og:description" content="Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool. Try to steal from two test pools in your browser. Pretend money, no wallet. Check it: https://firebreak-stellar.vercel.app/#/rob, https://firebreak-stellar.vercel.app/#/proof, or node scripts/verify-claims.ts in https://github.com/Dakshhhhh-ops/firebreak." />
     <meta property="og:image" content="https://firebreak-stellar.vercel.app/share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -22,7 +22,15 @@
   </head>
   <body>
     <div id="root"></div>
-    <noscript><p>Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan. This site needs JavaScript. The code, the proofs and every claim: <a href="https://github.com/Dakshhhhh-ops/firebreak">github.com/Dakshhhhh-ops/firebreak</a>.</p></noscript>
+    <noscript>
+      <p>Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan. This site needs JavaScript. Check it in three steps, on Stellar's test network, with pretend money:</p>
+      <ol>
+        <li>Watch it refuse: <a href="https://firebreak-stellar.vercel.app/#/rob">https://firebreak-stellar.vercel.app/#/rob</a></li>
+        <li>Check every claim: <a href="https://firebreak-stellar.vercel.app/#/proof">https://firebreak-stellar.vercel.app/#/proof</a>, press "Check all".</li>
+        <li>In a clone of <a href="https://github.com/Dakshhhhh-ops/firebreak">https://github.com/Dakshhhhh-ops/firebreak</a>, run <code>node scripts/verify-claims.ts</code>.</li>
+      </ol>
+      <p>Every price source lied to two equal test pools. The pool that only compares its two sources paid: <a href="https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841">https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841</a>. The pool with lock v3 refused: <a href="https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e">https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e</a>.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -89,12 +89,17 @@ const WORD: Record<Light, string> = { green: "Working", amber: "Look", red: "Fai
 const ago = (at: number | null, now: number) =>
   at === null ? "not known" : `${duration(Math.max(0, (now - at) / 1000))} ago`;
 
-/** "N/M parts working, checked X ago", or how many are still being read. */
+/** Why a part is not green, in a few words: "late: Site check, last run 7 hours ago". */
+const why = (r: Row, now: number) =>
+  `${r.light === "red" ? "failed" : r.at === null ? "not read" : "late"}: ${r.part}, ${r.at === null ? r.said : `last run ${ago(r.at, now)}`}`;
+
+/** "N/M parts working; late: …; checked X ago", naming each part that is not green, or how many are still being read. */
 export function summary({ rows, read }: Board, now: number) {
   const done = rows.filter((r) => r !== null),
     times = read.filter((t) => t !== null);
   if (done.length < rows.length) return `Reading ${rows.length} parts: ${done.length} done…`;
-  return `${done.filter((r) => r.light === "green").length}/${rows.length} parts working, checked ${ago(Math.min(...times), now)}`;
+  const off = done.filter((r) => r.light !== "green").map((r) => `; ${why(r, now)}`);
+  return `${done.length - off.length}/${rows.length} parts working${off.join("")}; checked ${ago(Math.min(...times), now)}`;
 }
 
 export function StatusLine() {

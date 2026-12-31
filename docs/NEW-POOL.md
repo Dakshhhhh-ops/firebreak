@@ -232,13 +232,13 @@ The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts 
 | | |
 |---|---|
 | Uploading the code of both contracts, once | 96.73 XLM: lock v3 and the engine, as a dry run asks on real mainnet data, read-only ([record](../eval/mainnet-dryrun/66250607/results.json) and [eval/lock-costs.json](../eval/lock-costs.json)) |
-| Storing it, every year | 230 XLM, before the worst-price rule |
+| Storing it, every year | 230 XLM, before the worst-price rule. In [lock v3's bill](../eval/lock-bill.md), with three contracts: 276.2 XLM |
 | Your settings, every year | 2.5 XLM |
 | The other 20 calls, once | about 1 XLM |
 | A borrower, for each loan | 0.0019 XLM more, 0.02 US cents |
 | Insurance | about $3,200, see above |
 
-**About 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** That was measured with the lock before the worst-price rule. The new file is 11% larger, so expect about 11 XLM more a year. The upload already pays for the first 120 days of storage. The yearly figures are what the network keeps; a dry run asks 15% more at first. The 96.73 XLM for the upload is such an asked price. All pools share the code, so only the first one has to pay for it. From [dry runs](../eval/lock-costs.json) and the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. We have no price for an audit.
+**About 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** That was measured with the lock before the worst-price rule. The new file is 11% larger, so expect about 11 XLM more a year. The upload already pays for the first 120 days of storage. The yearly figures are what the network keeps; a dry run asks 15% more at first. The 96.73 XLM for the upload is such an asked price. All pools share the code, so only the first one has to pay for it. From [dry runs](../eval/lock-costs.json) and the test network. [Lock v3's bill](../eval/lock-bill.md), for a pool with three contracts, is about 282 XLM in the first year and 279 XLM in a later one: the figure [ADOPT.md](ADOPT.md#what-it-costs-in-xlm) gives, and an upper bound for a new pool, which needs two. We have no price for an audit.
 
 ## What apps must change
 

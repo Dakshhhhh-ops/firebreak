@@ -24,14 +24,14 @@ The default build is lock v3, the current version; `--wasm <file>` puts in anoth
 | | |
 |---|---|
 | Uploading the code of lock v3 and its policy engine, once | 96.73 XLM: 48.1876906 for the lock ([mainnet dry run, 29 December 2026](../eval/mainnet-dryrun/66250607/results.json)) and 48.5455632 for the engine ([eval/lock-costs.json](../eval/lock-costs.json)). Simulated on real mainnet data, read-only; this is what a dry run asks, 15% more than the network keeps. `node scripts/mainnet-prepare.ts --source <your account>` asks again for today. All pools share the code, so only the first one pays |
-| Storing it, every year | 230 XLM, measured before the worst-price rule |
+| Storing it, every year | 276.2 XLM for the code, which all pools share ([lock v3's bill](../eval/lock-bill.md)) |
 | Your settings, every year | 2.5 XLM |
 | A borrower, for each loan | 0.0019 XLM more |
 | Our install on a test pool, code already there | 0.21 test XLM for the 8 transactions |
 
 **10 calls in 8 transactions.** The dry run lists 10 calls. Calls 1 and 2 upload the code. Where the network has it already, as the test network does, they are skipped, so the install sends 8 transactions. That is why [NEW-POOL.md](NEW-POOL.md#our-run) shows "10 calls" for the dry run and "8 transactions" for the install.
 
-About 235 XLM ($27) in the first year and 233 in a later one, for a new pool. **That was measured with the lock before the worst-price rule.** Lock v3's file is 11% larger, so expect about 11 XLM more a year ([NEW-POOL.md](NEW-POOL.md#what-it-costs)). A pool like Fixed v2.1, with three assets, pays about 282 in the first year ([the bill](WHO-NEEDS-IT.md)). Fees change with the network's prices. Sources: [NEW-POOL.md, "What it costs"](NEW-POOL.md#what-it-costs), [the mainnet dry run](MAINNET-DRYRUN.md#the-answers). A pool that is already open pays more, because it needs a third contract: [the bill](../eval/lock-bill.md).
+**Lock v3's bill: about 282 XLM ($32) in the first year and 279 XLM in a later one** ([eval/lock-bill.md](../eval/lock-bill.md), a pool like Fixed v2.1 with three assets and three contracts). The first year includes putting the code on mainnet, which only the first pool pays, and creating the contracts. A new pool needs two contracts and not three, so it pays less ([NEW-POOL.md](NEW-POOL.md#what-it-costs)). Fees change with the network's prices. Sources: [NEW-POOL.md, "What it costs"](NEW-POOL.md#what-it-costs), [the mainnet dry run](MAINNET-DRYRUN.md#the-answers).
 
 ## What changes for whom
 
@@ -51,14 +51,15 @@ Sources: [DOOR.md, the table](DOOR.md#how-it-works), [NEW-POOL.md, "What apps mu
 
 After the install Blend refuses, by its own `min_collateral` check, every request that leaves a debt and doesn't come through the lock.
 
-| Caller | What fails after the install | The change |
-|---|---|---|
-| A script or bot on Blend's toolkit | `submit` to the pool with a loan, or with collateral out while in debt | The same `submit` arguments to the lock's address, and read `Done` or `Refused` instead of Blend's answer: [two lines and one new case](../examples/borrow-through-the-door.ts) |
-| A web app, Blend's own page too | The same | Blend's web app took 120 added lines in five files, 8 with [our library](../packages/adapter/README.md) ([the change](../examples/blend-ui/README.md)) |
-| A contract that borrows | Its `submit` to the pool | Call the lock's `submit` with the same arguments, and handle `Refused`. Our library doesn't help here |
-| A flash loan not repaid in the same transaction | `flash_loan` to the pool | The lock's `flash_loan`, same arguments |
-| A liquidator that keeps the debt | Its fill to the pool | The lock's `submit`, as for a loan |
-| Deposits, repayments, a fill that repays in the same request, reads of positions | Nothing | None |
+| Caller | What fails after the install | The change | The test, in [blend.rs](../contracts/firebreak-door/src/test/blend.rs) |
+|---|---|---| --- |
+| A script or bot on Blend's toolkit | `submit` to the pool with a loan, or with collateral out while in debt | The same `submit` arguments to the lock's address, and read `Done` or `Refused` instead of Blend's answer: [two lines and one new case](../examples/borrow-through-the-door.ts) | `at_the_maximum_debt_cannot_grow_and_collateral_cannot_leave` |
+| A web app, Blend's own page too | The same | Blend's web app took 120 added lines in five files, 8 with [our library](../packages/adapter/README.md) ([the change](../examples/blend-ui/README.md)) | none in blend.rs; [20 browser steps on the test network](../examples/blend-ui/README.md#what-happened-on-the-test-network) |
+| A contract that borrows | Its `submit` to the pool | Call the lock's `submit` with the same arguments, and handle `Refused`. Our library doesn't help here | `at_the_maximum_debt_cannot_grow_and_collateral_cannot_leave` |
+| A flash loan not repaid in the same transaction | `flash_loan` to the pool | The lock's `flash_loan`, same arguments | `at_the_maximum_debt_cannot_grow_and_collateral_cannot_leave` |
+| A caller of Blend's `submit_with_allowance` | `submit_with_allowance` to the pool, with a loan or with collateral out while in debt. The lock closes it like `submit` | The lock's `submit`, as for a loan | `submit_with_allowance_is_closed_too` |
+| A liquidator that keeps the debt | Its fill to the pool | The lock's `submit`, as for a loan | `a_liquidator_who_keeps_the_debt_needs_the_door` |
+| Deposits, repayments, a fill that repays in the same request, reads of positions | Nothing | None | `at_the_maximum_everything_that_ends_without_debt_works`, `a_liquidator_who_repays_at_once_is_not_held_up` |
 
 ## What you keep, and how to take it out
 
@@ -71,10 +72,12 @@ On testnet we ran the owner two other ways too:
 - **A 2-of-3 multisig account.** Its own key has weight 0, three signers have weight 1 each, and every threshold is 2 ([record](../deployments/testnet-multisig-owner.json)).
 - **An owner delay, version 4** ([contracts/owner-delay](../contracts/owner-delay/src/lib.rs), [record](../deployments/testnet-owner-delay-v4.json)). It owns the lock and is the engine's DAO and guardian. Every change but a freeze waits the delay; a freeze runs at once. Its admin was a 2-of-3 multisig. [CLAIMS.md](../CLAIMS.md) lists every transaction. [What the owner keeps](NEW-POOL.md#what-the-owner-keeps), [how to take the lock out](NEW-POOL.md#how-to-take-the-lock-out).
 
+**The delay we recommend: at least 24 hours.** A queued change is public from the moment it is queued. 24 hours is far longer than a watcher or a liquidator needs to react: in our five testnet runs the stop bot's call landed 5 seconds after the price ([INSTALL.md](INSTALL.md#why-would-four-owners-sign-this)). It also leaves time for a freeze to land, and a freeze needs the admin's signers: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came 4 h 9 min and 5 h 19 min later ([the data](../packages/census/demand/demand-2026-12-28.md)). This is guidance for the test network. Our own runs used 60 s and 300 s, as test values. `install-lock.ts` has no default delay: pass `--owner-delay 86400`.
+
 ## Go or no-go: a checklist for the pool's owner
 
 - [ ] The apps you count on can call the lock. Until they do, none of them can lend from your pool, also not Blend's own page ([what breaks for each caller](#what-breaks-for-each-caller-and-the-change), [NEW-POOL.md](NEW-POOL.md#what-apps-must-change)).
-- [ ] You can pay about 235 XLM in the first year, plus about 11 for lock v3, and 96.73 XLM for the upload if nobody has paid it yet ([what it costs](#what-it-costs-in-xlm)).
+- [ ] You can pay about 282 XLM in the first year, the upload included, and 279 XLM in a later one ([what it costs](#what-it-costs-in-xlm)).
 - [ ] You know the way out: `give_back(to)`, one call, `--remove` ([NEW-POOL.md](NEW-POOL.md#how-to-take-the-lock-out)).
 - [ ] You chose the owner. By default it is one key, with no delay, and it can't change after the install. A multisig account and the owner delay have run on testnet only ([what you keep](#what-you-keep-and-how-to-take-it-out)).
 - [ ] You have a second price source for every asset ([which price sources](#which-price-sources)).

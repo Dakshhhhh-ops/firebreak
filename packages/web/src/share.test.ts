@@ -32,3 +32,20 @@ test("a shared link has the page's own words, and a picture of the recorded run"
   // WhatsApp's limit.
   expect(png.length).toBeLessThan(300_000);
 });
+
+test("without JavaScript the page still has the three steps and the headline transactions, as full links", () => {
+  const noscript = html.match(/<noscript>([^]*)<\/noscript>/)![1];
+  const top = readFileSync(new URL("../../../README.md", import.meta.url), "utf8").match(
+    /<!-- top:start[^]*?<!-- top:end -->/,
+  )![0];
+  const txs = top.match(/https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}/g)!;
+  expect(txs).toHaveLength(2);
+  for (const x of [
+    "https://firebreak-stellar.vercel.app/#/rob",
+    "https://firebreak-stellar.vercel.app/#/proof",
+    "node scripts/verify-claims.ts",
+    "https://github.com/Dakshhhhh-ops/firebreak",
+    ...txs,
+  ])
+    expect(noscript).toContain(x);
+});

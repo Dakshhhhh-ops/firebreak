@@ -98,7 +98,11 @@ test("the board: one row per part, the summary counts only green, every row link
     workflowRow(ci, run("failure", MIN), [], NOW),
   ];
   const board = { rows, read: [NOW - 3 * MIN, NOW - MIN, NOW], limited: null };
-  expect(summary(board, NOW)).toBe("1/3 parts working, checked 3 minutes ago");
+  expect(summary(board, NOW)).toBe(
+    `1/3 parts working; late: ${site.part}, last run 7 hours ago; failed: ${ci.part}, last run 60 seconds ago; checked 3 minutes ago`,
+  );
+  const all = { ...board, rows: [rows[0]], read: [NOW - 3 * MIN] };
+  expect(summary(all, NOW)).toBe("1/1 parts working; checked 3 minutes ago");
   expect(summary({ ...board, rows: [rows[0], null, null] }, NOW)).toBe("Reading 3 parts: 1 done…");
   const html = renderToStaticMarkup(<StatusBoard board={board} now={NOW} />);
   expect(html.match(/<tr class="light-/g)).toHaveLength(3);

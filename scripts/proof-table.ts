@@ -452,6 +452,11 @@ const topBlock = () => {
     `Every price source lied to two equal test pools in the same second. The pool that only compares its two sources [paid](${p.paid}); the pool with lock v3, the current version, [refused](${p.failed}). The lock refuses in one of two ways. A loan not covered at the worst recent price fails, and nothing moves (error #8, as here). A price that jumped, is too old or has no second source that agrees is refused inside a transaction that succeeds, answers \`Refused\` (\`Abnormal\`) and lends nothing.`,
   ];
 };
+/** The pair alone, for the README's first screen; topBlock's whole text is in docs/MORE.md. */
+const shortTop = () => {
+  const p = v3Pair();
+  return [`Every price source lied to two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with lock v3 [refused](${p.failed}). [Every transaction of that run](CLAIMS.md#the-lock).`];
+};
 /** Which build is deployed, below the proof in README.md, so the first screen keeps one line of proof. */
 const buildBlock = () => {
   const lock = v3.contracts.new_lock, before = (worst.contracts as Record<string, { id: string }>).new_lock;
@@ -478,8 +483,8 @@ const readBlock = () => {
 const inDocs = (lines: string[]) => lines.map((l) => l.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, to: string) => `](${posix.relative('docs', to)})`));
 const readme = read('README.md'), attack = attackBlocks(door);
 const files: Record<string, string> = {
-  'README.md': fill(readme, 'top', topBlock()),
-  'docs/MORE.md': fill(fill(fill(read('docs/MORE.md'), 'numbers', inDocs(numbersBlock())), 'build', inDocs(buildBlock())), 'pair', inDocs(pairBlock(true))),
+  'README.md': fill(readme, 'top', shortTop()),
+  'docs/MORE.md': fill(fill(fill(fill(read('docs/MORE.md'), 'top', inDocs(topBlock())), 'numbers', inDocs(numbersBlock())), 'build', inDocs(buildBlock())), 'pair', inDocs(pairBlock(true))),
   'JUDGE.md': fill(fill(read('JUDGE.md'), 'top', topBlock()), 'read', readBlock()),
   'docs/JUDGE-MORE.md': fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)),
   'eval/numbers.json': `${JSON.stringify(numbers(), null, 2)}\n`,
@@ -502,6 +507,11 @@ if (process.argv.includes('--check')) {
   const upload = `${(v3 + json('eval/lock-costs.json').code.find((c: { contract: string }) => c.contract === 'firebreak_policy').upload).toFixed(2)} XLM`;
   const unpriced = ['docs/ADOPT.md', 'docs/NEW-POOL.md', 'CLAIMS.md'].filter((path) => !read(path).includes(upload));
   if (unpriced.length) throw new Error(`${unpriced.join(', ')} should say ${upload} for the upload, which is what its records say now`);
+  // Lock v3's yearly bill, as packages/census writes it into eval/lock-bill.md.
+  const [, first, later] = read('eval/lock-bill.md').match(/The first year is (\d+) XLM and a later one (\d+)\./) ?? [];
+  if (!first) throw new Error('eval/lock-bill.md no longer says what the first year and a later one cost');
+  const unbilled = [`${first} XLM`, `${later} XLM`].filter((x) => !read('docs/ADOPT.md').includes(x));
+  if (unbilled.length) throw new Error(`docs/ADOPT.md should say ${unbilled.join(' and ')}, lock v3's bill in eval/lock-bill.md`);
   // The check checks itself: with one digit changed, any of the numbers must be caught, and so must a link to nowhere.
   for (const fact of facts()) if (!wrongNumbers(prose(pages).replaceAll(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
   if (deadLinks('README.md', '[a](docs/NONE.md) [b](JUDGE.md#none) [c](JUDGE.md#judge-guide)').length !== 2) throw new Error('a dead link would go unnoticed');
