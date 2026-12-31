@@ -38,7 +38,7 @@ Every price source lied to two equal test pools in the same second. The pool tha
 
 **Doesn't Reflector cap jumps now?** Since 22 December 2026 its code moves a price by at most 2% for each minute of the feed's timeframe, 10% a round on its 5-minute feeds ([the commit](https://github.com/reflector-network/reflector-node/commit/cb138a3)); we don't know if every feed has it. A false price that climbs at that pace was still paid at a pool without the lock after 10 to 20 minutes. The lock with an honest second price refused all 69 rounds; if both sources climb together it pays too, up to its hourly ceiling ([the test](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together)).
 
-**The same false price, stored N times:** the YieldBlox pool's setup paid at N=2, lock v3 at N=20 when both sources lie, and never with one honest source ([the table](../JUDGE.md#the-same-false-price-stored-n-times)).
+**The same false price, stored N times:** the YieldBlox pool's setup paid at N=2, lock v3 at N=20 when both sources lie, and never with one honest source ([the table](JUDGE-MORE.md#the-same-false-price-stored-n-times)).
 
 Check it yourself: `npm run proof` asks the chain for every transaction and contract on this page. The deployed lock is [this code, byte for byte](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253). Check who built it, without trusting us: `gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak`. GitHub's signature says this exact file was built from commit [`7f3cb44`](https://github.com/Dakshhhhh-ops/firebreak/commit/7f3cb44863ea8cb26b3a190495a55ab2a51f4490) by our [same-code workflow](../.github/workflows/evidence-same-code.yml), and [the chain runs this exact file](https://api.stellar.expert/explorer/testnet/contract/CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z). The earlier lock can't be checked this way by an explorer, because its file has no `source_repo` entry. Live counts: `node scripts/worst-price-log.ts count`, `node scripts/attack-log.ts count`, `bash scripts/verify.sh`, `node scripts/planted-bugs/count.ts check`.
 
@@ -230,7 +230,7 @@ A team opening a new pool on Blend's code, about 282 XLM a year ([the bill](ADOP
 
 How it works, the run with a real price feed, who pays, and Reflector's cap: [docs/MORE.md](MORE.md#from-the-front-page).
 
-Where it loses, and the hard questions: [JUDGE.md](../JUDGE.md#hard-questions).
+Where it loses, and the hard questions: [JUDGE-MORE.md](JUDGE-MORE.md#hard-questions).
 
 [![Try to steal from it](img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
 

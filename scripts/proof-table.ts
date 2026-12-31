@@ -460,7 +460,7 @@ function fill(text: string, name: string, lines: string[]): string {
   if (from < 0 || to < from) throw new Error(`no ${name} markers`);
   return text.slice(0, from) + [start, ...lines, end].join('\n') + text.slice(to + end.length);
 }
-/** The pair in one line, for the top of README.md and JUDGE.md. */
+/** The pair in one line, for docs/MORE.md and docs/JUDGE-MORE.md. */
 const topBlock = () => {
   const p = v3Pair();
   return [
@@ -517,8 +517,8 @@ const readme = read('README.md'), attack = attackBlocks(door);
 const files: Record<string, string> = {
   'README.md': fill(readme, 'top', shortTop()),
   'docs/MORE.md': fill(fill(fill(fill(read('docs/MORE.md'), 'top', inDocs(topBlock())), 'numbers', inDocs(numbersBlock())), 'build', inDocs(buildBlock())), 'pair', inDocs(pairBlock(true))),
-  'JUDGE.md': fill(fill(fill(read('JUDGE.md'), 'top', topBlock()), 'read', readBlock()), 'scope', scopeBlock()),
-  'docs/JUDGE-MORE.md': fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)),
+  'JUDGE.md': fill(fill(read('JUDGE.md'), 'read', readBlock()), 'scope', scopeBlock()),
+  'docs/JUDGE-MORE.md': fill(fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)), 'top', inDocs(topBlock())),
   'eval/numbers.json': `${JSON.stringify(numbers(), null, 2)}\n`,
   ...Object.fromEntries(still().map((n, i) => [`docs/img/number-${i + 1}.svg`, numberPicture(n)])),
   'docs/WHO-NEEDS-IT.md': fill(fill(read('docs/WHO-NEEDS-IT.md'), 'pools', poolsTable()), 'live', liveBlock()),
