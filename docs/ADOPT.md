@@ -18,8 +18,8 @@ A pool that already lends can't take the whole lock: at the two that lend today 
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak && npm ci --prefix packages/sdk
-node scripts/install-lock.ts --pool <pool> --second <price source> --dry-run   # reads the pool, prints the 10 calls, sends nothing
-node scripts/install-lock.ts --pool <pool> --second <price source>             # sends them, signed by the pool's admin
+node scripts/install-lock.ts --pool <pool> --second <price source> --dry-run --owner-delay 86400  # reads the pool, prints every call, sends nothing
+node scripts/install-lock.ts --pool <pool> --second <price source> --owner-delay 86400 # sends them, signed by the pool's admin
 node scripts/install-lock.ts --pool <pool> --remove                            # takes the lock out again: one call
 ```
 
@@ -94,7 +94,7 @@ On testnet we also ran the owner in two other ways:
 - **A 2-of-3 multisig account.** Its own key has weight 0, three signers have weight 1 each, and every threshold is 2 ([record](../deployments/testnet-multisig-owner.json)).
 - **An owner delay, version 4** ([contracts/owner-delay](../contracts/owner-delay/src/lib.rs), [record](../deployments/testnet-owner-delay-v4.json)). This contract owns the lock and is the engine's DAO and guardian. With it, freezing is at once; every other change, including any that lifts a freeze, waits the delay. Its admin was a 2-of-3 multisig. [CLAIMS.md](../CLAIMS.md) lists every transaction. [What the owner keeps](NEW-POOL.md#what-the-owner-keeps), [how to take the lock out](NEW-POOL.md#how-to-take-the-lock-out).
 
-**The delay we recommend: at least 24 hours.** Anyone can see a queued change from the moment it is queued. 24 hours is far longer than a watcher or a liquidator needs to react: in our five testnet runs the stop bot's call landed 5 seconds after the price ([INSTALL.md](INSTALL.md#why-would-four-owners-sign-this)). It also leaves time for a freeze to land, and a freeze needs the admin's signers. When Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came 4 h 9 min and 5 h 19 min later ([the data](../packages/census/demand/demand-2026-12-28.md)). This is guidance for the test network. Our own runs used 60 s and 300 s as test values. `install-lock.ts` has no default delay: pass `--owner-delay 86400`.
+**The delay we recommend: at least 24 hours.** Anyone can see a queued change from the moment it is queued. 24 hours is far longer than a watcher or a liquidator needs to react: in our five testnet runs the stop bot's call landed 5 seconds after the price ([INSTALL.md](INSTALL.md#why-would-four-owners-sign-this)). It also leaves time for a freeze to land, and a freeze needs the admin's signers. When Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came 4 h 9 min and 5 h 19 min later ([the data](../packages/census/demand/demand-2026-12-28.md)). This is guidance for the test network. Our own runs used 60 s and 300 s as test values. `install-lock.ts` has no default delay: pass `--owner-delay 86400`. A real run without it is refused; `--no-owner-protection-test-only` allows it on test pools, with a warning.
 
 ## Go or no-go: a checklist for the pool's owner
 

@@ -16,8 +16,8 @@ The lock is a contract. The pool's admin is set to it, and it checks prices befo
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak && npm ci --prefix packages/sdk
-node scripts/install-lock.ts --pool <pool> --second <price source> --dry-run   # prints every call, sends nothing
-node scripts/install-lock.ts --pool <pool> --second <price source>             # sends them, signed by the pool's admin
+node scripts/install-lock.ts --pool <pool> --second <price source> --dry-run --owner-delay 86400  # prints every call, sends nothing
+node scripts/install-lock.ts --pool <pool> --second <price source> --owner-delay 86400 # sends them, signed by the pool's admin
 node scripts/install-lock.ts --pool <pool> --remove                            # takes the lock out again
 ```
 

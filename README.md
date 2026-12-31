@@ -68,8 +68,8 @@ The four that matter most to a buyer:
 
 - **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. Then only the hourly ceiling is left.
 - **At the two pools that lend today it goes in through [the switch](docs/SWITCH.md) and checks new loans only.** Collateral can still leave at a false price.
-- **Apps and liquidator bots must call the lock and read `Refused`.** A refused request succeeds and lends nothing.
-- **One owner key by default** can switch the lock off at once. Use a multisig and [the owner delay](JUDGE.md#what-the-locks-owner-can-do).
+- **Apps and liquidator bots must call the lock and read `Refused`.** A refused request succeeds and lends nothing. The SDK's `lockDone` throws `RefusedError` on it ([the pattern](examples/borrow-through-the-door.ts)).
+- **Whoever owns the lock can switch it off.** `install-lock.ts` refuses a real run without `--owner-delay`, so changes wait the delay; with one key behind the delay, that key is still the owner. Use a multisig ([what the owner can do](JUDGE.md#what-the-locks-owner-can-do)).
 
 [Every other limit](docs/MORE.md#every-other-limit), and the hard questions: [JUDGE.md](JUDGE.md#hard-questions).
 
