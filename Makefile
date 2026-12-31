@@ -23,6 +23,8 @@ test-rust:
 test-js:
 	node --test eval/real-loans/real-loans.test.ts eval/real-loans/log.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts eval/worst-price/worst-price.test.ts eval/mainnet-replay/replay.test.ts
 	for p in sdk census web adapter; do (cd packages/$$p && npm ci && npm test) || exit 1; done
+	# cli and mcp have no lockfile: they install the same way the lender-alarm example does
+	for p in cli mcp; do (cd packages/$$p && npm install --no-audit --no-fund && npm test) || exit 1; done
 	node --test eval/lenders/count.test.ts scripts/update-json.test.ts scripts/mainnet-replay-log.test.ts scripts/mainnet-dryrun.test.ts scripts/evidence.test.ts scripts/ttl.test.ts scripts/through-the-lock.test.ts scripts/install-lock.test.ts scripts/blend-hashes.test.ts scripts/borrower-crash.test.ts scripts/claims-summary.test.ts scripts/demo.test.ts scripts/mainnet-prepare.test.ts
 
 # Online: checks every testnet ID, transaction hash and WASM hash we publish.
