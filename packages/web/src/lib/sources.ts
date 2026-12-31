@@ -208,12 +208,9 @@ export class Sources {
     };
     return new Map(
       (r.entries ?? []).map((e) => {
-        const d = xdr.LedgerEntryData.fromXDR(e.xdr, "base64"),
-          val = d.type === "contractData" ? d.contractData.val : null;
-        if (val?.type !== "scvContractInstance") throw new Error("The ledger gave no contract instance.");
-        const inst = val.instance;
+        const inst = (xdr.LedgerEntryData.fromXDR(e.xdr, "base64") as any).contractData.val.instance;
         const text = JSON.stringify(
-          (inst.storage ?? []).map((m) => [scValToNative(m.key), scValToNative(m.val)]),
+          (inst.storage ?? []).map((m: any) => [scValToNative(m.key), scValToNative(m.val)]),
           (_, v) => (typeof v === "bigint" ? String(v) : v instanceof Uint8Array ? null : v),
         );
         return [byKey.get(e.key)!, inst.executable?.type === "contractExecutableStellarAsset" ? null : text];

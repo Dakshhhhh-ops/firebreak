@@ -38,7 +38,7 @@ test("the panel says what `npx firebreak-check <asset>` says about the same roun
     const said = cells[i][1];
     expect(said.includes("lets it through")).toBe(cli.refuses === false);
     expect(said.includes("refuses")).toBe(cli.refuses === true);
-    expect(said).toContain(String(cli.answer.ledger));
+    expect(said).toContain(String((cli.answer as { ledger: number }).ledger));
   }
   // What mainnet said that day: two prices through, EURC refused for want of a second source.
   expect(cells.map(([, s]) => s.match(/lets it through|refuses[^0-9]*/)![0].trim())).toEqual([

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { roundOf, type Supply } from "../../../cli/src/alarm";
+import type { PoolAnswer } from "../../../cli/src/check";
 import { jumped } from "../../../cli/test/recorded";
 import { type Recording, replayTransport, type Transport } from "../../../census/src/transport";
 import { answer as verdictApi } from "../api/verdict";
@@ -20,7 +21,7 @@ const FIXED = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
 const round = async (t: Transport) => {
   const a = await verdictApi("GET", `/?pool=${FIXED}`, { transport: t, clock: () => closed + 5 });
   expect(a.status).toBe(200);
-  return roundOf(a.body as Record<string, any>);
+  return roundOf(a.body as PoolAnswer);
 };
 const text = (h: string) =>
   h

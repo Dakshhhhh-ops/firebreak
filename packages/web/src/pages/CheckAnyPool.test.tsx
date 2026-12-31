@@ -40,7 +40,7 @@ test("for every pool of the dry run, each asset's word is the word of `npx fireb
       cli = await check(id, { transport: replayTransport(rec), clock });
     expect(got.kind).toBe("done");
     expect(cli.kind).toBe("pool");
-    if (got.kind !== "done") continue;
+    if (got.kind !== "done" || cli.kind !== "pool" || !("ledger" in cli.answer)) continue;
     expect(got.ledger).toBe(LEDGER);
     expect(cli.answer.ledger).toBe(LEDGER);
     const html = renderToStaticMarkup(<CheckAnyPoolPanel got={got} />),

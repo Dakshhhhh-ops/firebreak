@@ -18,6 +18,7 @@ import {
   supplyLine,
   verdictLine,
 } from "../../../cli/src/alarm";
+import type { PoolAnswer } from "../../../cli/src/check";
 import { PageHead } from "../PageHead";
 import { isAccount, typed } from "../lib/lookup";
 import { Section } from "../ui";
@@ -113,7 +114,7 @@ export function LenderAlarm() {
           kind: "error",
           message: a?.body.error === "not_a_pool" ? "That is not a Blend pool this page can read." : CANT_READ,
         });
-      const round = roundOf(a.body),
+      const round = roundOf(a.body as PoolAnswer),
         alert = isAlert(before.current, round);
       setReading({ kind: "done", round, at: Date.now() });
       // The supply is read at the start and again with each alert, so the alert shows it as it is then.
