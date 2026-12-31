@@ -116,6 +116,11 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
       title: "Shadow watch: the frozen rule on real mainnet data, read-only",
       Page: lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch }))),
     },
+    alarm: {
+      name: "Lender alarm",
+      title: "Lender alarm: when the rule would refuse your pool's price",
+      Page: lazy(() => import("./pages/LenderAlarm").then((m) => ({ default: m.LenderAlarm }))),
+    },
     earlier: {
       name: "Earlier versions",
       title: "Earlier versions",
