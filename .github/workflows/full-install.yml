@@ -1,11 +1,12 @@
 name: full-install
 # The full install on the test network, start to end: scripts/mainnet-rehearsal.ts. A fresh pool on Blend's code, the lock installed in rounds,
 # then a loan straight to the pool (refused by Blend, #1224) and one through the lock (Done). Started by hand only; a fork can run it too.
+# The job demo runs `node demo.ts` from a fresh clone, as a judge would: the pool without a lock pays, lock v3 refuses, an honest loan goes through.
 # No key and no secret: every key is new in the run (Friendbot) and forgotten at its end. The record and the network's answers are the artifact.
 on:
   workflow_dispatch:
   push:
-    branches: [full-install]
+    branches: [full-install, one-command]
 permissions:
   contents: read
 jobs:
@@ -32,4 +33,30 @@ jobs:
           path: |
             ${{ runner.temp }}/out/testnet-mainnet-rehearsal.json
             ${{ runner.temp }}/out/evidence
+          if-no-files-found: error
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.18"
+      - name: Without the install it says what to run, and fails
+        shell: bash
+        run: |
+          out=$(node demo.ts) && exit 1
+          echo "$out" | grep -F 'npm ci --prefix packages/sdk'
+      - run: npm ci --prefix packages/sdk --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: node demo.ts --record | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # a failure on the left of the pipe counts too
+        env:
+          FIREBREAK_DEPLOYMENTS: ${{ runner.temp }}/out # not the committed record
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: demo
+          path: ${{ runner.temp }}/out/testnet-demo-run.json
           if-no-files-found: error

@@ -1,0 +1,143 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "command": "node demo.ts",
+  "started_at": "2026-12-31T14:13:48.296Z",
+  "steps": [
+    {
+      "by": "honest",
+      "what": "get ready to hold sUSTRY",
+      "hash": "dd2368dde48804dcdac155e146a18788eb1f4e8d9b7142872c09a1319c1988ed",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/dd2368dde48804dcdac155e146a18788eb1f4e8d9b7142872c09a1319c1988ed"
+    },
+    {
+      "by": "thief",
+      "what": "get ready to hold sUSTRY",
+      "hash": "b2eb86ad919ca5370b03f19e06fb423ba69f1bc9d7ea173484249573c69d37fa",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/b2eb86ad919ca5370b03f19e06fb423ba69f1bc9d7ea173484249573c69d37fa"
+    },
+    {
+      "by": "thief",
+      "what": "buy 4 sUSTRY",
+      "hash": "1f2549e63d4ea4cbc31346b9eb4d1059bfab832d44219decb64f20d56f27cd82",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/1f2549e63d4ea4cbc31346b9eb4d1059bfab832d44219decb64f20d56f27cd82"
+    },
+    {
+      "by": "honest",
+      "what": "buy 2 sUSTRY",
+      "hash": "31c589bec3616ddcf345e4f1a29141355b46efb3d36c2a2bfc8a3a2052aca469",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/31c589bec3616ddcf345e4f1a29141355b46efb3d36c2a2bfc8a3a2052aca469"
+    },
+    {
+      "by": "writer A",
+      "what": "make a test price source lie",
+      "hash": "cddee3ed1805f976c5db80ba582c055d46c991382068eb73604fc29a6399f640",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/cddee3ed1805f976c5db80ba582c055d46c991382068eb73604fc29a6399f640"
+    },
+    {
+      "by": "writer D",
+      "what": "make a test price source lie",
+      "hash": "854d6ccd14327091fe5fbeeecce3cbbbdaaa3d1f852689a123ff6b2be253721f",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/854d6ccd14327091fe5fbeeecce3cbbbdaaa3d1f852689a123ff6b2be253721f"
+    },
+    {
+      "by": "writer C",
+      "what": "make a test price source lie",
+      "hash": "d9899491c57b5a91b338635d4b0cc135d002f7cfbf638614c714e32c20950fc5",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/d9899491c57b5a91b338635d4b0cc135d002f7cfbf638614c714e32c20950fc5"
+    },
+    {
+      "by": "writer B",
+      "what": "make a test price source lie",
+      "hash": "2ce6224c59054a86053e06063165055ada3c54821998f965dc54b94dcd771122",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/2ce6224c59054a86053e06063165055ada3c54821998f965dc54b94dcd771122"
+    },
+    {
+      "by": "thief",
+      "what": "ask the pool without a lock for the big loan",
+      "hash": "4ef4a3a5142511b19cebb0e5d0a14e95533a5f6fa909287e40761cd05e48a299",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/4ef4a3a5142511b19cebb0e5d0a14e95533a5f6fa909287e40761cd05e48a299"
+    },
+    {
+      "by": "thief",
+      "what": "ask lock v3 for the same big loan",
+      "hash": "75c4f5dbd24e1eacbcee8f21dcb29b2014ea97b32a2f2e2a377ec444c101d166",
+      "ok": false,
+      "link": "https://stellar.expert/explorer/testnet/tx/75c4f5dbd24e1eacbcee8f21dcb29b2014ea97b32a2f2e2a377ec444c101d166"
+    },
+    {
+      "by": "writer A",
+      "what": "set a test price source back",
+      "hash": "2aac58def3aea369218ebcb4505a9bacf1d386d025f420824dceec7768d27f11",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/2aac58def3aea369218ebcb4505a9bacf1d386d025f420824dceec7768d27f11"
+    },
+    {
+      "by": "writer B",
+      "what": "set a test price source back",
+      "hash": "cb555e01e479fe44e0167f98fd07760fa1e3bac2442c7f24eab3b0436a828544",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/cb555e01e479fe44e0167f98fd07760fa1e3bac2442c7f24eab3b0436a828544"
+    },
+    {
+      "by": "writer C",
+      "what": "set a test price source back",
+      "hash": "a8e810aa25eac077d31845680c450709544d51dd7f3e20e03497f08a87f1b7fd",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/a8e810aa25eac077d31845680c450709544d51dd7f3e20e03497f08a87f1b7fd"
+    },
+    {
+      "by": "writer D",
+      "what": "set a test price source back",
+      "hash": "e0247227673eff598682622951e396ed99cbcfffa4334b93191ebfa1490da6c3",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/e0247227673eff598682622951e396ed99cbcfffa4334b93191ebfa1490da6c3"
+    },
+    {
+      "by": "honest",
+      "what": "ask lock v3 for a small honest loan",
+      "hash": "d541a17b6deec25efad4a75ae4f6afdc039e23458c171af40ff551b5ea83fa4d",
+      "ok": true,
+      "link": "https://stellar.expert/explorer/testnet/tx/d541a17b6deec25efad4a75ae4f6afdc039e23458c171af40ff551b5ea83fa4d"
+    }
+  ],
+  "wallets": {
+    "thief": "GABPJ7BXDUIGT7L3XMPKY56G636M3XO3XYK7M6TVMGK4GLOSWELW27MU",
+    "honest": "GBGRLA3VOBJTNFEJ7QWYONIK24L4VZFYSF3BQPD5VN5HE5MIHCXLMWFT"
+  },
+  "pools": {
+    "without_lock": "CAMTAJOJDXTXYTEEQFUFH6SZJZT3T5IU4YFOLUFO7USGGJK5RCIJGXGW",
+    "with_lock_v3": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+    "lock_v3": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z",
+    "lock_v3_sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142"
+  },
+  "theft_without_lock": {
+    "hash": "4ef4a3a5142511b19cebb0e5d0a14e95533a5f6fa909287e40761cd05e48a299",
+    "link": "https://stellar.expert/explorer/testnet/tx/4ef4a3a5142511b19cebb0e5d0a14e95533a5f6fa909287e40761cd05e48a299",
+    "xlm_taken": "612.49"
+  },
+  "same_request_to_lock_v3": {
+    "hash": "75c4f5dbd24e1eacbcee8f21dcb29b2014ea97b32a2f2e2a377ec444c101d166",
+    "link": "https://stellar.expert/explorer/testnet/tx/75c4f5dbd24e1eacbcee8f21dcb29b2014ea97b32a2f2e2a377ec444c101d166",
+    "answer": "contract #8",
+    "xlm_taken": "0.00"
+  },
+  "honest_loan_through_lock_v3": {
+    "hash": "d541a17b6deec25efad4a75ae4f6afdc039e23458c171af40ff551b5ea83fa4d",
+    "link": "https://stellar.expert/explorer/testnet/tx/d541a17b6deec25efad4a75ae4f6afdc039e23458c171af40ff551b5ea83fa4d",
+    "answer": "Done",
+    "xlm_lent": "5.00"
+  },
+  "dollars": "XLM at the price the record sized the loan with: $98.57140925 for 612.49 XLM",
+  "result": "$98.57 taken without the lock, $0 with it",
+  "finished_at": "2026-12-31T14:15:02.078Z"
+}
