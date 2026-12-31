@@ -30,17 +30,18 @@ jobs:
         with:
           shared-key: mainnet-copy
           cache-on-failure: true
-      - name: fmt and clippy first, before the long copy
+      - name: rustfmt and clippy first, before the long copy
         run: |
           cargo fmt --check
           cargo clippy --locked -p firebreak-replay-lab --tests -- -D warnings
       # Does the test ledger behave like mainnet? Real mainnet requests, replayed without the lock on the state each met,
       # must give mainnet's results (eval/mainnet-copy/README.md). Offline: the requests are in eval/mainnet-copy/replays.json.
-      - run: cargo test --locked -p firebreak-replay-lab --test mainnet_fidelity -- --nocapture
+      - name: The test ledger gives mainnet's results for real mainnet requests
+        run: cargo test --locked -p firebreak-replay-lab --test mainnet_fidelity -- --nocapture
       - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
         with:
           version: 30.0.1
-      - name: copy of mainnet state, read-only, nothing sent
+      - name: Copy of mainnet state, read-only, nothing sent
         run: |
           df -h /
           # Fixed v2.1, its status admin, Reflector's feed (CAFJZQ...), the second sources and the tokens: eval/rehearsal/fixed-v2.1.json and policies.json
@@ -69,7 +70,8 @@ jobs:
             echo "$h  $RUNNER_TEMP/code/$h.wasm" | sha256sum -c
           done
           jq '{ledger: .sequence_number, closed_at: .timestamp, entries: (.ledger_entries | length)}' "$RUNNER_TEMP/mainnet.json"
-      - run: cargo test --locked -p firebreak-replay-lab --test mainnet_copy -- --nocapture
+      - name: Both locks on the copy, an honest loan goes through and a false price is refused
+        run: cargo test --locked -p firebreak-replay-lab --test mainnet_copy -- --nocapture
         env:
           MAINNET_COPY: ${{ runner.temp }}/mainnet.json
           MAINNET_CODE: ${{ runner.temp }}/code

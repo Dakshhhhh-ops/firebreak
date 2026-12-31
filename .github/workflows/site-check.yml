@@ -27,10 +27,12 @@ jobs:
         timeout-minutes: 2
         with:
           browsers: --with-deps --only-shell chromium
-      - run: node scripts/site-check.ts visit --out "$LOG"
+      - name: A brand-new visitor plays it all on the site that is online
+        run: node scripts/site-check.ts visit --out "$LOG"
         timeout-minutes: 4
       # Also when something above has failed: a run that broke off is a failure in the file.
-      - if: always()
+      - name: Add the result to site-check.jsonl on the branch site-check
+        if: always()
         timeout-minutes: 2
         run: |
           [ -s "$LOG" ] || printf '{"at":"%s","commit":null,"site":"unknown","pass":false,"seconds":0,"answer":null,"why":"the robot could not start or did not finish","job":"%s"}\n' "$(date -u +%FT%TZ)" "$JOB" > "$LOG"

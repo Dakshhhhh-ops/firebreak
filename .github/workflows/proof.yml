@@ -10,6 +10,7 @@ on:
     paths: [README.md, docs/MORE.md, scripts/proof.ts, .github/workflows/proof.yml]
 permissions:
   contents: read
+# No concurrency group: other workflows start this one, and a group would cancel the runs they queue.
 jobs:
   proof:
     runs-on: ubuntu-latest
@@ -21,4 +22,5 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-      - run: npm run proof
+      - name: Every contract ID and transaction hash in the README is on the network
+        run: npm run proof

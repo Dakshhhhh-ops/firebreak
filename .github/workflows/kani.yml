@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# No concurrency group: each commit on main gets its own proof run, and a group would cancel a queued one.
 jobs:
   kani:
     name: ${{ matrix.proof }}
