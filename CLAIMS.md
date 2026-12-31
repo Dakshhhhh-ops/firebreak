@@ -6,6 +6,7 @@
 |---|---|
 | On real mainnet data, read-only, the lock's loan rule would have refused all three loans of 22 February 2026 | [docs/MAINNET-REPLAY.md](docs/MAINNET-REPLAY.md) |
 | From 21 February to 29 December it refused an honest price at 11 of 88,958 rounds (0.012%) | [docs/MAINNET-REPLAY.md](docs/MAINNET-REPLAY.md) |
+| In the same months the feed had no fresh round for 14.18 hours, 0.19% of the time, longest 35.7 minutes; then every request with a price is refused | `eval/mainnet-replay/results.json`, `every_day.no_fresh_price`; `node eval/mainnet-replay/replay.ts` |
 | With every price source false, the pool that only compares its two sources pays and the pool with lock v3 refuses, in the same second | [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e) |
 | On a copy of mainnet state at ledger 66250751, read-only, lock v3 passes an honest loan and refuses a false XLM or USDC price that the second source doesn't confirm | [run 52515280334](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334); the daily job on main gives the same answers on newer state, ledger 66271871: [run 52800406920](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52800406920) |
 | Without the lock, the test ledger of that copy replays 58 of 58 real mainnet requests at Fixed v2.1 with mainnet's results, byte for byte | [eval/mainnet-copy](eval/mainnet-copy/README.md) |

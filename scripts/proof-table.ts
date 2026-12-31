@@ -368,6 +368,7 @@ function facts(): string[] {
     ...((f: { hours: number; rounds: { possible: number; live: number }; prices: { live: { judged: number } }; alarms: unknown[] }) => [`${f.hours} hours on live prices: ${f.rounds.live.toLocaleString('en-US')} of ${f.rounds.possible.toLocaleString('en-US')} rounds, ${f.prices.live.judged.toLocaleString('en-US')} prices judged, ${f.alarms.length} alarms`])(json('eval/forward/result.json')),
     // The mainnet replay, eval/mainnet-replay/results.json: node eval/mainnet-replay/replay.ts
     'an honest price at 11 of 88,958 rounds (0.012%)',
+    ...((n: { hours: number; share_pct: number }) => [`no fresh round for ${n.hours} hours, ${n.share_pct}% of the time`])(json('eval/mainnet-replay/results.json').every_day.no_fresh_price),
     // The earlier lock's code on a copy of mainnet state: .github/workflows/mainnet-copy.yml, run 52501220335 prints the ledger.
     'ledger 66249727', '3e0ff529',
     // Lock v3's code on a copy of mainnet state, beside the earlier lock: the same workflow, run 52515280334 prints the ledger.

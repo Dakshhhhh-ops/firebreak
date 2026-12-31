@@ -69,7 +69,7 @@ The rest: the website (279 files), the evidence (270 files in eval/, and 1511 sa
 
 **Why would a pool's owner install it?** The cost is known before: for a pool like Fixed v2.1, about 282 XLM a year and 8 transactions; a new pool pays a little less ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)). Blend has nothing to accept, because Blend's code stays as it is. And the lock does not count on somebody paying lenders back afterwards.
 
-**What if the lock is wrong?** On real mainnet data, read-only, it refused an honest price at 11 of 88,958 rounds (0.012%). Liquidators who finish in one request go through at any price. The owner takes the lock out with one call, `give_back`, which asks no price ([how to leave](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
+**What if the lock is wrong?** On real mainnet data, read-only, it refused an honest price at 11 of 88,958 rounds (0.012%). The bigger cost is a late feed: with no fresh round for 14.18 hours, 0.19% of the time, every request with a price was refused. Liquidators who finish in one request go through at any price. The owner takes the lock out with one call, `give_back`, which asks no price ([how to leave](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
 
 **Is it ready for real money?** No. "No owner has said yes, and it isn't ready for real money. An outside audit comes before that." ([Who needs it](docs/WHO-NEEDS-IT.md))
 
@@ -78,6 +78,12 @@ The rest: the website (279 files), the evidence (270 files in eval/, and 1511 sa
 **Why refuse withdrawals of collateral while in debt?** Because at a false high price that is a loan in another form: somebody in debt takes out collateral their debt still needs, and the lenders lose the rest. So the lock checks it like a loan. It never gates the exit: deposits, repaying, and leaving without debt work at any price ([the table](docs/DOOR.md#how-it-works)). Behind the switch, this withdrawal stays open ([what it leaves open](docs/SWITCH.md#what-the-switch-leaves-open)).
 
 **What happens to liquidations?** A liquidator who repays and finishes in one request goes through at any price, also while the lock refuses loans. One who keeps the debt goes through the lock. In v3 that passes in a real crash, when every second source agrees, if the debt is covered at the worst recent prices: [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7). A false price can still start a liquidation, as at every Blend pool. [More](README.md#liquidations).
+
+**What can the owner do to depositors?** By default, with one signature and no delay: send the pool's own admin calls through the lock, change the ceiling and the price rule, and take the lock out with `give_back`, which hands the pool back at once ([the list](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). With [the delay contract](contracts/owner-delay/src/lib.rs) as owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a day or more ([ADOPT](docs/ADOPT.md)); `install-lock.ts` has no default delay.
+
+**Can one borrower block the pool by using up the hourly ceiling?** Yes, for one to two hours, for little more than fees: borrow up to the ceiling and repay in the same transaction. Raising the ceiling with `set_rule` ends it at once; with the delay contract as owner, that raise waits the delay too. Test [`a_blocker_pays_almost_nothing_and_the_owner_can_end_it`](contracts/firebreak-door/src/test/ceiling.rs), and [the attack table](docs/DOOR-ATTACKS.md).
+
+**How does an app know it was refused?** The transaction succeeds and lends nothing; the lock returns `Refused` with the asset and why. Read the return value, not the status ([INTEGRATE](docs/INTEGRATE.md), test `a_fill_is_judged_by_what_it_brings`).
 
 ## When something breaks
 
