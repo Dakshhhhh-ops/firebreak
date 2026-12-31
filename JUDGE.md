@@ -109,7 +109,7 @@ Every price source lied to two equal test pools in the same second. The pool tha
 
 ## More to run
 
-**First, replay the real attack** (Git, Node 22.18 or newer, no key, about five seconds):
+**First, replay the real attack** (Git, Node 22.18 or newer, no key, about a minute):
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
