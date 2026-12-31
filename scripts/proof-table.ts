@@ -483,8 +483,9 @@ const buildBlock = () => {
 const readBlock = () => {
   const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split('\n'), under = (dir: string) => tracked.filter((f) => f.startsWith(dir)).length;
   const copies = readdirSync('deployments/evidence').filter((f) => f.endsWith('.jsonl')).reduce((n, f) => n + read(`deployments/evidence/${f}`).trimEnd().split('\n').length, 0);
+  const contracts = read('CORE.md').split('## The other contracts')[0]!.match(/^\| \[contracts\//gm)!.length;
   return [
-    `**What to read, 6 of the repo's ${tracked.length} files:**`, '',
+    `**The product is ${contracts} contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's ${tracked.length} files:**`, '',
     '1. [README.md](README.md): what it is, how to run it, where it loses',
     '2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it',
     '3. [contracts/firebreak-door/src/lib.rs](contracts/firebreak-door/src/lib.rs): the lock',

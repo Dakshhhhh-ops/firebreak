@@ -10,6 +10,8 @@ Which code is the product, and which is evidence: [CORE.md](CORE.md).
 > - **What you give up:** apps and liquidator bots must send loans, and fills that keep the debt, to the lock. When the feed is late, the lock refuses every request that needs a price, so borrowing pauses: on real mainnet data, read-only, 0.19% of the time, longest 35.7 minutes ([the replay](docs/MAINNET-REPLAY.md)). Deposits and repayments still go straight to the pool ([which calls need the lock](docs/DOOR.md#how-it-works)).
 > - **The setup we recommend:** a multisig as the owner, behind the owner delay, with a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)).
 
+**Who installs this first:** A team opening a new pool on Blend's code ([why](docs/ADOPT.md#who-installs-this-first-and-why)). The lender alarm needs nobody's permission: [the page](https://firebreak-stellar.vercel.app/#/alarm), or the `watch` command run from a clone ([the table](#who-can-use-it-and-whose-permission-it-needs)).
+
 **For judges, five ways in** (Stellar's test network, pretend money, no wallet):
 
 - **Press one button:** ["Watch it stop a theft"](https://firebreak-stellar.vercel.app/#/overview), the site's first page.

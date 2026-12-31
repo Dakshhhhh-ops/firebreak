@@ -5,7 +5,7 @@
 The top of [README.md](README.md) (for a pool's owner, five ways in, what we tested) is not repeated here.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**What to read, 6 of the repo's 1247 files:**
+**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1247 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -66,6 +66,17 @@ npx firebreak-check XLM
 | `set_emissions_config` | Changes how the pool's rewards are split between its assets | No | Yes | `set_emissions_config_takes_only_the_owners_signature` |
 
 The rows that only say "Yes" are covered by `every_owner_call_waits_the_delay_and_then_runs`. In the owner delay, only its admin can queue or cancel (`only_the_admin_queues_and_cancels`), the delay's admin can't call the lock directly (`the_admin_cannot_call_the_lock_directly`), and a new admin waits the delay too (`set_admin_runs_only_after_the_delay`); all in [contracts/owner-delay/src/test.rs](contracts/owner-delay/src/test.rs). No call changes the lock's owner after the install.
+
+The policy engine has its own owner, its DAO. With `--owner-delay`, `install-lock.ts` makes the owner delay the engine's DAO and guardian too, so these calls also wait the delay ([the list it accepts](contracts/owner-delay/src/lib.rs), `engine_set_policy_runs_only_after_the_delay`, `the_admin_cannot_call_the_engine_directly`). Only the DAO can make them (`dao_functions_reject_everyone_else` in [the engine's tests](contracts/firebreak-policy/src/test.rs)).
+
+| DAO call of the engine | What it does to loans |
+|---|---|
+| `set_policy` | Writes an asset's price rule and its second sources: it can swap the second source or loosen the rule. A new rule starts in Shadow |
+| `remove_policy` | Removes an asset's rule. The lock then refuses that asset's requests that need a price (`NoRule`) |
+| `set_mode` | Switches the engine's own emergency stop for an asset between Shadow and Active. The lock's loan check needs only Shadow |
+| `resolve` | Closes an open incident of the engine by hand. The pool's status stays as it is |
+
+The attacks that remain, and where each is explained: [a lie that lasts 95 minutes](docs/JUDGE-MORE.md#the-proof-a-full-lie), [a liquidation started at the pool](docs/MORE.md#liquidations), [one borrower using up the hourly ceiling](docs/JUDGE-MORE.md#hard-questions).
 
 ## The rest, in docs/JUDGE-MORE.md
 
