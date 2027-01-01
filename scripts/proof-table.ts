@@ -605,7 +605,13 @@ function facts(): string[] {
     stopped = replayed.filter((r) => r.v.answer === "refused by the jump rule");
   const [, predicted] = read("eval/big-tests/README.md").match(/^\| ([\d,]+) \| One request to the contracts/m)!; // eval/big-tests/count.ts --check adds it up from the saved lines
   const [, logEnds] = read("scripts/attack-log.ts").match(/ENDS_AT = ["'](.+?)["']/)!;
-  const stops = stopsOn([...read("packages/web/src/App.tsx").matchAll(/^ {2,4}(\w+): \{\s*name: /gm)].map((m) => m[1])),
+  const stops = stopsOn(
+      [
+        ...(read("packages/web/src/App.tsx") + read("packages/web/src/experiments/routes.tsx")).matchAll(
+          /^ {2,4}(\w+): \{\s*name: /gm,
+        ),
+      ].map((m) => m[1]),
+    ),
     steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
   const seed = json("eval/browser-tests/seed-2026.json") as {
       tries: number;

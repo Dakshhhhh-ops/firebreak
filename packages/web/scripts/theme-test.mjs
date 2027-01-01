@@ -24,7 +24,9 @@ try {
   await page.goto(base + "#/archive");
   await page.locator("main .more a").first().waitFor();
   const archived = await page.locator("main .more a").evaluateAll(hashes);
-  const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+  // The routes are in App.tsx, and the experiment pages in experiments/routes.tsx.
+  const read = f => readFile(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const app = (await read("App.tsx")) + (await read("experiments/routes.tsx"));
   const all = [...app.matchAll(/^ {2,4}(\w+): \{\s*name: /gm)].map(([, name]) => "#/" + name);
   assert.deepEqual([...routes, ...archived].sort(), all.sort());
   routes.push(...archived);

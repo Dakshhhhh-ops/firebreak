@@ -19,9 +19,10 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(SITE)) throw new Error("only a c
 const POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO"; // Fixed v2.1, the pool that JUDGE.md names
 /** From the site's own list, so that a new page is looked at without a change here. */
 const PAGES = [
-  ...readFileSync(join(import.meta.dirname, "../../packages/web/src/App.tsx"), "utf8").matchAll(
-    /^ {2,4}(\w+): \{\s*name: /gm,
-  ),
+  ...["App.tsx", "experiments/routes.tsx"]
+    .map((f) => readFileSync(join(import.meta.dirname, "../../packages/web/src", f), "utf8"))
+    .join("")
+    .matchAll(/^ {2,4}(\w+): \{\s*name: /gm),
 ].map(([, name]) => name);
 if (PAGES.length < 12) throw new Error(`only ${PAGES.length} pages in App.tsx`);
 PAGES.push(`check/${POOL}`, "door/real-loans");
