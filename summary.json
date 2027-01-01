@@ -1,12 +1,12 @@
 {
- "made_at_utc": "2027-01-01T09:15:59Z",
+ "made_at_utc": "2027-01-01T09:17:27Z",
  "rehearsal": false,
  "void_because_changed": [],
  "status": "running",
  "start_utc": "2026-12-30T12:30:00Z",
  "end_utc": null,
- "counted_until_utc": "2027-01-01T08:55Z",
- "hours": 44.4,
+ "counted_until_utc": "2027-01-01T08:57Z",
+ "hours": 44.5,
  "rounds": {
   "possible": 1068,
   "live": 1068,
