@@ -1,17 +1,17 @@
 {
  "what": "The lock's price check on real mainnet data, read-only: every round of the feed that Fixed v2.1 and BLNT Fixed read, since 21 February 2026. Nothing is sent.",
- "read_at": "2027-01-01T13:15:45Z",
- "newest_round": "2027-01-01 13:15:00 UTC",
- "rounds": 89894,
+ "read_at": "2027-01-01T22:28:43Z",
+ "newest_round": "2027-01-01 22:25:00 UTC",
+ "rounds": 90004,
  "false_refusals": 11,
  "refusal_days": 4,
  "yieldblox_refused": "3 of 3",
  "last_try": {
-  "at": "2027-01-01T13:15:45Z",
+  "at": "2027-01-01T22:28:43Z",
   "result": "read",
   "why": null,
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/53143684341"
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/53209428893"
  },
- "runs": 23,
- "reads": 23
+ "runs": 24,
+ "reads": 24
 }
