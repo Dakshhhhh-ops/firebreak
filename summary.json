@@ -1,28 +1,28 @@
 {
- "made_at": "2027-01-01T15:00:03.077Z",
+ "made_at": "2027-01-01T16:00:02.130Z",
  "first_round_at": "2026-12-28T10:33:59.004Z",
- "last_round_at": "2027-01-01T15:00:01.122Z",
- "rounds": 119,
+ "last_round_at": "2027-01-01T16:00:00.380Z",
+ "rounds": 120,
  "one_server_rounds": 0,
  "failed_rounds": [],
  "longest_pause_minutes": 141,
  "covered_from": "2026-12-21T12:41:01Z",
- "covered_until": "2027-01-01T14:58:35Z",
+ "covered_until": "2027-01-01T15:57:55Z",
  "gaps": [],
  "live": {
-  "judged": 672,
-  "allowed": 672,
+  "judged": 676,
+  "allowed": 676,
   "refused": 0,
   "couldnt_judge": 0,
   "repaid_at_once": {
-   "judged": 584,
-   "allowed": 584,
+   "judged": 587,
+   "allowed": 587,
    "refused": 0,
    "couldnt_judge": 0
   },
   "stayed_open": {
-   "judged": 88,
-   "allowed": 88,
+   "judged": 89,
+   "allowed": 89,
    "refused": 0,
    "couldnt_judge": 0
   }
@@ -49,13 +49,13 @@
   {
    "pool": "Fixed v2.1",
    "live": {
-    "judged": 643,
-    "allowed": 643,
+    "judged": 646,
+    "allowed": 646,
     "refused": 0,
     "couldnt_judge": 0,
     "repaid_at_once": {
-     "judged": 571,
-     "allowed": 571,
+     "judged": 574,
+     "allowed": 574,
      "refused": 0,
      "couldnt_judge": 0
     },
@@ -88,8 +88,8 @@
   {
    "pool": "BLNT Fixed",
    "live": {
-    "judged": 29,
-    "allowed": 29,
+    "judged": 30,
+    "allowed": 30,
     "refused": 0,
     "couldnt_judge": 0,
     "repaid_at_once": {
@@ -99,8 +99,8 @@
      "couldnt_judge": 0
     },
     "stayed_open": {
-     "judged": 16,
-     "allowed": 16,
+     "judged": 17,
+     "allowed": 17,
      "refused": 0,
      "couldnt_judge": 0
     }
@@ -127,12 +127,12 @@
  ],
  "not_allowed": [],
  "last_loan": {
-  "at": "2027-01-01T14:35:50Z",
-  "pool": "Fixed v2.1",
-  "asset": "XLM",
+  "at": "2027-01-01T15:55:15Z",
+  "pool": "BLNT Fixed",
+  "asset": "USDC",
   "answer": "allowed",
   "judged": "live",
-  "tx": "6e5376d312efea59e4ddc99308f32129d4147af8732d34a32ecf35f45979e3c9"
+  "tx": "722e00c01cbc874fe4f86c56861d2c71fe1907e0d0aae19e670809702f524dab"
  },
  "notes": [
   "The pools don't use the lock. Each loan is judged after it happened, and nothing is sent.",
