@@ -1,3 +1,5 @@
+// Read-only calls to Stellar's main network: simulate a contract call, read a contract's storage, its code and an account.
+// The site, the CLI and the MCP server use this file too, so all of them read the chain the same way.
 import { Account, Contract, contract, Networks, TransactionBuilder, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import type { Transport } from './transport.ts';
 

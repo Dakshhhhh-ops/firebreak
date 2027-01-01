@@ -57,8 +57,16 @@ npm run build       # dist/cli.mjs, one file with nothing to install
 | `src/main.ts`  | The arguments, the help and the exit codes                                            |
 | `build.mjs`    | Bundles an entry into one file and lists the licences inside; `firebreak-mcp` uses it |
 
-It imports `packages/web/src` and `packages/census/src` by path, so the command and the site run the same code and can't give different answers. The build puts that code inside `dist/cli.mjs`.
+## What it uses from other packages, and why
 
-`packages/web/src/cli` is a smaller command, `firebreak-price`, that the site serves as a file. It checks assets only and ends with `1` on a refusal, so a script can stop before it pays. This one ends with `0` on any answer and also reads pools.
+| From                                           | What                                                                       |
+| ---------------------------------------------- | -------------------------------------------------------------------------- |
+| `packages/web/src/api/price.ts`, `verdict.ts`  | The site's `/api/price` and `/api/verdict`, called as functions, unchanged |
+| `packages/census/src/chain.ts`, `transport.ts` | How the site reads the network: simulated calls, nothing signed            |
+| `packages/census/src/pool.ts`, `account.ts`    | The known pools' names, and one address's supply for the alarm             |
+
+They are imported by relative path, with no workspace link, so the site, this command and `firebreak-mcp` run one copy of the rule and the reads and can't give different answers. The build puts that code inside `dist/cli.mjs`, so the published package depends on nothing in this repo. How one check runs through those files: [docs/CODE-MAP.md](https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/CODE-MAP.md).
+
+**Why there are two commands:** `packages/web/src/cli` is a smaller one, `firebreak-price`, that the site serves as a file. It checks assets only and ends with `1` on a refusal, so a script can stop before it pays. This one ends with `0` on any answer and also reads pools and runs the alarm.
 
 The MCP server [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) gives the same answers to an AI client. [Code](https://github.com/Dakshhhhh-ops/firebreak/tree/main/packages/cli) · MIT

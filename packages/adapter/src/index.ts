@@ -28,7 +28,7 @@ const ERRORS: Record<string, string> = {
   6: 'The pool failed and gave no reason.',
   7: 'This would leave you with an asset whose price was not checked. Try again.',
 };
-/** Error 8 of the lock with the rule. At every lock, 8 is also the pool's own error for an amount below zero. */
+/** Error 8 from the lock with the worst-price rule. The pool also uses 8 for an amount below zero, so `belowZero` tells the two apart. */
 const NOT_COVERED = 'At the worst of the recent prices, your collateral would not cover your debt. Ask for a little less, or bring more collateral.';
 const TOO_MUCH = 'Stopped before signing: the lock on this pool asks for more rights than your request needs.';
 
@@ -125,7 +125,7 @@ export async function loadPoolMetadata(network: Network, poolId: string): Promis
   return metadata;
 }
 
-/** The lock of a pool, read from the chain. Its known code answers for the rest: it passes requests on to this one pool, unchanged. */
+/** The pool's admin, if its code hash is a lock we know and it is installed for this pool. Known code only passes requests on to its one pool. */
 async function findLock(server: rpc.Server, pool: string): Promise<{ id: string; minCollateral: bigint } | undefined> {
   const admin = (await readContract(server, pool))?.read(xdr.ScVal.scvSymbol('Admin'));
   if (admin?.type !== 'scvAddress' || admin.address.type !== 'scAddressTypeContract') return undefined;

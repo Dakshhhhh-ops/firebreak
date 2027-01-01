@@ -2,7 +2,8 @@
 // The answers are those of the site's /api/price and /api/verdict, run on this computer: the same reads and the same frozen rule
 // (packages/web/src/lib/decide.ts, imported unchanged). No key, no account, nothing is signed or sent.
 import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
-// The site's own code, imported by path and bundled into dist/cli.mjs: one source of truth for the verdict, so the two can't differ.
+// The site's own code, imported by relative path (there is no workspace link) and bundled into dist/cli.mjs.
+// The site, this command and the MCP server run one copy of the rule and the reads, so their answers can't differ.
 import { KNOWN_V2_POOLS } from "../../census/src/pool";
 import { liveTransport, type Transport } from "../../census/src/transport";
 import { answer as priceApi } from "../../web/src/api/price";
@@ -62,7 +63,8 @@ const refusal = (reason: string) => {
   return { code, text: `${code} ${REFUSALS[code].name}` };
 };
 
-/** The cause that the API writes to the log and keeps out of its answer: here the caller is the one who asked. */
+/** Runs one API call and also returns the error line it logged. The site keeps that line out of its public answer (it can hold
+ * a node's own error text); on the user's own computer it helps, so the command prints it as the cause. */
 async function withCause<T>(work: () => Promise<T>): Promise<[T, string | null]> {
   const was = console.error;
   let cause: string | null = null;
@@ -87,7 +89,7 @@ function assetResult(target: string, body: PriceAnswer): Result {
   const r = ok ? null : refusal(body.reason);
   const s = body.second_source;
   const second = s?.price ? ` Second source ${s.price} ${s.unit}, ${s.age_seconds} s old, ${s.name}.` : "";
-  // The explanation starts with the headline that the first words already say.
+  // Drop the explanation's first sentence: it repeats the headline that starts this line.
   const why = String(body.explanation).split(". ").slice(1).join(". ") || body.explanation;
   const line =
     `${body.asset}: ${ok ? "the lock would let it through now" : `the lock would refuse now (${r!.text})`}. ${why}` +
@@ -98,7 +100,7 @@ function assetResult(target: string, body: PriceAnswer): Result {
 }
 
 function poolResult(target: string, body: PoolAnswer): Result {
-  // An asset the pool counts as exactly 1 has no price, so no lock checks it.
+  // An asset the pool values at a fixed 1 has no price feed, so there is nothing for the lock to check.
   const checked = body.assets.filter((a) => a.reason !== "no_feed");
   const refused = checked.filter((a) => a.verdict !== "ok");
   const each = body.assets.map((a) => {
@@ -133,7 +135,8 @@ export async function check(target: string, o: Opts = {}): Promise<Result> {
     if (a.status === 200) return poolResult(target, a.body as PoolAnswer);
     if (a.body.error !== "not_a_pool") return failed(target, "pool", a.body as Failure, cause);
   }
-  // A token's address, or a name. The site's per-minute limit guards a shared server, not this computer.
+  // Not a pool, so it is an asset: a token's address or a name. `allowed: () => true` turns off the site's per-minute limit,
+  // which protects the shared server; here each user reads the network from their own computer.
   const [a, cause] = await withCause(() =>
     priceApi("GET", `/?asset=${encodeURIComponent(target)}`, { ...o, allowed: () => true }),
   );

@@ -1,3 +1,4 @@
+// Turns a census result into the markdown table, the terminal summary and the list of changes since the last snapshot.
 import type { CensusResult } from './census.ts';
 import type { PoolRow } from './pool.ts';
 import { signersNeeded } from './signers.ts';

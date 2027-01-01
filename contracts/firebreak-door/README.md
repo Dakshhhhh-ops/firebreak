@@ -10,6 +10,8 @@ A Blend pool that gives this contract its admin role lends only through it, and 
 | the default of 28 December 2026 | Earlier lock, still running | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
 | `--no-default-features` | The earlier lock, before the [worst-price rule](../../docs/WORST-PRICE.md) | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
 
+**What it uses, and why:** the price math and the refusal reasons of [`firebreak-core`](../firebreak-core), the same library the policy engine runs. It calls the policy engine through the engine's deployed file, [`deployments/wasm/firebreak_policy.wasm`](../../deployments/wasm), so it talks to the exact code on the network. How a price check runs through the code: [docs/CODE-MAP.md](../../docs/CODE-MAP.md).
+
 ## Where to read
 
 All in [`src/lib.rs`](src/lib.rs). What anybody may call comes first, then how it works:

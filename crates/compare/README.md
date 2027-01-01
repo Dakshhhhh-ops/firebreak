@@ -2,6 +2,8 @@
 
 Three equal Blend pools in the same stories: plain, with a guarded price feed, and with the door. All people in it are simulated. The rules were written before the first run: [eval/compare/RULES.md](../../eval/compare/RULES.md), and `RULES-THREE.md` next to it for a feed of three sources. What it shows: [docs/WHY-NOT-A-FEED.md](../../docs/WHY-NOT-A-FEED.md).
 
+**What it uses, and why:** the real contracts, not copies: the earlier lock (`firebreak-door` without default features, the build `eval/compare` was run on), `firebreak-policy` and `firebreak-core`; the test feeds in `contracts/fixtures`; and the recorded rounds of [`backfill`](../backfill). Where it sits among the other parts: [docs/CODE-MAP.md](../../docs/CODE-MAP.md).
+
 ## Run
 
 | Command | Prints |

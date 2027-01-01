@@ -17,7 +17,7 @@ export interface Round {
   checked: number;
 }
 
-/** From a 200 answer of /api/verdict. An asset the pool counts as exactly 1 has no price, so no lock checks it. */
+/** From a 200 answer of /api/verdict. An asset the pool values at a fixed 1 has no price feed, so it is left out. */
 export function roundOf(body: PoolAnswer): Round {
   const checked = body.assets.filter((a) => a.reason !== "no_feed");
   const feeds = checked.flatMap((a) => (a.feed?.time ? [a.feed] : []));
