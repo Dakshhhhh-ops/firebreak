@@ -1,4 +1,11 @@
-.PHONY: demo lock test test-contracts test-rust test-js verify census eval replay compare compare-three compare-past web
+.PHONY: judge demo lock test test-contracts test-rust test-js verify census eval replay compare compare-three compare-past web
+
+# A judge's quick checks, no key and no install: February's attack on saved mainnet prices, every claim read back
+# from the network, and the lock's price check on XLM now. Each step is explained in docs/RUN-IT.md.
+judge:
+	node eval/mainnet-replay/replay.ts
+	node scripts/verify-claims.ts
+	npx --yes firebreak-check XLM
 
 # Offline: replays the February 2026 YieldBlox price feed through the trigger bot.
 demo:

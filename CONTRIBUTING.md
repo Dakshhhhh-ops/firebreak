@@ -34,7 +34,7 @@ node scripts/proof-table.ts --check                                        # eve
 npm run format --prefix packages/web                                       # the website's source in Prettier's style; ci runs format:check
 ```
 
-Without `make`, copy the command from the [Makefile](Makefile). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/evidence-same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [mistakes that we planted](scripts/mutants/README.md).
+Without `make` (Git Bash on Windows has none), copy the command from the [Makefile](Makefile). The first contract build takes a long time and needs a few GB of disk. If the lock's tests stop with "memory allocation … failed", run fewer at once: add `-- --test-threads=2`. Each command with what it prints: [docs/RUN-IT.md](docs/RUN-IT.md). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/evidence-same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [mistakes that we planted](scripts/mutants/README.md).
 
 ## Rules
 
