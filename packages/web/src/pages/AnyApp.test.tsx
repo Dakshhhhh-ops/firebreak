@@ -50,14 +50,15 @@ test("the app's lines are the example's own, at the line numbers the link names:
   expect(renderToStaticMarkup(<AnyApp />)).toContain(`lines ${s.first} to ${s.last}`);
 });
 
-test("the page: the pool check on real mainnet data, the lines with their copy button, the vaults' one button, and its limits", () => {
+test("the page: the pool check on real mainnet data with its example button, the lines with their copy button, the vaults' one button, and its limits", () => {
   const html = renderToStaticMarkup(<AnyApp />);
-  expect(html.match(/<button/g)).toHaveLength(3);
+  expect(html.match(/<button/g)).toHaveLength(4);
   expect(html.match(/<h1/g)).toHaveLength(1);
   for (const x of [
     "Protect your app&#x27;s users",
     "On real mainnet data, read-only",
     "Copy the lines",
+    "Fill in an example pool (FixedV2.1)",
     "deployments/testnet-any-app.json",
     snippet(vault)!.text.replace(/&/g, "&amp;"),
     "Unaudited, test network, used by nobody.",
