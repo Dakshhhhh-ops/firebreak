@@ -11,7 +11,12 @@ for (const file of ["calibration", "holdout"]) {
     const [, , ts, ...cells] = line.split(",");
     const day = new Date(Number(ts) * 1000).toISOString();
     // The node change that ended the repeats is dated 23 Feb 2026, 23:10 UTC.
-    const key = day < "2026-02-01" || day >= "2026-03-01" ? day.slice(0, 7) : day < "2026-02-24" ? "2026-02, to the 23rd" : "2026-02, from the 24th";
+    const key =
+      day < "2026-02-01" || day >= "2026-03-01"
+        ? day.slice(0, 7)
+        : day < "2026-02-24"
+          ? "2026-02, to the 23rd"
+          : "2026-02, from the 24th";
     const m = (months[key] ??= { same: 0, prices: 0, cells: 0 });
     for (const c of cells) {
       m.cells++;
@@ -22,5 +27,7 @@ for (const file of ["calibration", "holdout"]) {
   }
 }
 for (const [key, m] of Object.entries(months)) {
-  console.log(`${key.padEnd(24)} same as before ${((100 * m.same) / m.prices).toFixed(1).padStart(5)}%   no price ${((100 * (m.cells - m.prices)) / m.cells).toFixed(1).padStart(5)}%`);
+  console.log(
+    `${key.padEnd(24)} same as before ${((100 * m.same) / m.prices).toFixed(1).padStart(5)}%   no price ${((100 * (m.cells - m.prices)) / m.cells).toFixed(1).padStart(5)}%`,
+  );
 }

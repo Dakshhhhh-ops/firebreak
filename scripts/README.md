@@ -118,3 +118,5 @@ These write to `deployments` or to a log. You don't need them.
 | [mainnet-log-job.sh](mainnet-log-job.sh) | The hourly log of real loans |
 
 Shared code: [lib.ts](lib.ts), [door-lib.ts](door-lib.ts), [pool-test-lib.ts](pool-test-lib.ts), [forward-lib.ts](forward-lib.ts), [evidence.ts](evidence.ts), [update-json.ts](update-json.ts), [outage.ts](outage.ts), [attack-picture.ts](attack-picture.ts), and the parts of the ten users: [the rules](ten-users-model.ts), [the plan](ten-users-plan.ts), [the network](ten-users-chain.ts), [the count](ten-users-count.ts).
+
+Settings: [tsconfig.json](tsconfig.json) type-checks this folder with the SDK's TypeScript (`cd packages/sdk && npm run typecheck:scripts`), and [.prettierrc.json](.prettierrc.json) is the same Prettier style as packages/web (`cd packages/sdk && npm run format:check`).

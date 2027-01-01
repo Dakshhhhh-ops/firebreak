@@ -1,33 +1,73 @@
 // Contract calls by name and native arguments, encoded with the spec each contract carries on-chain.
-import { createHash } from 'node:crypto';
+import { createHash } from "node:crypto";
 import {
-  Account, Address, Keypair, Networks, Operation, StrKey, TransactionBuilder, contract, rpc, scValToNative, xdr,
+  Account,
+  Address,
+  Keypair,
+  Networks,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+  contract,
+  rpc,
+  scValToNative,
+  xdr,
   type Transaction,
-} from '@stellar/stellar-sdk';
-import { evidenceBytes, type EvidenceInput } from './evidence.ts';
+} from "@stellar/stellar-sdk";
+import { evidenceBytes, type EvidenceInput } from "./evidence.ts";
 
-export const TESTNET_RPC = process.env.TESTNET_RPC ?? 'https://soroban-testnet.stellar.org';
-export const TESTNET_HORIZON = 'https://horizon-testnet.stellar.org';
+export const TESTNET_RPC = process.env.TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
+export const TESTNET_HORIZON = "https://horizon-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
 
 /** Bid for a place in a ledger, on top of the resource fee: 0.1 test XLM. On 24 Dec 2026 a bid of 0.001 was never included. Never used on mainnet. */
 export const TESTNET_BID = 1_000_000;
 
-export const POOL_STATUS = ['Admin_Active', 'Active', 'Admin_On_Ice', 'On_Ice', 'Admin_Frozen', 'Frozen', 'Setup'] as const;
-export const RequestType = { Supply: 0, Withdraw: 1, SupplyCollateral: 2, WithdrawCollateral: 3, Borrow: 4, Repay: 5, FillUserLiquidationAuction: 6, FillBadDebtAuction: 7, FillInterestAuction: 8, DeleteLiquidationAuction: 9 } as const;
+export const POOL_STATUS = [
+  "Admin_Active",
+  "Active",
+  "Admin_On_Ice",
+  "On_Ice",
+  "Admin_Frozen",
+  "Frozen",
+  "Setup",
+] as const;
+export const RequestType = {
+  Supply: 0,
+  Withdraw: 1,
+  SupplyCollateral: 2,
+  WithdrawCollateral: 3,
+  Borrow: 4,
+  Repay: 5,
+  FillUserLiquidationAuction: 6,
+  FillBadDebtAuction: 7,
+  FillInterestAuction: 8,
+  DeleteLiquidationAuction: 9,
+} as const;
 
 /** SEP-40 `Asset::Stellar(address)` in the shape the spec encoder expects. */
-export const stellarAsset = (id: string) => ({ tag: 'Stellar', values: [id] });
-export const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+export const stellarAsset = (id: string) => ({ tag: "Stellar", values: [id] });
+export const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 /** What the engine stores as `evidence_hash`, from public numbers. */
 export const evidenceHash = (e: EvidenceInput) => sha256(evidenceBytes(e));
 
 export type Args = Record<string, unknown>;
 export interface RawTx {
-  status: string; ledger: number; createdAt: string;
-  envelopeXdr: string; resultXdr: string; resultMetaXdr: string; diagnosticEventsXdr?: string[];
+  status: string;
+  ledger: number;
+  createdAt: string;
+  envelopeXdr: string;
+  resultXdr: string;
+  resultMetaXdr: string;
+  diagnosticEventsXdr?: string[];
 }
-export interface Sent { hash: string; ok: boolean; ledger: number; value: unknown; raw: RawTx }
+export interface Sent {
+  hash: string;
+  ok: boolean;
+  ledger: number;
+  value: unknown;
+  raw: RawTx;
+}
 
 export class SimulationError extends Error {
   /** Contract error code, when the failure is a contract error. */
@@ -54,7 +94,7 @@ export class Chain {
     this.server = new Proxy(new rpc.Server(rpcUrl), {
       get(server, name) {
         const v = Reflect.get(server, name);
-        return typeof v === 'function' ? (...args: unknown[]) => busy(async () => v.apply(server, args)) : v;
+        return typeof v === "function" ? (...args: unknown[]) => busy(async () => v.apply(server, args)) : v;
       },
     });
     this.passphrase = passphrase;
@@ -63,7 +103,8 @@ export class Chain {
   /** Call before any write, so a wrong RPC URL cannot send anything to mainnet. Chain does not call it for you. */
   async assertTestnet(): Promise<void> {
     const { passphrase } = await this.server.getNetwork();
-    if (passphrase !== Networks.TESTNET || this.passphrase !== Networks.TESTNET) throw new Error(`refusing to run: network is "${passphrase}", not testnet`);
+    if (passphrase !== Networks.TESTNET || this.passphrase !== Networks.TESTNET)
+      throw new Error(`refusing to run: network is "${passphrase}", not testnet`);
   }
 
   spec(id: string): Promise<contract.Spec> {
@@ -82,7 +123,7 @@ export class Chain {
   }
 
   async build(source: string, op: xdr.Operation, sequence?: string): Promise<Transaction> {
-    let account = new Account(source, sequence ?? '0');
+    let account = new Account(source, sequence ?? "0");
     if (sequence === undefined) {
       // The SDK also says "not found" when the connection dropped, so ask a few times before believing it.
       for (let i = 1; ; i++) {
@@ -98,7 +139,10 @@ export class Chain {
       if (used > BigInt(account.sequenceNumber())) account = new Account(source, String(used));
     }
     const fee = String(this.passphrase === Networks.TESTNET ? TESTNET_BID : 100);
-    return new TransactionBuilder(account, { fee, networkPassphrase: this.passphrase }).addOperation(op).setTimeout(300).build();
+    return new TransactionBuilder(account, { fee, networkPassphrase: this.passphrase })
+      .addOperation(op)
+      .setTimeout(300)
+      .build();
   }
 
   async simulate(tx: Transaction, label: string): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
@@ -109,7 +153,7 @@ export class Chain {
 
   /** Read-only call. `source` matters only to functions that check auth. */
   async view<T = unknown>(id: string, fn: string, args: Args = {}, source = Keypair.random().publicKey()): Promise<T> {
-    const tx = await this.build(source, await this.callOp(id, fn, args), '0');
+    const tx = await this.build(source, await this.callOp(id, fn, args), "0");
     const sim = await this.simulate(tx, `${fn}`);
     return (await this.spec(id)).funcResToNative(fn, sim.result!.retval) as T;
   }
@@ -129,27 +173,31 @@ export class Chain {
    * If it doesn't show up, the same signed transaction is sent again: it can only be applied once.
    */
   async submit(tx: Transaction): Promise<Sent> {
-    const hash = Buffer.from(tx.hash()).toString('hex');
+    const hash = Buffer.from(tx.hash()).toString("hex");
     const until = Number(tx.timeBounds?.maxTime ?? 0);
-    let answer = '';
+    let answer = "";
     for (const started = Date.now(); ;) {
       const expired = until > 0 && Number((await this.server.getLatestLedger()).closeTime) > until;
       let patience = 20;
       if (!expired) {
         const r = await this.server.sendTransaction(tx);
-        answer = `${r.status} ${JSON.stringify(r.errorResult ?? '')}`;
-        // bad_seq is also the answer when an earlier try got through and only its reply was lost.
-        if (r.status === 'ERROR' && !/bad_seq|too_late/i.test(answer)) throw new Error(`send ${hash}: ${answer}`);
-        // The node didn't take it, often because the account's last transaction is still in its queue. That is over a ledger later.
-        if (r.status === 'TRY_AGAIN_LATER') patience = 4;
+        answer = `${r.status} ${JSON.stringify(r.errorResult ?? "")}`;
+        // bad_seq can also mean an earlier try was applied and only its reply was lost, so look for the hash instead of failing.
+        if (r.status === "ERROR" && !/bad_seq|too_late/i.test(answer)) throw new Error(`send ${hash}: ${answer}`);
+        // The node didn't take it, often because the account's previous transaction is still queued. That clears within a ledger, so look again sooner.
+        if (r.status === "TRY_AGAIN_LATER") patience = 4;
       }
       const sent = await this.find(hash, patience);
       if (sent) {
         this.used.set(tx.source, BigInt(tx.sequence));
         return sent;
       }
-      if (expired) throw new LostTransaction(`${hash} expired without being applied; the node's last answer was ${answer}`);
-      if (until === 0 && Date.now() - started > 300_000) throw new Error(`${hash}: not seen after 300 s, and it has no time limit; the node's last answer was ${answer}`);
+      if (expired)
+        throw new LostTransaction(`${hash} expired without being applied; the node's last answer was ${answer}`);
+      if (until === 0 && Date.now() - started > 300_000)
+        throw new Error(
+          `${hash}: not seen after 300 s, and it has no time limit; the node's last answer was ${answer}`,
+        );
     }
   }
 
@@ -176,13 +224,18 @@ export class Chain {
 
   private async find(hash: string, seconds: number): Promise<Sent | null> {
     for (let i = 0; i < seconds; i++) {
+      // shortcut: the underscore method is the SDK's unparsed answer, which the public getTransaction can't give and deployments/evidence saves as is; revisit on an SDK major bump.
       const raw = await this.server._getTransaction(hash);
-      const parsed = raw.status === 'NOT_FOUND' ? raw : await this.server.getTransaction(hash);
-      // the second answer can come from a node that is behind the first
-      if (raw.status !== 'NOT_FOUND' && parsed.status !== 'NOT_FOUND') {
-        const value = parsed.status === 'SUCCESS' && 'returnValue' in parsed && parsed.returnValue ? scValToNative(parsed.returnValue as xdr.ScVal) : undefined;
+      const parsed = raw.status === "NOT_FOUND" ? raw : await this.server.getTransaction(hash);
+      // The public call can reach a node that is behind the first one, so both must have seen the transaction.
+      if (raw.status !== "NOT_FOUND" && parsed.status !== "NOT_FOUND") {
+        const value =
+          parsed.status === "SUCCESS" && "returnValue" in parsed && parsed.returnValue
+            ? scValToNative(parsed.returnValue as xdr.ScVal)
+            : undefined;
         // Kept as the node sent it, extra fields included: the node sends createdAt as a string, though the SDK types it as a number.
-        return { hash, ok: raw.status === 'SUCCESS', ledger: raw.ledger!, value, raw: raw as unknown as RawTx };
+        // `ledger!`: the RPC sets ledger on every SUCCESS or FAILED answer, and NOT_FOUND was ruled out above.
+        return { hash, ok: raw.status === "SUCCESS", ledger: raw.ledger!, value, raw: raw as unknown as RawTx };
       }
       await sleep(1000);
     }
@@ -209,8 +262,9 @@ export class Chain {
       if (/not.*found|Could not obtain/i.test(JSON.stringify(e) + String(e))) return null;
       throw e;
     }
-    if (executable.type !== 'contractExecutableWasm') throw new Error(`${id} has no code of its own, but ${executable.type}`);
-    return Buffer.from(executable.wasmHash.value).toString('hex');
+    if (executable.type !== "contractExecutableWasm")
+      throw new Error(`${id} has no code of its own, but ${executable.type}`);
+    return Buffer.from(executable.wasmHash.value).toString("hex");
   }
 }
 
@@ -222,7 +276,11 @@ export async function busy<T>(call: () => Promise<T>, tries = 12): Promise<T> {
     try {
       return await call();
     } catch (e) {
-      const transient = (e as { code?: number }).code === -32004 || /retry later|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|50[234]/i.test(String((e as Error)?.message ?? e));
+      const transient =
+        (e as { code?: number }).code === -32004 ||
+        /retry later|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|50[234]/i.test(
+          String((e as Error)?.message ?? e),
+        );
       if (!transient || i >= tries) throw e;
       await sleep(1000 * 2 ** Math.min(i, 5));
     }
@@ -231,24 +289,31 @@ export async function busy<T>(call: () => Promise<T>, tries = 12): Promise<T> {
 
 /** True when the saved envelope really hashes to `hash` on testnet. Needs no network. */
 export function envelopeMatches(envelopeXdr: string, hash: string): boolean {
-  return Buffer.from(TransactionBuilder.fromXDR(envelopeXdr, PASSPHRASE).hash()).toString('hex') === hash;
+  return Buffer.from(TransactionBuilder.fromXDR(envelopeXdr, PASSPHRASE).hash()).toString("hex") === hash;
 }
 
 /** The first error a failed transaction reported on-chain, e.g. "contract #1206" or "auth invalid_action". */
 export function onChainError(diagnosticEventsXdr: string[]): string | null {
   for (const e of diagnosticEventsXdr) {
-    const event = xdr.DiagnosticEvent.fromXDR(e, 'base64').toJson() as { event: { body: { v0?: { topics: { symbol?: string; error?: Record<string, unknown> }[] } } } };
+    const event = xdr.DiagnosticEvent.fromXDR(e, "base64").toJson() as {
+      event: { body: { v0?: { topics: { symbol?: string; error?: Record<string, unknown> }[] } } };
+    };
     const topics = event.event.body.v0?.topics ?? [];
-    const error = topics[0]?.symbol === 'error' && topics[1]?.error;
+    const error = topics[0]?.symbol === "error" && topics[1]?.error;
     if (error) {
       const [kind, code] = Object.entries(error)[0];
-      return kind === 'contract' ? `contract #${code}` : `${kind} ${code}`;
+      return kind === "contract" ? `contract #${code}` : `${kind} ${code}`;
     }
   }
   return null;
 }
 
 export const deployOp = (deployer: string, wasmHash: string, salt: Uint8Array, constructorArgs: xdr.ScVal[]) =>
-  Operation.createCustomContract({ address: new Address(deployer), wasmHash: Buffer.from(wasmHash, 'hex'), salt, constructorArgs });
+  Operation.createCustomContract({
+    address: new Address(deployer),
+    wasmHash: Buffer.from(wasmHash, "hex"),
+    salt,
+    constructorArgs,
+  });
 
-export const isContractId = (s: unknown): s is string => typeof s === 'string' && StrKey.isValidContract(s);
+export const isContractId = (s: unknown): s is string => typeof s === "string" && StrKey.isValidContract(s);

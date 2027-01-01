@@ -9,7 +9,11 @@
   "scripts": {
     "proposal": "node src/proposal-cli.ts",
     "test": "vitest run --testTimeout=30000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:scripts": "tsc -p ../../scripts",
+    "typecheck:browser-robots": "tsc -p ../../scripts/ten-visitors",
+    "format": "npx --yes prettier@3.10.3 --write \"src/**/*.ts\" \"test/**/*.ts\" \"../../scripts/**/*.{ts,mjs}\"",
+    "format:check": "npx --yes prettier@3.10.3 --check \"src/**/*.ts\" \"test/**/*.ts\" \"../../scripts/**/*.{ts,mjs}\""
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

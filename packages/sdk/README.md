@@ -41,9 +41,13 @@ policyProblems(policy);                                            // [] means t
 ```sh
 npm ci
 npm test          # vitest, offline: the network is mocked or read from saved records
-npm run typecheck # src, test and ../../scripts
+npm run typecheck                 # src and test
+npm run typecheck:scripts         # ../../scripts, except the browser robots
+npm run format:check              # Prettier, for src, test and ../../scripts
 ```
 
-`test/` also holds the tests of `scripts/` and `eval/` code: those folders have no `node_modules` of their own, so their tests run with this package's vitest. CI runs `npm test` here through `make test-js`, and the type check as its own step.
+The browser robots (`scripts/ten-visitors`, `newcomer.ts`, `site-check.ts`) need Playwright's types: run `npm ci --ignore-scripts --prefix ../../scripts/ten-visitors`, then `npm run typecheck:browser-robots`.
+
+`test/` also holds the tests of `scripts/` and `eval/` code: those folders have no `node_modules` of their own, so their tests run with this package's vitest. CI runs `npm test` here through `make test-js`, and each type check and the format check as their own steps.
 
 Some tests read committed records on purpose (`deployments/testnet.json`, `deployments/evidence/`, the contract sources): they check the SDK against what the network and the contracts really say, not against a copy.
