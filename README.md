@@ -138,7 +138,7 @@ The rest: the website (284 files), the evidence (273 files in eval/, and 1657 sa
 
 | If you want to… | Open | You can skip |
 |---|---|---|
-| **See the product** | [the lock](contracts/firebreak-door/src/lib.rs) · [CORE.md](CORE.md) · [the site](https://firebreak-stellar.vercel.app) | the old emergency stop (`firebreak-guardian`), the test feeds, `contracts/fixtures` |
+| **See the product** | [the lock](contracts/firebreak-door/src/lib.rs) · [CORE.md](CORE.md) · [how the code fits](docs/CODE-MAP.md) · [the site](https://firebreak-stellar.vercel.app) | the old emergency stop (`firebreak-guardian`), the test feeds, `contracts/fixtures` |
 | **Try it** | [the button](https://firebreak-stellar.vercel.app/#/overview) · `node demo.ts` · `npx firebreak-check XLM` | `scripts/`: one runner per study ([the list](scripts/README.md)) |
 | **Check a claim** | [CLAIMS.md](CLAIMS.md) · `node scripts/verify-claims.ts` · [the replay](docs/MAINNET-REPLAY.md) | `eval/`, `deployments/evidence/`, every workflow whose name starts with `evidence-` |
 | **Use it** | [ADOPT.md](docs/ADOPT.md) (a pool's owner) · [INTEGRATE.md](docs/INTEGRATE.md) (an app or contract) · [the CLI](packages/cli/README.md) | the other folders in `packages/` |
