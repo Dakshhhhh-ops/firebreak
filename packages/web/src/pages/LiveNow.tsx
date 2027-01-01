@@ -156,6 +156,8 @@ const POOL_ERRORS: Record<string, string> = {
   not_a_pool:
     "That contract isn't a Blend pool on the network you picked: no Blend pool factory says it made it, so there is nothing to check. A testnet pool needs Testnet picked, a mainnet pool Mainnet.",
 };
+// FixedV2.1 on mainnet: the real pool the site's other pages read too.
+const EXAMPLE_POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
 const CANT_READ = "The network could not be read, so nothing was judged. This says nothing about the pool. Try again.";
 
 /** The answer of /api/verdict (or the same code in the browser), as this section shows it. */
@@ -277,6 +279,15 @@ export function CheckAnyPool() {
       />
       <button className="primary" disabled={got.kind === "loading"}>
         Check
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setNetwork("mainnet");
+          setText(EXAMPLE_POOL);
+        }}
+      >
+        Fill in an example pool (FixedV2.1)
       </button>
     </form>
   );
