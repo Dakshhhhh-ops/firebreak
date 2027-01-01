@@ -100,7 +100,7 @@ Exit code `0` means GitHub signed this exact file as built by this repository's 
 cargo test --locked -p firebreak-door -p firebreak-owner-delay
 ```
 
-The first build is long: about ten minutes on our laptop before any test runs, then the lock's tests, some of which print "has been running for over 60 seconds" (that is normal, they are large random tests). It needs a few GB of free disk for `target/`. Every test should end `ok`, with a `test result: ok.` line per crate. If it stops with "memory allocation … failed", the machine ran out of memory: run fewer tests at once with `cargo test --locked -p firebreak-door -p firebreak-owner-delay -- --test-threads=2`. All the other test commands: [CONTRIBUTING.md](../CONTRIBUTING.md#test-a-change).
+It is slow: on our laptop the first build took about ten minutes, and the lock's tests most of an hour after that. Some print "has been running for over 60 seconds": that is normal, they are large random tests. One test is `ignored`, because it needs a pool that only CI sets up (`FIREBREAK_POOL=blnt-v3`). It needs a few GB of free disk for `target/`. Every test should end `ok`, with a `test result: ok.` line per crate. If it stops with "memory allocation … failed", the machine ran out of memory: run fewer tests at once with `cargo test --locked -p firebreak-door -p firebreak-owner-delay -- --test-threads=2`. All the other test commands: [CONTRIBUTING.md](../CONTRIBUTING.md#test-a-change).
 
 ## 8. The example app (testnet)
 
