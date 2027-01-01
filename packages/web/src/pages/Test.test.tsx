@@ -3,7 +3,7 @@ import { standIn } from "../../../../scripts/browser-tests/stand-in";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Own, Verdict } from "../lab/own";
-import { Compared, HOLDS, Judged, outcome, record, short, Test } from "./Test";
+import { Compared, HOLDS, Judged, outcome, record, runLabel, Test } from "./Test";
 import { useKept } from "../lib/done";
 import type { Noticed, Planted } from "../lab/planted";
 import { Found } from "./TestBreak";
@@ -54,7 +54,7 @@ test("the sentence after a run, also if a lie got through or the run broke off",
   expect(outcome({ ...run, tally: { one: { ...row, tries: 8, got: 1, lost: 12 } } })).toContain(
     "1 lie got $12.00 past the lock",
   );
-  expect(short({ ...run, tally: {}, trouble: "x" })).toBe("Broke off after 10 tries");
+  expect(runLabel({ ...run, tally: {}, trouble: "x" })).toBe("Broke off after 10 tries");
 });
 test("what couldn't be checked is not counted as passed", () => {
   const c = { asked: 5, same: 3, different: [{ hash: "a", why: "b" }], unreachable: 1, why: "x", requests: 1 };

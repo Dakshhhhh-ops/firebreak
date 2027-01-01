@@ -20,8 +20,7 @@ import { liveTransport, type Transport } from "../../../census/src/transport";
 import type { Census, Deployment, Replay, Tx } from "./data";
 import { asDoor, NINE } from "./door";
 import { reported } from "./errors";
-import { dateTime, int, usd, usdShort } from "./format";
-import { hex } from "./helpers";
+import { dateTime, hex, int, usd, usdShort } from "./format";
 import { OWNER_RECORD } from "./owner-record";
 import { borrowsOf } from "./replay";
 

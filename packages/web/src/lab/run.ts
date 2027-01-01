@@ -1,6 +1,7 @@
 // Runs blocks of tries in workers. The blocks are handed out in order and every one that was begun is finished, so a run is always
 // "seed s, tries 0 to n", and the same two numbers give the same result on every computer.
 import { useSyncExternalStore } from "react";
+import { listeners } from "../lib/store.ts";
 import { getCodes, type Got } from "./codes.ts";
 import type { Own, Verdict } from "./own.ts";
 import { type ContractName } from "./settings.ts";
@@ -25,21 +26,15 @@ interface State {
   run: Run | null;
 }
 let state: State = { files: null, run: null };
-const watching = new Set<() => void>();
+const watching = listeners();
 const set = (news: Partial<State>) => {
   state = { ...state, ...news };
-  watching.forEach((f) => f());
+  watching.notify();
 };
 const setRun = (news: Partial<Run>) => set({ run: { ...state.run!, ...news } });
-const subscribe = (f: () => void) => {
-  watching.add(f);
-  return () => {
-    watching.delete(f);
-  };
-};
 export const useRun = () =>
   useSyncExternalStore(
-    subscribe,
+    watching.subscribe,
     () => state,
     () => state,
   );

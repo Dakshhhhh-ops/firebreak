@@ -1,5 +1,7 @@
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { experimentPages } from "./experiments/routes";
 import { stillGoing } from "./lib/done";
+import { safeGet, safeSet, session } from "./lib/store";
 import { moreOn, stopsOn } from "./lib/tour";
 import { TourBar } from "./pages/Run";
 import { FullStory, Story } from "./pages/Story";
@@ -139,18 +141,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
         })),
       ),
     },
-    risk: {
-      name: "Risk",
-      title: "Market risk",
-      experiment: true,
-      Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))),
-    },
-    resilience: {
-      name: "Resilience Lab",
-      title: "Resilience Lab",
-      experiment: true,
-      Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))),
-    },
+    ...experimentPages,
   };
 const stops = stopsOn(Object.keys(pages)),
   more = moreOn(Object.keys(pages));
@@ -185,12 +176,9 @@ class Boundary extends Component<{ children: ReactNode }> {
   componentDidCatch() {
     const run = stillGoing(),
       key = "firebreak.reloaded";
-    try {
-      if (!run && Date.now() - Number(sessionStorage.getItem(key)) > 600_000) {
-        sessionStorage.setItem(key, String(Date.now()));
-        return location.reload();
-      }
-    } catch {} // Without a mark there it could go on for ever.
+    // Only with a mark kept: without one it could go on for ever.
+    if (!run && Date.now() - Number(safeGet(key, session())) > 600_000 && safeSet(key, String(Date.now()), session()))
+      return location.reload();
     this.setState({ stays: true, run });
   }
   render() {

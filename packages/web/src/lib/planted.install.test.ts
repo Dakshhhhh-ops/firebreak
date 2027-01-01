@@ -1,4 +1,4 @@
-// What the owners of a pool read before they sign, for every kind of owner, word by word: planted.install.txt.
+// What the owners of a pool read before they sign, for every kind of owner, word by word: test/planted.install.txt.
 // A wrong name, order or address there costs them the pool, so a change of a sentence has to be a decision.
 // After one: npx vitest run planted.install -u, and read the difference.
 import { expect, test } from "vitest";
@@ -95,7 +95,7 @@ test("every owner reads what is written down here", async () => {
       { overrule, takeBack } = exits(p);
     text.push(list("Keep", keep), list("Give", give), list("Overrule", overrule), list("Take back", takeBack));
   }
-  await expect(`${text.join("\n")}\n`).toMatchFileSnapshot("./planted.install.txt");
+  await expect(`${text.join("\n")}\n`).toMatchFileSnapshot("../../test/planted.install.txt");
 });
 
 test("what is not an address yet, and what a pool holds", () => {

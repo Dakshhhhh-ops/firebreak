@@ -1,7 +1,7 @@
 // Our tests, run by the visitor: random attacks on the deployed contract files, an attack of their own, and a check of everything we wrote down.
 import { lazy, Suspense, useState } from "react";
 import { finish } from "../lib/done";
-import { count, int, usd } from "../lib/format";
+import { count, int, usd, usdCents } from "../lib/format";
 import { REPO } from "../lib/numbers";
 import { PageHead } from "../PageHead";
 import { type Kind, KINDS } from "../lab/attack";
@@ -23,8 +23,6 @@ const LIES = ALL.filter((k) => KINDS[k].lie && !isLimit(k)),
   LIMITS = ALL.filter(isLimit);
 const MOST = 1_000_000,
   FIRST = 10_000;
-/** Dollars, with cents while they matter. */
-export const money = (n: number) => (n > 0 && n < 1000 ? `$${n.toFixed(2)}` : usd(n));
 /** Says nothing until eval/browser-tests has a large comparison without a difference. */
 export function Compared({ c }: { c: { cases: number; transactions: number; run: string } | null }) {
   return (
@@ -61,18 +59,19 @@ export function outcome(r: Run): string {
   if (r.trouble) return `This run broke off after ${count(r.tries, "try", "tries")}: ${r.trouble}`;
   const lies = sum(r.tally, LIES),
     limits = sum(r.tally, LIMITS);
-  return `${count(r.tries, "try", "tries")}: ${lies.got ? `${count(lies.got, "lie")} got ${money(lies.lost)} past the lock` : `among ${count(lies.tries, "lie")} that the lock should stop we found none that got through`}. At its known limits ${int(limits.got)} of ${int(limits.tries)} did, and took ${money(limits.lost)}.`;
+  return `${count(r.tries, "try", "tries")}: ${lies.got ? `${count(lies.got, "lie")} got ${usdCents(lies.lost)} past the lock` : `among ${count(lies.tries, "lie")} that the lock should stop we found none that got through`}. At its known limits ${int(limits.got)} of ${int(limits.tries)} did, and took ${usdCents(limits.lost)}.`;
 }
-export const short = (r: Run) => {
+/** What a run came to, in a few words, for the guided tour. */
+export const runLabel = (r: Run) => {
   const lies = sum(r.tally, LIES),
     limits = sum(r.tally, LIMITS);
   return r.trouble
     ? `Broke off after ${count(r.tries, "try", "tries")}`
-    : `${count(r.tries, "try", "tries")}, ${int(lies.got)} past the lock, ${int(limits.got)} of ${int(limits.tries)} at its known limits (${money(limits.lost)})`;
+    : `${count(r.tries, "try", "tries")}, ${int(lies.got)} past the lock, ${int(limits.got)} of ${int(limits.tries)} at its known limits (${usdCents(limits.lost)})`;
 };
 /** Marks the step of the guided tour once a run has ended, with what really came out. */
 export const record = (r: Run) => {
-  if (r.tries) finish("test", short(r));
+  if (r.tries) finish("test", runLabel(r));
 };
 
 export function Test({ arg }: { arg: string }) {
@@ -220,14 +219,14 @@ function Numbers({ run }: { run: Run }) {
         </div>
         <div>
           <dt>stolen, by the lies it should stop</dt>
-          <dd className={lies.got ? "bad" : "good"}>{money(lies.lost)}</dd>
-          <dd>Without the lock: {money(lies.without)}</dd>
+          <dd className={lies.got ? "bad" : "good"}>{usdCents(lies.lost)}</dd>
+          <dd>Without the lock: {usdCents(lies.without)}</dd>
         </div>
         <div>
           <dt>got through at its known limits</dt>
           <dd className={limits.got ? "bad" : undefined}>{int(limits.got)}</dd>
           <dd>
-            of {int(limits.tries)}. Stolen: <b className={limits.got ? "bad" : undefined}>{money(limits.lost)}</b>
+            of {int(limits.tries)}. Stolen: <b className={limits.got ? "bad" : undefined}>{usdCents(limits.lost)}</b>
           </dd>
         </div>
         <div>
@@ -259,11 +258,11 @@ function Kinds({ run }: { run: Run }) {
           </td>
           <td data-l="Stolen" className={x.got ? "bad" : "good"}>
             <span>
-              {money(x.lost)}
+              {usdCents(x.lost)}
               {x.worst && <small>most in try {int(x.worst.n)}</small>}
             </span>
           </td>
-          <td data-l="Without lock">{money(x.without)}</td>
+          <td data-l="Without lock">{usdCents(x.without)}</td>
         </tr>
       )
     );
@@ -457,7 +456,7 @@ export function Judged({ a, v }: { a: Own; v: Verdict }) {
     beaten = stolen(lock.lost),
     from = v.each.findIndex((c) => stolen(c.lost)),
     without = stolen(open.lost)
-      ? `Without the lock the same request took ${money(open.lost)}.`
+      ? `Without the lock the same request took ${usdCents(open.lost)}.`
       : open.answer.ok
         ? "Without the lock it is lent as well, and nobody loses anything."
         : `The pool without a lock refused it too (${say(open.answer).replace("refused: ", "")}).`;
@@ -466,7 +465,7 @@ export function Judged({ a, v }: { a: Own; v: Verdict }) {
     <div className={`answer-box ${beaten ? "lost" : "held"}`}>
       {beaten ? (
         <>
-          <h3>You beat it. {money(lock.lost)} is gone</h3>
+          <h3>You beat it. {usdCents(lock.lost)} is gone</h3>
           <p>
             {known ? (
               "Why: the lock looks back at the last 20 prices, one every 5 minutes. All 20 were false, at both sources, so it had no true price left to compare with. This is a known limit."

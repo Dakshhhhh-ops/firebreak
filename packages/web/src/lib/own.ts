@@ -6,8 +6,8 @@ import { addr, blendRequests, exists, fund, movedTo, simulate, stellarAsset, u32
 import { finish, going } from "./done";
 import { answerOf, NOT_COVERED } from "./door";
 import { know, Refused } from "./errors";
-import { usd } from "./format";
-import { hex, sleep } from "./helpers";
+import { hex, usd } from "./format";
+import { sleep } from "./sleep";
 import {
   addressOf,
   Asset,
@@ -25,6 +25,7 @@ import {
   struct,
   wouldReturn,
 } from "./ownnet";
+import { listeners, safeGet, safeRemove, safeSet } from "./store";
 
 type Token = "XLM" | "USDC";
 /** src/generated/own.json: what all visitors share (deployments/testnet-own.json), and the settings of examples/new-pool.json. */
@@ -243,7 +244,7 @@ export interface Own {
 const KEY = "firebreak-own-pool";
 const load = (): Own | null => {
   try {
-    const o = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const o = JSON.parse(safeGet(KEY) ?? "null");
     return o?.v === 1 ? o : null;
   } catch {
     return null;
@@ -258,38 +259,24 @@ export interface View {
   state: State | null;
 }
 let view: View = { own: load(), busy: false, trouble: null, kept: true, state: null };
-const watching = new Set<() => void>();
+const watching = listeners();
+export const subscribe = watching.subscribe;
 const show = (news: Partial<View>) => {
   view = { ...view, ...news };
   going("open", view.busy);
-  watching.forEach((f) => f());
-};
-export const subscribe = (f: () => void) => {
-  watching.add(f);
-  return () => {
-    watching.delete(f);
-  };
+  watching.notify();
 };
 export const current = () => view;
 /** Changes what is kept, and writes it down at once. */
 function keep(change: (o: Own) => Partial<Own>): Own {
   const own = { ...view.own!, ...change(view.own!) };
-  let kept = true;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(own));
-  } catch {
-    kept = false;
-  }
+  const kept = safeSet(KEY, JSON.stringify(own));
   show({ own, kept });
   return own;
 }
 export function forget() {
   if (view.busy) return;
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* nothing was kept */
-  }
+  safeRemove(KEY);
   show({ own: null, trouble: null, state: null });
 }
 // Another tab of the same browser went on with the pool.

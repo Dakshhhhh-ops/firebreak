@@ -1,7 +1,7 @@
 // One pool's live state, read from testnet without a wallet.
 import type { Check, Incident } from "../../../sdk/src/firebreak";
 import { addr, simulate, stellarAsset, u32 } from "./chain";
-import { sleep } from "./helpers";
+import { sleep } from "./sleep";
 
 interface PolicyOnChain {
   feed: string;

@@ -1,5 +1,6 @@
 // What this browser has finished on the site, and the guided tour. Kept in the browser, sent nowhere.
 import { useSyncExternalStore } from "react";
+import { listeners, safeGet, safeSet } from "./store";
 
 /** txs: hashes on the test network, the ones that show the result. */
 export interface Done {
@@ -30,22 +31,14 @@ export function read(text: string | null): Kept {
     return { done: {}, tour: false };
   }
 }
-const load = () => {
-  try {
-    return read(localStorage.getItem(KEY));
-  } catch {
-    return read(null);
-  }
-};
+const load = () => read(safeGet(KEY));
 let kept = load();
-const watching = new Set<() => void>();
+const watching = listeners();
 function keep(news: Partial<Kept>) {
   kept = { ...kept, ...news };
   // A browser that keeps nothing still shows the marks until the page is closed.
-  try {
-    localStorage.setItem(KEY, JSON.stringify(kept));
-  } catch {}
-  watching.forEach((f) => f());
+  safeSet(KEY, JSON.stringify(kept));
+  watching.notify();
 }
 
 /** Call this when a visitor has finished what a page is for, with what came out, in a few words: finish("open", "You opened a pool with our lock", [hash]). */
@@ -66,10 +59,10 @@ const subscribe = (f: () => void) => {
       f();
     }
   };
-  watching.add(f);
+  const stop = watching.subscribe(f);
   addEventListener("storage", other);
   return () => {
-    watching.delete(f);
+    stop();
     removeEventListener("storage", other);
   };
 };

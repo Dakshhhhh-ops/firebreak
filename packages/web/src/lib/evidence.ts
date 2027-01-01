@@ -3,7 +3,7 @@ import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { addr, type Chain } from "../../../census/src/chain";
 import { type EvidenceInput, evidenceBytes } from "../../../sdk/src/evidence";
 import type { Incident } from "../../../sdk/src/firebreak";
-import { hex } from "./helpers";
+import { hex } from "./format";
 
 export interface EvidenceResult {
   result: "match" | "differs" | "gone";

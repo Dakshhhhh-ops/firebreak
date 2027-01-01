@@ -13,10 +13,10 @@ The Firebreak website, https://firebreak-stellar.vercel.app, and its four read-o
 | `src/real/`        | The copy of a real mainnet pool on that stand-in network (`#/copy`).                                                                                          |
 | `src/api/`         | The Vercel functions `/api/verdict`, `/api/account`, `/api/price` and `/api/status`. Read only, no keys. `serve.ts` holds what they share.                    |
 | `src/cli/`         | The `firebreak-price` command, packed by `scripts/build-package.mjs` and served from this site (see its README).                                              |
-| `src/experiments/` | The pages `#/risk` and `#/resilience`, marked as experiments in the menu.                                                                                     |
+| `src/experiments/` | The pages `#/risk` and `#/resilience`, not part of the lock. `routes.tsx` adds them to the router, which marks them as experiments.                           |
 | `src/generated/`   | Written by `scripts/build-data.mjs` from the repo's data files. Not committed.                                                                                |
 | `rule/`            | `firebreak-core` compiled to WebAssembly (`rule.wasm`), so the page and the tests run the contract's own rule. Rebuild with `npm run rule`.                   |
-| `test/`            | Recorded network answers that the API and page tests replay.                                                                                                  |
+| `test/`            | Recorded network answers that the API and page tests replay, and `planted.install.txt`.                                                                       |
 | `scripts/`         | Build steps, and browser checks that run against a build (below).                                                                                             |
 
 ## Run, test, build

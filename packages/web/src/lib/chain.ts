@@ -17,7 +17,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { explain, Refused, reported } from "./errors";
-import { sleep } from "./helpers";
+import { sleep } from "./sleep";
 
 export { Refused };
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";

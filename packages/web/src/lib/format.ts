@@ -2,6 +2,8 @@ const nf = (o: Intl.NumberFormatOptions) => new Intl.NumberFormat("en-US", o);
 const whole = nf({ maximumFractionDigits: 0 });
 export const int = (n: number) => whole.format(n);
 export const usd = (n: number) => "$" + whole.format(n);
+/** Dollars, with cents while they matter: $0.42, $999.50, $1,000 */
+export const usdCents = (n: number) => (n > 0 && n < 1000 ? `$${n.toFixed(2)}` : usd(n));
 export const xlm = (n: number) => `${nf({ maximumFractionDigits: 2 }).format(n)} XLM`;
 /** $10.9 million, $14,000 */
 export const usdShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}\u00a0million` : usd(n));
@@ -21,3 +23,5 @@ export function duration(s: number) {
 }
 export const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 export const count = (n: number, one: string, many = one + "s") => `${int(n)} ${n === 1 ? one : many}`;
+/** Bytes as lowercase hex, two characters each. */
+export const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
