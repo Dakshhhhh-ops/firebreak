@@ -5,6 +5,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 | Your question | Page |
 |---|---|
 | Can I try it in five minutes? | [Judge guide](../JUDGE.md) |
+| How do I run each part myself, what do I install, and what should it print? | [RUN-IT.md](RUN-IT.md) |
 | Where does a number come from, and how do I check it? | [CLAIMS.md](../CLAIMS.md) |
 | What is open or unsafe? | [SECURITY.md](../SECURITY.md) |
 | How do I beat it? | [HOW-TO-BEAT-FIREBREAK.md](HOW-TO-BEAT-FIREBREAK.md) |

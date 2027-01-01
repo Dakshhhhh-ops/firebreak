@@ -49,10 +49,12 @@ Every price source lied to two equal test pools in the same second: the pool tha
 On Stellar's test network, with pretend money and no wallet:
 
 - **Press one button:** ["Watch it stop a theft"](https://firebreak-stellar.vercel.app/#/overview), the site's first page.
-- **Run one command:** in a clone, `npm ci --prefix packages/sdk`, then `node demo.ts` (Node 22.18 or newer). It takes about 74 s on testnet and ends "$98.57 taken without the lock, $0 with it" ([the last run](deployments/testnet-demo-run.json)).
+- **Run one command:** in a clone, `npm ci --prefix packages/sdk` (a few minutes the first time), then `node demo.ts` (Node 22.18 or newer). It takes about 74 s on testnet and ends "$98.57 taken without the lock, $0 with it" ([the last run](deployments/testnet-demo-run.json)).
   The demo shares its test pools, and anyone can move their prices. If it says "Somebody else is using the pools", wait a few minutes and run it again, or press the button on the site's first page.
-- **Check a real pool, no clone needed:** `npx firebreak-check <pool>` says whether the lock would refuse that pool's prices now. Read-only, on real mainnet data.
-- **Keep watching a pool:** `npx firebreak-check watch <pool>` is the lender alarm. It only warns ([how](packages/cli/README.md#lender-alarm)).
+- **Check a real pool, no clone needed:** `npx --yes firebreak-check Etherfuse` says whether the lock would refuse that pool's prices now. Any Blend pool's name or address works, or a token such as `XLM` (`--help` lists them). Read-only, on real mainnet data.
+- **Keep watching a pool:** `npx firebreak-check watch <pool>` is the lender alarm. It only warns, and runs until you press Ctrl+C ([how](packages/cli/README.md#lender-alarm)).
+
+Every step, what you need installed, what each prints, and what to do when one fails: [RUN-IT.md](docs/RUN-IT.md).
 
 <details><summary>What <code>npx firebreak-check XLM</code> prints</summary>
 
@@ -122,7 +124,7 @@ Other ways in, all read-only: an MCP server for AI clients ([`firebreak-mcp`](pa
 The repo is large because every claim keeps its evidence. The product is small.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1259 files:**
+**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1261 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -201,7 +203,7 @@ cargo test --locked -p firebreak-door -p firebreak-owner-delay   # the lock's an
 node eval/mainnet-replay/replay.ts                  # the rule on real mainnet prices, read-only, no key
 ```
 
-Building: [AGENTS.md](AGENTS.md); more ways to run it: [MORE.md](docs/MORE.md#from-the-readme).
+`cargo` needs Rust from rustup, which picks the version itself; the first build is long. Each step with what it prints: [RUN-IT.md](docs/RUN-IT.md). Building: [AGENTS.md](AGENTS.md); more ways to run it: [MORE.md](docs/MORE.md#from-the-readme).
 
 </details>
 

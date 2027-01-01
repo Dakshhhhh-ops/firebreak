@@ -242,7 +242,7 @@ On real prices from Stellar's main network, read-only:
 node eval/mainnet-replay/replay.ts
 ```
 
-The same rule in TypeScript, checked against the Rust by `packages/web/src/frozen.test.ts`. No key, no install, about a minute, Node 22.18+. No environment variables either. In the browser: [try to rob the test pool](https://firebreak-stellar.vercel.app/#/rob). The lock's price check, from npm: `npx firebreak-check XLM`. Building, tests and everything else: [AGENTS.md](../AGENTS.md).
+The same rule in TypeScript, checked against the Rust by `packages/web/src/frozen.test.ts`. No key, no install, under a minute, Node 22.18+. No environment variables either. In the browser: [try to rob the test pool](https://firebreak-stellar.vercel.app/#/rob). The lock's price check, from npm: `npx firebreak-check XLM`. Building, tests and everything else: [AGENTS.md](../AGENTS.md).
 
 **Tested on data the rule wasn't built on:** the rule [was public first](../eval/forward/RULE.md), then 49 hours on live prices: 1,176 of 1,176 rounds, 6,468 prices judged, 0 alarms ([result](../eval/forward/RESULT.md); `node scripts/forward-score.ts`).
 

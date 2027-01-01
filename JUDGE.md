@@ -5,7 +5,7 @@
 The top of [README.md](README.md) (for a pool's owner, four ways in, what we tested) is not repeated here.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1259 files:**
+**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1261 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -34,22 +34,26 @@ The Kani proofs run on the source lines themselves. On the lock's current source
 
 ## More to run
 
-**First, replay the real attack** (Git, Node 22.18 or newer, no key, about a minute):
+**First, replay the real attack** (Git, Node 22.18 or newer, no key, no install, under a minute):
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 node eval/mainnet-replay/replay.ts
 ```
 
-It uses real prices from Stellar's main network, read-only. The lock's loan rule refuses all three loans of the 22 February 2026 attack. Since then it has refused an honest price at 11 of 88,958 rounds (0.012%). The replay covers the loan rule only, not v3's change to liquidations.
+It uses real prices from Stellar's main network, saved in the repo, so it needs no network. It should print `refused` for each of the three loans. The lock's loan rule refuses all three loans of the 22 February 2026 attack. Since then it has refused an honest price at 11 of 88,958 rounds (0.012%). The replay covers the loan rule only, not v3's change to liquidations.
 
 **Second, try to steal from it:** open https://firebreak-stellar.vercel.app/#/rob. It uses pretend money and needs no wallet. Two equal test pools get your false price. The one without the lock pays out, and the one with the lock refuses.
 
 **Third, ask the lock's price check about XLM:**
 
 ```sh
-npx firebreak-check XLM
+npx --yes firebreak-check XLM
 ```
+
+It answers in a few seconds whether the lock would let XLM's price through now, and why. `--yes` skips npm's install question.
+
+**Then, all of it step by step** (what to install, what each command prints, what to do when one fails): [RUN-IT.md](docs/RUN-IT.md). With `make`: `make judge` runs the replay, the claim check and the price check in one go.
 
 ## What the lock's owner can do
 
@@ -82,8 +86,8 @@ The attacks that remain, and where each is explained: [a lie that lasts 95 minut
 
 ## How a depositor checks who owns the lock
 
-1. Call [`owner()`](contracts/firebreak-door/src/lib.rs#L344) on the lock. It returns the owner's address.
-2. Fetch that contract's file (`stellar contract fetch --id <owner> --network testnet -o owner.wasm`) and compare its hash with the owner delay's in [the scope table](#scope-for-an-auditor). If it differs, or the owner is an account, nothing makes the owner's changes wait.
+1. Call [`owner()`](contracts/firebreak-door/src/lib.rs#L344) on the lock. It returns the owner's address. With the Stellar CLI, as a dry run that signs nothing: `stellar contract invoke --id <lock> --network testnet --send=no --source-account <any funded G… address> -- owner`.
+2. Fetch that contract's file with the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) (`stellar contract fetch --id <owner> --network testnet -o owner.wasm`) and compare its hash with the owner delay's in [the scope table](#scope-for-an-auditor). If it differs, or the owner is an account, nothing makes the owner's changes wait.
 3. Read the owner delay's admin, delay and grace. It has no getters for them: they sit in its instance storage under the keys `Admin`, `Delay` and `Grace` ([the contract](contracts/owner-delay/src/lib.rs)), the delay and grace in seconds. Check that the admin is a multisig and that the delay is long enough for you to react. Under the owner delay, freezing is at once; every other change, including any that lifts a freeze, waits the delay.
 
 The lock's constructor and `give_back` do not force a delay: the constructor takes any owner, and `give_back` hands the pool to any address. Only `scripts/install-lock.ts` refuses an install without `--owner-delay`.
