@@ -5,7 +5,7 @@
 The top of [README.md](README.md) (for a pool's owner, four ways in, what we tested) is not repeated here.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1285 files:**
+**The product is 3 contracts and the library two of them share ([CORE.md](CORE.md)); the other folders in contracts/ are not the product. What to read, 6 of the repo's 1285 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -31,6 +31,19 @@ The product is these contracts ([CORE.md](CORE.md)); everything else is tests an
 <!-- scope:end -->
 
 The Kani proofs run on the source lines themselves. On the lock's current source, lock v3's, [a run on main](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52850641421) proved v3's worst-price check (`the_range_is_the_lowest_and_highest_price`, `covered_at_the_worst_prices_means_covered_at_any`), the hourly ceiling and `the_door_is_closed_after_every_request`. The price rule and its arithmetic were proven earlier, and their source has not changed since ([what is proven](crates/firebreak-proofs/README.md), [CLAIMS.md](CLAIMS.md#the-lock)). Not proven, as that page lists it: the contracts' storage, who may call what and calls between contracts; the rest of the lock, which requests it lets pass and turning Blend's shares into tokens; the worst-price check with more assets, larger amounts, other decimals or Blend's real products; Blend itself; the price feeds and the network; and whether the owners' limits are good ones, or a stop comes in time. The tests cover those parts, and they caught every planted mistake in lock v3 that compiled ([lock v3's tests](CLAIMS.md#the-lock)).
+
+### What is proven, and what is only tested
+
+| Property | Shown by |
+|---|---|
+| Lock v3's worst-price check: a loan covered at the lowest and the highest price is covered at any price between | [Kani](crates/firebreak-proofs/README.md) within the bounds it states, tests, [planted bugs](eval/planted-bugs/README.md) |
+| The hourly ceiling: two clock hours never let more through than the cap | Kani, tests, planted bugs |
+| The door is closed again after every request | Kani, tests |
+| The price rule and its math: distances, rounding, a stop is never loosened | Kani, tests, planted bugs |
+| A loan at a lying price is undone, end to end, inside Blend's real pool code | Tests on Blend's published wasm, and the recorded testnet transactions (`node scripts/verify-claims.ts`) |
+| The owner delay: freezing is at once; every other change, including any that lifts a freeze, waits the delay | Tests only: no proof, and not in the planted-bug runs |
+| Storage, who may call what, calls between contracts, and which requests the lock lets pass | Tests only ([not proven](crates/firebreak-proofs/README.md#what-is-not-proven)) |
+| Blend itself, the price feeds, the network, and whether an owner's limits are good ones | Neither: outside this code ([Limits](README.md#limits)) |
 
 ## More to run
 

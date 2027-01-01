@@ -1037,7 +1037,7 @@ const readBlock = () => {
     .split("## The other contracts")[0]!
     .match(/^\| \[contracts\//gm)!.length;
   return [
-    `**The product is ${contracts} contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's ${tracked.length} files:**`,
+    `**The product is ${contracts} contracts and the library two of them share ([CORE.md](CORE.md)); the other folders in contracts/ are not the product. What to read, 6 of the repo's ${tracked.length} files:**`,
     "",
     "1. [README.md](README.md): what it is, how to run it, where it loses",
     "2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it",

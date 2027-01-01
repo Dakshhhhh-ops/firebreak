@@ -46,6 +46,8 @@ Every price source lied to two equal test pools in the same second: the pool tha
 
 ## Try it
 
+**Fastest, with no install:** in a clone, `node eval/mainnet-replay/replay.ts` (Node 22.18 or newer) replays February's attack on real mainnet prices saved in the repo, read-only. It prints `refused` for each of the three loans, in under a minute.
+
 On Stellar's test network, with pretend money and no wallet:
 
 - **Press one button:** ["Watch it stop a theft"](https://firebreak-stellar.vercel.app/#/overview), the site's first page.
@@ -69,7 +71,7 @@ Every step, what you need installed, what each prints, and what to do when one f
 | **Working product** | Every price source lied to two equal test pools in the same second. The pool that only compares its two sources paid; the pool with lock v3 refused | the two transactions [above](#how-it-works), or [try to rob it](https://firebreak-stellar.vercel.app/#/rob) |
 | **Innovation** | The check runs inside the loan, with no change to Blend's code: Blend's pool had already sent 612.49 XLM, the lock looked at the last 20 prices, and the whole transaction was undone | [the lock's code](contracts/firebreak-door/src/lib.rs), [the picture](#how-it-works) |
 | **Market fit** | Since 2020 wrong prices took $582.7 million from 57 lending protocols. On real mainnet data, read-only, the lock refuses all three loans of February's attack. Anyone can check or watch a pool without asking anyone | `node eval/mainnet-replay/replay.ts`, [who can use it](#who-can-use-it-and-whose-permission-it-needs) |
-| **Code quality** | The product is a few contracts ([the map](#whats-in-this-repo-and-what-you-can-skip)). Every claim is read back from the network, and GitHub builds and signs the deployed lock | `node scripts/verify-claims.ts` (ends `N/N PASS`), or "Check all" on [the proof page](https://firebreak-stellar.vercel.app/#/proof) |
+| **Code quality** | The product is a few contracts ([the map](#whats-in-this-repo-and-what-you-can-skip)). Two tools planted mistakes in them and the tests missed none; Kani proves the worst-price check and the hourly ceiling within stated bounds; GitHub builds and signs the deployed lock | [planted bugs](eval/planted-bugs/README.md), [the Kani job](.github/workflows/kani.yml), [what is proven and what is only tested](JUDGE.md#what-is-proven-and-what-is-only-tested). That the recorded transactions happened: `node scripts/verify-claims.ts` (ends `N/N PASS`) |
 
 Where it loses: [Limits](#limits).
 
@@ -96,7 +98,7 @@ A script checks every claim on this page, and the proof page checks them again i
 
 - **Stellar Lab marks lock v3 "Verified Build":** the deployed file matches a GitHub Actions build of this repository. In Lab's own words this "confirms build provenance, not source code correctness or safety", and Lab also shows "Unverified Source Code". Check the signature yourself: `gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak` (it names commit `7f3cb44`).
 - **Proofs, not only tests:** [Kani](crates/firebreak-proofs/README.md) checks statements for every input within stated bounds. The proofs run on the lock's current source, not on a copy. They cover v3's worst-price check (`covered_at_the_worst_prices_means_covered_at_any`, `the_range_is_the_lowest_and_highest_price`), the hourly ceiling, and that the door is closed again after every request (`the_door_is_closed_after_every_request`). [Not proven](crates/firebreak-proofs/README.md#what-is-not-proven): the contracts' storage, who may call what and calls between contracts; which requests the lock lets pass, and turning Blend's shares into tokens; the worst-price check with more assets, larger amounts, other decimals or Blend's real products; Blend itself; the price feeds and the network; and whether the owners' limits are good ones.
-- **Are the tests any good?** Two tools planted mistakes in the contracts. Of the 815 that compiled, our tests caught 807 ([planted bugs](eval/planted-bugs/README.md)). The tests reach 98.6% of lock v3's lines and 97.7% of its regions ([the coverage job](.github/workflows/evidence-coverage.yml)).
+- **Are the tests any good?** Two tools planted mistakes in the contracts. Of the 815 that compiled, our tests caught 807 and missed none: each of the rest changes nothing a caller could see, and [planted bugs](eval/planted-bugs/README.md) gives the reason and the proof for each. The tests reach 98.6% of lock v3's lines and 97.7% of its regions ([the coverage job](.github/workflows/evidence-coverage.yml)).
 - **Outside tools:** every finding of the outside checkers has a written answer, or CI fails ([OUTSIDE-CHECKS](docs/OUTSIDE-CHECKS.md)). Nobody has audited the code.
 
 ## Who can use it, and whose permission it needs
@@ -124,7 +126,7 @@ Other ways in, all read-only: an MCP server for AI clients ([`firebreak-mcp`](pa
 The repo is large because every claim keeps its evidence. The product is small.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1285 files:**
+**The product is 3 contracts and the library two of them share ([CORE.md](CORE.md)); the other folders in contracts/ are not the product. What to read, 6 of the repo's 1285 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
