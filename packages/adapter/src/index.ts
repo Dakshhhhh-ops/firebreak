@@ -125,8 +125,7 @@ export async function loadPoolMetadata(network: Network, poolId: string): Promis
   return metadata;
 }
 
-/** The pool's lock, read from the chain: the pool's admin, if its code hash is one we know and it is installed for this pool.
- * Known code is enough to trust it: that code only passes requests on, unchanged, to the one pool it serves. */
+/** The pool's admin, if its code hash is a lock we know and it is installed for this pool. Known code only passes requests on to its one pool. */
 async function findLock(server: rpc.Server, pool: string): Promise<{ id: string; minCollateral: bigint } | undefined> {
   const admin = (await readContract(server, pool))?.read(xdr.ScVal.scvSymbol('Admin'));
   if (admin?.type !== 'scvAddress' || admin.address.type !== 'scAddressTypeContract') return undefined;
