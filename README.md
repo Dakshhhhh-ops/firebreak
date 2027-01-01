@@ -122,7 +122,7 @@ Other ways in, all read-only: an MCP server for AI clients ([`firebreak-mcp`](pa
 The repo is large because every claim keeps its evidence. The product is small.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1261 files:**
+**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1263 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
