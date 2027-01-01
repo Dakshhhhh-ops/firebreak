@@ -26,8 +26,8 @@ for (const [route, page] of Object.entries(pages))
     const html = renderToStaticMarkup(page);
     expect(
       html
-        .replace(/<[^>]+>/g, "")
-        .replace(/[<>]/g, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
         .trim().length,
     ).toBeGreaterThan(100);
     expect(html).not.toMatch(/undefined|NaN/);
