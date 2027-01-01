@@ -25,7 +25,9 @@ export function updateJson<T extends object>(target: URL | string, change: (data
     }
     return data;
   } finally {
-    try { unlinkSync(tmp); } catch (error) {
+    try {
+      unlinkSync(tmp);
+    } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
     rmdirSync(lock);
