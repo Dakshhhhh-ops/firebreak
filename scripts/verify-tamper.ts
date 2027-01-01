@@ -5,16 +5,16 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { sha256, xdr } from "../packages/sdk/src/index.ts";
-import { DEPLOYMENTS, RECORD, ROOT, loadRecord, type Record_ } from "./lib.ts";
+import { DEPLOYMENTS, RECORD, ROOT, loadRecord, type DeployRecord } from "./lib.ts";
 import { DOOR_RECORD, type DoorRecord } from "./door-lib.ts";
 
 type Evidence = { resultXdr: string; resultMetaXdr: string; createdAt: string };
 type Edit = (hash: string, change: (e: Evidence) => void) => void;
-const freezes = (r: Record_) =>
+const freezes = (r: DeployRecord) =>
   r.status_admin!.steps!.filter((s) => s.pool_status.startsWith("4 ") && s.tx.call === "trigger");
-const bot = (r: Record_) => r.scenario!.bot![0];
-const round = (r: Record_) => r.twins!.race!.rounds[0];
-const entry = (r: Record_, hash: string) => Object.values(r.transactions).find((t) => t.hash === hash)!;
+const bot = (r: DeployRecord) => r.scenario!.bot![0];
+const round = (r: DeployRecord) => r.twins!.race!.rounds[0];
+const entry = (r: DeployRecord, hash: string) => Object.values(r.transactions).find((t) => t.hash === hash)!;
 const refusedExit = (d: DoorRecord) => d.story!.steps.find((s) => s.refused && s.loan === undefined)!;
 /** Rewrites the status inside the saved return value, as a forger would. */
 function lowerStatus(e: Evidence): void {
@@ -36,7 +36,12 @@ function rehash(e: Evidence): void {
 }
 
 /** What is changed, the lines that must fail and how many of them. */
-type Case = [what: string, line: RegExp, count: number, change: (r: Record_, edit: Edit, door: DoorRecord) => void];
+type Case = [
+  what: string,
+  line: RegExp,
+  count: number,
+  change: (r: DeployRecord, edit: Edit, door: DoorRecord) => void,
+];
 /** Changes in one run hit different lines. No other line may fail. */
 const RUNS: Case[][] = [
   [
@@ -270,7 +275,7 @@ await Promise.all(
   RUNS.map(async (cases, i) => {
     const [file, copy] = [join(tmp, `${i}.json`), join(tmp, String(i))];
     let dir = DEPLOYMENTS;
-    const rec: Record_ = JSON.parse(readFileSync(RECORD, "utf8")),
+    const rec: DeployRecord = JSON.parse(readFileSync(RECORD, "utf8")),
       door = loadRecord<DoorRecord>(DOOR_RECORD)!,
       untouched = JSON.stringify(door);
     const ownCopy = () => {

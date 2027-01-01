@@ -11,7 +11,7 @@ import {
   callOf,
   loadRecord,
   type ContractEntry,
-  type Record_,
+  type DeployRecord,
   type TxEntry,
 } from "../lib.ts";
 import type { SwitchRecord } from "../switch.ts"; // only the type, because switch.ts runs when it is loaded
@@ -22,7 +22,7 @@ const args = process.argv.slice(2);
 export const offline = args.includes("--offline");
 const file = args.find((a) => !a.startsWith("--")) ?? RECORD;
 /** The pools of the emergency stop. */
-export const rec: Record_ = JSON.parse(readFileSync(file, "utf8"));
+export const rec: DeployRecord = JSON.parse(readFileSync(file, "utf8"));
 
 type Named<T> = [name: string, what: T];
 const inside = (where: string, set: Record<string, ContractEntry> = {}) =>

@@ -182,9 +182,9 @@ export class Chain {
       if (!expired) {
         const r = await this.server.sendTransaction(tx);
         answer = `${r.status} ${JSON.stringify(r.errorResult ?? "")}`;
-        // bad_seq is also the answer when an earlier try got through and only its reply was lost.
+        // bad_seq can also mean an earlier try was applied and only its reply was lost, so look for the hash instead of failing.
         if (r.status === "ERROR" && !/bad_seq|too_late/i.test(answer)) throw new Error(`send ${hash}: ${answer}`);
-        // The node didn't take it, often because the account's last transaction is still in its queue. That is over a ledger later.
+        // The node didn't take it, often because the account's previous transaction is still queued. That clears within a ledger, so look again sooner.
         if (r.status === "TRY_AGAIN_LATER") patience = 4;
       }
       const sent = await this.find(hash, patience);
@@ -224,15 +224,17 @@ export class Chain {
 
   private async find(hash: string, seconds: number): Promise<Sent | null> {
     for (let i = 0; i < seconds; i++) {
+      // shortcut: the underscore method is the SDK's unparsed answer, which the public getTransaction can't give and deployments/evidence saves as is; revisit on an SDK major bump.
       const raw = await this.server._getTransaction(hash);
       const parsed = raw.status === "NOT_FOUND" ? raw : await this.server.getTransaction(hash);
-      // the second answer can come from a node that is behind the first
+      // The public call can reach a node that is behind the first one, so both must have seen the transaction.
       if (raw.status !== "NOT_FOUND" && parsed.status !== "NOT_FOUND") {
         const value =
           parsed.status === "SUCCESS" && "returnValue" in parsed && parsed.returnValue
             ? scValToNative(parsed.returnValue as xdr.ScVal)
             : undefined;
         // Kept as the node sent it, extra fields included: the node sends createdAt as a string, though the SDK types it as a number.
+        // `ledger!`: the RPC sets ledger on every SUCCESS or FAILED answer, and NOT_FOUND was ruled out above.
         return { hash, ok: raw.status === "SUCCESS", ledger: raw.ledger!, value, raw: raw as unknown as RawTx };
       }
       await sleep(1000);

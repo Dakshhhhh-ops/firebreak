@@ -28,7 +28,7 @@ export const FILE = join(DEPLOYMENTS, "testnet-reflector.json");
 export const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
 const XLM = Asset.native().contractId(PASSPHRASE),
   UNIT = 10n ** 7n;
-interface Record_ {
+interface ReflectorRecord {
   network: "testnet";
   note: string;
   salt: string;
@@ -55,7 +55,7 @@ const chain = new Chain(),
 await chain.assertTestnet();
 if (loadRecord(FILE)) throw new Error(`${FILE} is there already`);
 for (const k of [maker, borrower]) await chain.server.fundAddress(k.publicKey());
-const rec: Record_ = {
+const rec: ReflectorRecord = {
   network: "testnet",
   salt: randomBytes(16).toString("hex"),
   accounts: { maker: me, borrower: borrower.publicKey() },

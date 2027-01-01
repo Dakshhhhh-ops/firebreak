@@ -28,7 +28,7 @@ import {
 import { saveEvidence } from "./evidence.ts";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-// FIREBREAK_DEPLOYMENTS and FIREBREAK_KEYS point a trial run somewhere else.
+// FIREBREAK_DEPLOYMENTS and FIREBREAK_KEYS let a trial run use other folders, so it can't overwrite the real records or keys.
 export const DEPLOYMENTS = process.env.FIREBREAK_DEPLOYMENTS
   ? resolve(process.env.FIREBREAK_DEPLOYMENTS)
   : join(ROOT, "deployments");
@@ -56,7 +56,8 @@ export interface TxEntry {
   call?: string;
   on?: string;
 }
-export interface Record_ {
+/** deployments/testnet.json: the accounts, contracts and transactions of our test-network deployment. */
+export interface DeployRecord {
   network: "testnet";
   passphrase: string;
   salt: string;
@@ -138,7 +139,7 @@ export interface ScenarioStep {
 }
 
 export const ROLES = ["deployer", "dao", "supplier", "borrower", "anyone", "bot", "visitor", "multisig"] as const;
-/** They only sign for the multisig, so they need no account. */
+/** The multisig's seven signers. They only sign, never send, so they need no funded account. */
 export const SIGNERS = ["signer1", "signer2", "signer3", "signer4", "signer5", "signer6", "signer7"] as const;
 export const THRESHOLD = 4;
 export type Role = (typeof ROLES)[number] | (typeof SIGNERS)[number];
@@ -176,7 +177,7 @@ export const policyFor = (
   band_bps: tested.band_bps,
 });
 
-export function loadRecord<T = Record_>(file = RECORD): T | null {
+export function loadRecord<T = DeployRecord>(file = RECORD): T | null {
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
 }
 export function saveRecord(r: object, file = RECORD): void {
@@ -373,7 +374,7 @@ export async function sendForMultisig(
   const signed = await authorizeEntry(
     entry,
     async (_, payload) => {
-      // the network wants them ordered by public key
+      // The network requires the signatures sorted by public key.
       const sigs = SIGNERS.slice(0, count).map((s) => ({
         public_key: keys[s].rawPublicKey(),
         signature: keys[s].sign(payload),
@@ -385,7 +386,7 @@ export async function sendForMultisig(
     until,
     PASSPHRASE,
   );
-  // Checking signatures costs more than the simulation, which skips it, allowed for.
+  // The simulation skips the signature checks, so it under-counts the cost: add a margin for them.
   const data = new SorobanDataBuilder(sim.transactionData.build());
   const r = sim.transactionData.build().resources;
   data
@@ -458,7 +459,7 @@ export async function signWith(
   signs = fn === "submit",
   inner?: string,
 ) {
-  // What the sender agrees to names the exact amounts, so it can't be borrowed from another call.
+  // The signed authorization names the exact arguments, so nobody can reuse it for a different call.
   const scArgs = (await chain.spec(contractId)).funcArgsToScVals(fn, args);
   const agreed = (id: string, inside: xdr.SorobanAuthorizedInvocation[]) =>
     new xdr.SorobanAuthorizedInvocation({

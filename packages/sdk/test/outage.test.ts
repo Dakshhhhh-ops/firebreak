@@ -8,7 +8,7 @@ import { savedRun, watchNetwork, wrongAnswers } from "../../../scripts/outage.ts
 
 const real = globalThis.fetch,
   quick = { patience: 60, pause: 5, limit: 20 },
-  URL_ = "https://soroban-testnet.stellar.org";
+  RPC_URL = "https://soroban-testnet.stellar.org";
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
@@ -32,7 +32,7 @@ const silent = () =>
   new Promise<Response>((_, no) => {
     setTimeout(() => no(Object.assign(new Error("timeout"), { name: "TimeoutError" })), 20);
   });
-const ask = (body = "{}") => fetch(URL_, { method: "POST", body });
+const ask = (body = "{}") => fetch(RPC_URL, { method: "POST", body });
 
 test.each([
   ["refuses the connection", refused, /doesn't answer \(ECONNREFUSED\)/],

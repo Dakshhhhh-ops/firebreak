@@ -29,7 +29,7 @@ import {
   type Args,
   type Sent,
 } from "../packages/sdk/src/index.ts";
-import { ROOT, chainTime, fund, loadRecord, type Record_ } from "./lib.ts";
+import { ROOT, chainTime, fund, loadRecord, type DeployRecord } from "./lib.ts";
 import { UNIT, WHY, answerOf, patiently, settled, testFeed, type Request } from "./door-lib.ts";
 import {
   BLEND_CODE,
@@ -82,7 +82,7 @@ const SIDES = ["alone", "lock"] as const,
   IDS = Object.keys(ROWS) as RowId[];
 /** Our copy of BLNT's factory on the test network, from switch.ts. shortcut: when the network is wiped, `node scripts/switch.ts deploy blnt --fresh` has to make it again. */
 const blntFactory = () =>
-  loadRecord<Record_>(join(ROOT, "deployments", "testnet-switch-blnt.json"))!.contracts.pool_factory;
+  loadRecord<DeployRecord>(join(ROOT, "deployments", "testnet-switch-blnt.json"))!.contracts.pool_factory;
 
 const args = process.argv.slice(2),
   file = resolve(args.find((a) => !a.startsWith("--")) ?? EXAMPLE);
