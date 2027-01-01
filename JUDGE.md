@@ -5,7 +5,7 @@
 The top of [README.md](README.md) (for a pool's owner, four ways in, what we tested) is not repeated here.
 
 <!-- read:start (scripts/proof-table.ts) -->
-**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1259 files:**
+**The product is 3 contracts ([CORE.md](CORE.md)). What to read, 6 of the repo's 1262 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -14,7 +14,7 @@ The top of [README.md](README.md) (for a pool's owner, four ways in, what we tes
 5. [eval/mainnet-replay/replay.ts](eval/mainnet-replay/replay.ts): the replay on real mainnet prices, read-only
 6. [docs/ADOPT.md](docs/ADOPT.md): what a pool's owner does and pays, and what breaks for each caller
 
-The rest: the website (284 files), the evidence (273 files in eval/, and 1657 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 51 GitHub workflows that check it again.
+The rest: the website (287 files), the evidence (273 files in eval/, and 1657 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 51 GitHub workflows that check it again.
 <!-- read:end -->
 
 ## Scope for an auditor
