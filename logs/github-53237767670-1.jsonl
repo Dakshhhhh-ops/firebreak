@@ -2,3 +2,4 @@
 {"type":"round","at":"2027-01-02T04:00:00.734Z","by":"github-53237767670","from":"2027-01-02T01:00:23Z","until":"2027-01-02T03:58:39Z","from_ledger":66312016,"until_ledger":66314170,"servers":2,"new_loans":0}
 {"type":"round","at":"2027-01-02T05:00:00.327Z","by":"github-53237767670","from":"2027-01-02T01:59:04Z","until":"2027-01-02T04:59:34Z","from_ledger":66312720,"until_ledger":66314890,"servers":2,"new_loans":0}
 {"type":"round","at":"2027-01-02T06:00:00.848Z","by":"github-53237767670","from":"2027-01-02T03:00:24Z","until":"2027-01-02T05:59:50Z","from_ledger":66313456,"until_ledger":66315610,"servers":2,"new_loans":0}
+{"type":"round","at":"2027-01-02T07:00:00.524Z","by":"github-53237767670","from":"2027-01-02T04:00:24Z","until":"2027-01-02T06:55:25Z","from_ledger":66314176,"until_ledger":66316329,"servers":2,"new_loans":0}
