@@ -1,13 +1,13 @@
 {
- "made_at": "2027-01-02T05:00:01.656Z",
+ "made_at": "2027-01-02T06:00:02.381Z",
  "first_round_at": "2026-12-28T10:33:59.004Z",
- "last_round_at": "2027-01-02T05:00:00.327Z",
- "rounds": 134,
+ "last_round_at": "2027-01-02T06:00:00.848Z",
+ "rounds": 135,
  "one_server_rounds": 0,
  "failed_rounds": [],
  "longest_pause_minutes": 141,
  "covered_from": "2026-12-21T12:41:01Z",
- "covered_until": "2027-01-02T04:59:34Z",
+ "covered_until": "2027-01-02T05:59:50Z",
  "gaps": [],
  "live": {
   "judged": 712,
